@@ -19,7 +19,7 @@ function threeMin() {
   }
   return f;
 }
-const GAME = path.resolve(__dirname, '../index.html');
+const GAME = process.env.GLADIUS || path.resolve(__dirname, '../index.html');
 
 // ---- runs in the page before any of its scripts
 function virtualTime(o) {

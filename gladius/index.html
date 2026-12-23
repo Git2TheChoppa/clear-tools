@@ -1018,6 +1018,7 @@ body.lefty #touch .tbtn{ right:auto; left:calc(var(--sal) + var(--ox) + (var(--c
 @media (prefers-reduced-motion: reduce){ .lbar::after,#loading .logo::after{ animation:none; } }
 #loading p{ margin:10px 0 0; text-align:center; color:var(--dim); font-size:19px; }
 #loading.err p{ color:#ff8a7a; max-width:46ch; }
+#armGrid .item .ic[data-shot]:not([data-shot^="a_"],[data-shot^="c_"],[data-shot^="st_"]){ width:92px; height:92px; margin:0; } /* helmets, blades, shields and emotes show whole */
 /* ---- fighting styles: picker on the playlist screen, wide cards in the armory */
 .arms{ flex:none; margin:0 0 14px; }
 .arow{ display:grid; grid-template-columns:repeat(4, minmax(0, 150px)); gap:8px; }
@@ -1940,6 +1941,12 @@ const Tex = (() => {
     for (let i = 0; i < 14; i++) { x.beginPath(); const px = r() * W, py = r() * H; x.moveTo(px, py); x.lineTo(px + (r() - 0.5) * 40, py + (r() - 0.5) * 20); x.stroke(); }
     const t = tex(c, { wrap: false }); shCache[key] = t; return t;
   }
+  const faceCache = {};
+  function shieldFace(emblem) {
+    if (faceCache[emblem]) return faceCache[emblem]; const W = 256, H = 380, c = cv(W, H), x = c.getContext('2d'), r = W * 0.13 / 0.705;
+    x.translate(W / 2, H * (0.525 - 0.30) / 1.05); x.scale(r * 0.94, r * 0.94); if (emblem !== 'e_plain') drawEmblem(x, emblem, '#f2c95a', 'rgba(40,20,8,.85)');
+    const t = tex(c, { wrap: false }); t.premultiplyAlpha = true; return (faceCache[emblem] = t); // (no dark fringe where the paint ends)
+  }
   const iconCache = {};
   function emblemIcon(id) {
     if (iconCache[id]) return iconCache[id];
@@ -2066,7 +2073,7 @@ const Tex = (() => {
     for (let i = 0; i < S * S; i++) { d[i * 4] = st(a[i], 0.22, 0.78); d[i * 4 + 1] = st(b[i], 0.22, 0.78); d[i * 4 + 2] = st(e[i], 0.2, 0.8); d[i * 4 + 3] = 255; }
     x.putImageData(img, 0, 0); return tex(c, { data: true, aniso: 1 });
   }
-  const T = { fbm, cv, tex, drawEmblem, shield, emblemIcon };
+  const T = { fbm, cv, tex, drawEmblem, shield, shieldFace, emblemIcon };
   T.init = (q) => {
     T.q = q;
     T.sandN = sandNormal(q ? 512 : 256);
@@ -3093,7 +3100,7 @@ class Pack {
     const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), mk = new Uint8Array(nv * 4), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4);
     this.H = H; this.part = {}; this.cache = new Map();
     for (const [m, s, o] of jobs) {
-      const n = m.vc, L = s === 'L' && m.si != null, p = at(Uint16Array, m.p, n * 3), q = at(Int8Array, m.nr, n * 3);
+      const n = m.vc, L = s === 'L', p = at(Uint16Array, m.p, n * 3), q = at(Int8Array, m.nr, n * 3);
       for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const f = L && !c ? -1 : 1; pos[(o + i) * 3 + c] = f * (m.min[c] + p[i * 3 + c] / 65535 * m.ext[c]); nor[(o + i) * 4 + c] = f * q[i * 3 + c]; }
       uv.set(at(Uint16Array, m.uv, n * 2), o * 2); mk.set(at(Uint8Array, m.mk, n * 4), o * 4);
       if (m.si != null) { const j = at(Uint8Array, m.si, n * 4); for (let i = 0; i < n * 4; i++) si[o * 4 + i] = L ? mir[j[i]] : j[i]; sw.set(at(Uint8Array, m.sw, n * 4), o * 4); }
@@ -3181,7 +3188,15 @@ const Rig = (() => {
   const partH = (P, geo, x, y, z, rx, ry, rz, sx, sy, sz, c, metal) => P.push({ bone: J.head, geo, m: HM.clone().multiply(trs(x, y, z, rx, ry, rz, sx, sy, sz)), c: new THREE.Color(c), metal: !!metal });
   const tor = (R, r, rs = 5, ts = 12, arc = TAU) => new THREE.TorusGeometry(R, r, rs, ts, arc);
   const OPEN_FACE = { h_laurel: 1, h_sol: 1, h_lion: 1, h_centurion: 1, h_gallic: 1 }; // helmets that show the face
-  const HEAD = {}; for (const id of ['h_murmillo', 'h_secutor', 'h_thraex', 'h_centurion', 'h_hoplite', 'h_lion', 'h_laurel', 'h_sol', 'h_gallic']) HEAD[id] = { open: !!OPEN_FACE[id], hair: id === 'h_laurel' || id === 'h_sol' };
+  // the kit: helmets on the head bone, weapons and shields on the grip bones (modelled round the grip, edge along x, point along +y)
+  const KIT = Assets.has('kit') ? new Pack('kit', (n) => (n === 'w_sica' ? 'RL' : 'C'), (n, s) => (n[0] === 'h' ? J.head : n === 'shield' || n === 'w_buckler' || s === 'L' ? J.gpL : J.gpR)) : null;
+  if (KIT) for (const n of ['shield', 'w_buckler']) { // shields flare on a parry; the painted board carries the emblem
+    const e = KIT.part[n], f = (e.info.face || [2, 2, 2, 2]).map((v, i) => v * 65535 + (i < 2 ? -3 : 3)); for (let i = e.first; i < e.first + e.count; i++) { const u = KIT.uv[i * 2], v = KIT.uv[i * 2 + 1]; KIT.mk[i * 4 + 2] = 255; if (u >= f[0] && v >= f[1] && u <= f[2] && v <= f[3]) KIT.mk[i * 4] = 255; }
+  }
+  const HOLD = { st_gladius: (c) => [c.sword, 'shield'], st_spear: () => ['w_spear', 'w_buckler'], st_twin: () => ['w_sica'], st_maul: () => ['w_maul'] };
+  // what a gladiator carries, first the weapon; unknown cosmetics fall back to the plain ones
+  const holds = (c) => (HOLD[c.style] || HOLD.st_gladius)(c).map((n) => (KIT.part[n] ? n : 's_iron'));
+  const HEAD = {}; for (const id of ['h_murmillo', 'h_secutor', 'h_thraex', 'h_centurion', 'h_hoplite', 'h_lion', 'h_laurel', 'h_sol', 'h_gallic']) HEAD[id] = KIT && KIT.part[id] ? KIT.part[id].info : { open: !!OPEN_FACE[id], hair: id === 'h_laurel' || id === 'h_sol' };
   function helmet(P, id, team) {
     const cr = TEAM[team].lite, a = (g, x, y, z, rx, ry, rz, sx, sy, sz, c, m) => partH(P, g, x, y, z, rx, ry, rz, sx, sy, sz, c, m);
     const HP = -Math.PI / 2;
@@ -3470,7 +3485,7 @@ vec3 gOrm; float gMetal;
 	gOrm = texture2D( uOrm, vMapUv ).rgb; gMetal = smoothstep( 0.16, 0.36, gOrm.b );
 	diffuseColor.rgb *= mix( vec3( 1.0 ), uPlate, saturate( 1.6 - abs( gOrm.b - 0.46 ) * 5.0 ) ) * mix( vec3( 1.0 ), uTeam, vMk.g * ( 1.0 - gMetal ) );
 #ifdef KIT
-	if ( vMk.r > 0.5 ) { vec4 em = texture2D( uFace, ( vMapUv - uFaceR.xy ) / ( uFaceR.zw - uFaceR.xy ) ); diffuseColor.rgb = mix( diffuseColor.rgb, em.rgb * ( 0.45 + 0.55 * gOrm.r ), em.a ); gMetal = max( gMetal, em.a * 0.85 ); gOrm.g = mix( gOrm.g, 0.34, em.a ); }
+	if ( vMk.r > 0.5 ) { vec4 em = texture2D( uFace, ( vMapUv - uFaceR.xy ) / ( uFaceR.zw - uFaceR.xy ) ); diffuseColor.rgb = diffuseColor.rgb * ( 1.0 - em.a ) + em.rgb * ( 0.45 + 0.55 * gOrm.r ); gMetal = max( gMetal, em.a * 0.85 ); gOrm.g = mix( gOrm.g, 0.34, em.a ); }
 #else
 	diffuseColor.rgb *= mix( vec3( 1.0 ), uSkin, vMk.r ) * mix( vec3( 1.0 ), uHair, vMk.b );
 #endif`;
@@ -3631,6 +3646,13 @@ vec3 gOrm; float gMetal;
     drop(k) { if (k) for (const l of [0, 1]) k.pack.release(k.key + '/' + l); }
     setLod(l) { this.lod = l; if (this.keys[0]) this.body.geometry = this.keys[0].geo[l]; if (this.keys[1]) this.kit.geometry = this.keys[1].geo[l]; }
     gear(T, H) {
+      if (KIT) {
+        const c = this.cos, W = this.wearU, sw = (this.sw = SWORDS[c.sword] || SWORDS.s_iron), hd = KIT.part[c.helmet] ? c.helmet : 'h_murmillo', L = holds(c), I = KIT.part[L[0]].info;
+        if (!this.kit) this.kit = this.skinned((this.matK = wearMat(true, W)));
+        this.wear(this.kit, 1, KIT, hd + ',' + L.join(), (lod) => { const out = []; for (const n of [hd, ...L]) KIT.take(out, n, lod, 'RL'); return out; });
+        W.uFace.value = Tex.shieldFace(c.emblem); W.uFaceR.value.fromArray(KIT.part.shield.info.face); this.glow = new THREE.Color(sw.blade.emissive || '#ff9a30'); this.glowK = sw.blade.emissiveIntensity || 0;
+        this.baseL.fromArray(I.base); this.tipL.fromArray(I.tip); this.trail.mat.uniforms.uC.value.set(sw.trail); this.both = L[0] === 'w_sica'; return;
+      }
       for (const m of this.parts) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); } this.parts = [];
       if (!this.matA) { this.matA = rimMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74 }), this.rimU); this.matM = rimMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.9 }), this.rimU); this.matS = rimMat(new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 }), this.rimU); this.matB = null; }
       const P = []; const sty = STAND[this.cos.style]; helmet(P, this.cos.helmet, this.team); const sw = (this.sw = SWORDS[this.cos.sword] || SWORDS.s_iron); if (sty) styleParts(P, this.cos.style); else { shieldParts(P); swordParts(P, sw); }
@@ -3663,7 +3685,7 @@ vec3 gOrm; float gMetal;
     setLook(o) { let ch = false; if (o.team != null && o.team !== this.team) { this.team = o.team; ch = true; } if (o.cos) for (const k in o.cos) if (this.cos[k] !== o.cos[k]) { this.cos[k] = o.cos[k]; ch = true; } if (o.skin && o.skin !== this.skin) { this.skin = o.skin; ch = true; } if (ch) this.build(); }
     addTo(scene) { scene.add(this.root); scene.add(this.shadow); scene.add(this.ring); scene.add(this.trail.mesh); if (this.cloth) scene.add(this.cloth.mesh); }
     removeFrom(scene) { scene.remove(this.root); scene.remove(this.shadow); scene.remove(this.ring); scene.remove(this.trail.mesh); if (this.cloth) scene.remove(this.cloth.mesh); }
-    dispose() { for (const m of this.parts) m.geometry.dispose(); for (const k of this.keys) this.drop(k); this.keys = [null, null]; if (this.cloth) this.cloth.dispose(); this.skel.dispose(); [this.matW, this.matA, this.matM, this.matS, this.matB, this.shadow.material, this.ring.material, this.trail.mat].forEach((m) => m && m.dispose()); this.trail.g.dispose(); }
+    dispose() { for (const m of this.parts) m.geometry.dispose(); for (const k of this.keys) this.drop(k); this.keys = [null, null]; if (this.cloth) this.cloth.dispose(); this.skel.dispose(); [this.matW, this.matK, this.matA, this.matM, this.matS, this.matB, this.shadow.material, this.ring.material, this.trail.mat].forEach((m) => m && m.dispose()); this.trail.g.dispose(); }
     hit(f = 1, shudder = 0) { this.flash = Math.max(this.flash, f); if (shudder > this.shudderT) { this.shudderT = shudder; this.shudderW = performance.now(); } }
     // KO launch. The Bus 'ko' event only leaves a direction hint (along the killing blow, or the demolisher's path); the launch itself starts on the
     // alive -> dead edge seen by animate(), so it also works for a gladiator that dies without an event.
@@ -3695,7 +3717,7 @@ vec3 gOrm; float gMetal;
         B[pd].position.copy(B[sh].position); B[pd].quaternion.copy(B[cl].quaternion).slerp(_q2.copy(q).multiply(REST[sh]), 0.5);
         const r = B[h].rotation; B[fi].rotation.set(r.x * 0.35, r.y * 0.35, r.z * 0.35);
         B[gp].position.set(GRIP.x * sg, GRIP.y, GRIP.z).applyQuaternion(B[fi].quaternion); B[gp].quaternion.copy(B[h].quaternion).multiply(GRIPQ);
-        if (sg < 0) B[gp].position.add(_v2.copy(GRIP_S).applyQuaternion(B[h].quaternion).negate()); B[gp].position.add(OFF[h]);
+        if (sg < 0 && this.cos.style !== 'st_twin') B[gp].position.add(_v2.copy(GRIP_S).applyQuaternion(B[h].quaternion).negate()); B[gp].position.add(OFF[h]);
       }
       const K = this.kilt, f = Math.min(C[J.thR * 3], C[J.thL * 3]), b = Math.max(C[J.thR * 3], C[J.thL * 3]), fall = clamp(-vy * 0.05, -0.25, 0.8), run = clamp(sp / 14, 0, 1) * fN, h = Math.min(dt, 1 / 30);
       const tF = clamp(Math.min(0, f) * 0.72 + run * 0.12 - fall, -1.7, 0.1), tB = clamp(Math.max(0, b) * 0.62 + run * 0.42 + fall, -0.05, 1.5);
@@ -3925,13 +3947,13 @@ vec3 gOrm; float gMetal;
       const U = this.rimU, gild = g.gildT > 0 ? 0.25 + 0.15 * Math.sin(t * 8) : 0;
       U.uFlash.value = this.flash * this.flash;
       U.uRimC.value.copy(this.rimC0); if (gild > 0) U.uRimC.value.lerp(GILD, 0.75); // the Emperor's Blessing turns the rim gold
-      this.wearU.uGild.value.setRGB(gild, gild * 0.7, gild * 0.15); this.matM.emissive.copy(this.wearU.uGild.value);
+      this.wearU.uGild.value.setRGB(gild, gild * 0.7, gild * 0.15); if (this.matM) this.matM.emissive.copy(this.wearU.uGild.value);
       // shield flares gold for exactly the parry window (feel-4); blade glows while charging and flashes white on a landed hit (feel-1/4)
       const pw = st === 'block' && g.blockPT != null ? clamp(1 - (Sim.time - g.blockPT) / (TUNE.PARRY || 0.15), 0, 1) : 0;
-      this.matS.emissive.setRGB(pw * 0.9, pw * 0.7, pw * 0.15);
       this.bladeFlash = Math.max(0, this.bladeFlash - dt);
-      const ch = st === 'charge' ? (g.charge || 0) : 0;
-      this.matB.emissive.copy(this.bladeEmC).multiplyScalar(this.bladeEm + ch * 2.5).addScalar(this.bladeFlash > 0 ? 2.5 : 0);
+      const ch = st === 'charge' ? (g.charge || 0) : 0, W = this.wearU;
+      if (KIT) { W.uFlare.value.setRGB(pw * 0.9, pw * 0.7, pw * 0.15); W.uGlow.value.copy(this.glow).multiplyScalar(this.glowK * (1 + ch)); W.uEdge.value.copy(this.glow).multiplyScalar(ch * 0.9).addScalar(this.bladeFlash > 0 ? 1.6 : 0); if (pw > 0 && this.keys[1].key.indexOf('shield') < 0) W.uEdge.value.r += pw * 0.9, W.uEdge.value.g += pw * 0.7; }
+      else { this.matS.emissive.setRGB(pw * 0.9, pw * 0.7, pw * 0.15); this.matB.emissive.copy(this.bladeEmC).multiplyScalar(this.bladeEm + ch * 2.5).addScalar(this.bladeFlash > 0 ? 2.5 : 0); }
       // victim shudder during hitstop: wall-clock driven because dt is ~0 while frozen
       if (this.shudderT > 0) { const nw = performance.now(); this.shudderT -= (nw - this.shudderW) / 1000; this.shudderW = nw; this.spin.position.x = Math.sin(nw * 0.28) * 0.045; }
       else if (this.spin.position.x !== 0) this.spin.position.x = 0;
@@ -3958,7 +3980,7 @@ vec3 gOrm; float gMetal;
       if (rg.visible) { rg.position.set(this.root.position.x, 0.034, this.root.position.z); rg.rotation.y = this.root.rotation.y; rg.scale.set(rs, 1, rs); rg.material.uniforms.uA.value = this.ringA * (1 - clamp(h / 5, 0, 0.75)); }
       const cam = __G.camera, px = cam ? 0.9 * innerHeight / (Math.tan(cam.fov * Math.PI / 360) * Math.max(0.5, cam.position.distanceTo(this.root.position))) : 999, lod = px < LOD_PX[this.lod] ? 1 : 0; if (lod !== this.lod) this.setLod(lod);
       this.root.updateMatrixWorld(true);
-      this.bones[J.gpR].localToWorld(this.baseW.copy(this.baseL)); this.bones[J.gpR].localToWorld(this.tipW.copy(this.tipL));
+      const lead = this.both || this.cos.style === 'st_twin' ? (st === 'atk' && g.atk && g.atk.kind === 'l2' ? -1 : 1) : 0, gb = this.bones[lead < 0 ? J.gpL : J.gpR]; this.baseW.copy(this.baseL); this.tipW.copy(this.tipL); if (lead < 0) { this.baseW.x *= -1; this.tipW.x *= -1; } gb.localToWorld(this.baseW); gb.localToWorld(this.tipW);
       if (this.cloth) this.cloth.update(dt, this.bones, this.spin.scale.x, this.root.visible);
       let tOn = false;
       if (st === 'atk' && g.atk) { const d = g.atk.def; tOn = g.atk.t > d.wind * 0.6 && g.atk.t < d.wind + d.act + 0.08; }
@@ -3971,7 +3993,7 @@ vec3 gOrm; float gMetal;
   Bus.on('ko', (e) => { const r = e && e.v && e.v.rig; if (r && r.koHint) r.koHint(e); });
   // emotes: a rig plays one while g.pose === pose (e_bang bumps rig.emoteBeat on each of its three impacts); dur = seconds until it has played out
   const EMOTES = { e_salute: { name: 'Salute', pose: 'e_salute', dur: 1.9 }, e_entertained: { name: 'Are You Not Entertained?', pose: 'e_entertained', dur: 2.8 }, e_bang: { name: 'Shield Bang', pose: 'e_bang', dur: 1.4 }, e_point: { name: 'Challenge', pose: 'e_point', dur: 1.6 }, e_flex: { name: 'Flex', pose: 'e_flex', dur: 1.9 } };
-  return { Rig: RigC, SKIN, SWORDS, CAPES, ARMORS, J, EMOTES, BODY };
+  return { Rig: RigC, SKIN, SWORDS, CAPES, ARMORS, J, EMOTES, BODY, KIT };
 })();
 
 // ---------------------------------------------------------------- particles, rings, flashes, screen effects
@@ -5463,9 +5485,12 @@ const HUD = (() => {
 const Shots = (() => {
   const N = 176, LAY = 7, AT = V3(0, 90, 0), pics = new Map(), queue = [], BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   // per slot: centre height, half height of the frame, turn of the figure away from the camera, camera height, what else is worn, pose, seconds to settle
-  const VIEW = { style: { y: 1.0, h: 1.12, yaw: 0.62, el: 0.06, pose: null, t: 0.8, full: 1 }, armor: { y: 1.2, h: 0.53, yaw: 0.42, el: 0.10, pose: 'present', t: 0.6 }, cape: { y: 1.02, h: 0.64, yaw: Math.PI - 0.6, el: 0.12, pose: 'present', t: 1.6 } };
-  let rt = null, out, pass, quad, ocam, cam, man, G, px, cv, cx;
-  const can = (it) => !!it && !!VIEW[it.slot] && it.id !== 'c_none' && pics.get(it.id) !== '';
+  const VIEW = { style: { y: 1.0, h: 1.12, yaw: 0.62, el: 0.06, pose: null, t: 0.8, full: 1 }, armor: { y: 1.2, h: 0.53, yaw: 0.42, el: 0.10, pose: 'present', t: 0.6 }, cape: { y: 1.02, h: 0.64, yaw: Math.PI - 0.6, el: 0.12, pose: 'present', t: 1.6 },
+    emote: { y: 1.08, h: 1.14, yaw: 0.3, el: 0.05, pose: (it) => Rig.EMOTES[it.id].pose, t: 1, full: 1 } };
+  // single pieces of the kit, as they were modelled: kit = part name, y = height of the middle, tilt = lean of the blade
+  if (Rig.KIT) Object.assign(VIEW, { helmet: { kit: (it) => it.id, y: 1.665, z: 0.04, h: 0.235, yaw: 0.55, el: 0.13 }, sword: { kit: (it) => it.id, tilt: -0.86, h: 0.33, yaw: -0.25, el: 0.05 }, emblem: { kit: () => 'shield', y: 0, h: 0.6, yaw: 0.42, el: 0.06 } });
+  let rt = null, out, pass, quad, ocam, cam, man, prop, G, px, cv, cx;
+  const can = (it) => !!it && !!VIEW[it.slot] && it.id !== 'c_none' && (it.slot !== 'emote' || !!Rig.EMOTES[it.id]) && pics.get(it.id) !== '';
   function setup() {
     rt = new THREE.WebGLRenderTarget(N * 2, N * 2, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); out = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false });
     pass = new THREE.ShaderMaterial({ uniforms: { t: { value: rt.texture }, e: { value: 1 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
@@ -5476,22 +5501,28 @@ const Shots = (() => {
     G = { st: 'idle', vel: V3(), ground: true, alive: true, pose: 'present', gildT: 0, invT: 0, cos: {} };
     man = new Rig.Rig({ team: 0, cos: { helmet: 'h_laurel' }, skin: Rig.SKIN[1], name: 'Priscus' });
   }
+  function single(it, v, az) { // one piece on a skeleton at rest: the same shader program as in the fight
+    const K = Rig.KIT, n = v.kit(it), I = K.part[n].info;
+    if (!prop) { const b = man.bones.map(() => new THREE.Bone()), m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), man.matK); m.add(...b); m.bind(new THREE.Skeleton(b, b.map(() => new THREE.Matrix4())), new THREE.Matrix4()); m.frustumCulled = false; prop = new THREE.Group(); prop.add(m); }
+    const m = prop.children[0]; m.geometry = K.geo('pic:' + n, () => { const o = []; K.take(o, n, 0, 'R'); return o; });
+    m.position.set(0, -(v.y != null ? v.y : (I.tip[1] - 0.09) / 2), -(v.z || 0)); prop.position.copy(AT); prop.rotation.set(0, az + v.yaw, v.tilt || 0, 'YXZ'); return prop;
+  }
   function shoot(it) {
     const R = __G.renderer, S = __G.scene, v = VIEW[it.slot]; if (!rt) setup();
     const lights = []; S.traverse((o) => { if (o.isLight) { o.layers.enable(LAY); lights.push([o, o.intensity, o.color.getHex()]); } });
     const sun = (lights.find(([l]) => l.isDirectionalLight) || [])[0], dir = sun ? V3().subVectors(sun.position, sun.target.position) : V3(1, 1, 1), az = Math.atan2(dir.x, dir.z) + 0.75;
     for (const [l] of lights) if (l.isDirectionalLight) { l.intensity = 3.2; l.color.set('#fff1de'); } else if (l.isHemisphereLight) l.intensity = 1.1;
-    S.add(man.root); man.root.position.copy(AT); man.root.rotation.y = az + v.yaw; man.setLook({ cos: { helmet: 'h_laurel', cape: 'c_none', [it.slot]: it.id } }); G.pose = v.pose; man.yaw0 = null;
-    if (man.cloth) S.add(man.cloth.mesh); for (let t = 0; t < v.t; t += 0.05) { man.animate(0.05, G); man.root.updateMatrixWorld(true); }
-    man.setLod(0); for (const m of man.parts) m.visible = !!v.full; const lay = (o) => o.layers.set(LAY); man.root.traverse(lay); if (man.cloth) lay(man.cloth.mesh);
-    const d = v.h / Math.tan(cam.fov * Math.PI / 360), tgt = V3(0, v.y, 0).add(AT); cam.position.set(Math.sin(az) * d, v.el * d, Math.cos(az) * d).add(tgt); cam.lookAt(tgt); cam.updateMatrixWorld();
+    S.add(man.root); man.root.position.copy(AT); man.root.rotation.y = az + v.yaw; man.setLook({ cos: Object.assign({ helmet: 'h_laurel', cape: 'c_none', style: 'st_gladius' }, it.slot === 'emote' ? null : { [it.slot]: it.id }) }); G.pose = typeof v.pose === 'function' ? v.pose(it) : v.pose || null; man.yaw0 = null; man.poseN = null;
+    if (man.cloth) S.add(man.cloth.mesh); for (let t = 0; t < (v.t || 0.05); t += 0.05) { man.animate(0.05, G); man.root.updateMatrixWorld(true); }
+    man.setLod(0); for (const m of [...man.parts, man.kit]) if (m) m.visible = !!v.full; const lay = (o) => o.layers.set(LAY), one = v.kit ? single(it, v, az) : null; man.root.visible = !one; if (one) { S.add(one); one.traverse(lay); one.updateMatrixWorld(true); } man.root.traverse(lay); if (man.cloth) { lay(man.cloth.mesh); man.cloth.mesh.visible = !one; }
+    const d = v.h / Math.tan(cam.fov * Math.PI / 360), tgt = V3(0, v.kit ? 0 : v.y, 0).add(AT); cam.position.set(Math.sin(az) * d, v.el * d, Math.cos(az) * d).add(tgt); cam.lookAt(tgt); cam.updateMatrixWorld();
     const o = { rt: R.getRenderTarget(), au: R.shadowMap.autoUpdate, nu: R.shadowMap.needsUpdate, ca: R.getClearAlpha(), ac: R.autoClear, tm: R.toneMapping, cc: R.getClearColor(new THREE.Color()), fog: S.fog && [S.fog.near, S.fog.far] };
     try {
       R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false; R.autoClear = true; R.setClearColor(0, 0); if (S.fog) { S.fog.near = 50; S.fog.far = 60; }
       R.setRenderTarget(rt); R.render(S, cam); R.setRenderTarget(out); R.render(quad, ocam); R.readRenderTargetPixels(out, 0, 0, N, N, px);
     } finally {
       R.setRenderTarget(o.rt); R.setClearColor(o.cc, o.ca); R.autoClear = o.ac; R.shadowMap.autoUpdate = o.au; R.shadowMap.needsUpdate = o.nu; if (S.fog) { S.fog.near = o.fog[0]; S.fog.far = o.fog[1]; }
-      S.remove(man.root); if (man.cloth) S.remove(man.cloth.mesh); for (const [l, i, c] of lights) { l.intensity = i; l.color.setHex(c); }
+      S.remove(man.root); if (one) S.remove(one); if (man.cloth) S.remove(man.cloth.mesh); for (const [l, i, c] of lights) { l.intensity = i; l.color.setHex(c); }
     }
     const im = cx.createImageData(N, N), D = im.data; for (let y = 0; y < N; y++) D.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); cx.putImageData(im, 0, 0); return cv.toDataURL('image/png');
   }
