@@ -22,6 +22,31 @@ module.exports = {
   training: { mode: 'training', preset: 'noon', cam: [1.9, 0.85, 2.7, 0.15, 1.2, 0, 42, -3], beats: [
     [0.8, "look(me, 'none novice plain none twin iron', 1); put(me, -0.8, 0.2, Math.PI / 2); foes.forEach((f, i) => put(f, 0.7 + i * 1.3, -0.2 - i * 1.1, -Math.PI / 2));"],
     [0.1, "act(me, 'l2', 0);"], ...film(2, 0.03)] },
+  // the twists of Spectacle: the picture on its card shows what comes next
+  flood: { mode: 'spectacle', twist: 'flood', preset: 'dusk', cam: [3.3, 1.15, 6.3, 2.2, 1.3, 0, 45, -4], beats: [
+    [4.6, "look(me, 'murmillo muscle eagle red gladius iron', 1); const f = foes[0]; look(f, 'thraex iron skull none maul iron', 2); away(...mates, foes[1], foes[2]); put(me, 9, 0, -Math.PI / 2); put(f, 0, 0, Math.PI / 2);"],
+    [0.1, "const f = foes[0]; put(f, 0.2, 0, Math.PI / 2, 1.1); f.vel.set(0, -14, 0); f.st = 'slam'; put(me, 4.4, 0.2, -Math.PI / 2, 0.4); go(me, -3.0, 0, 6.2);"], [0.1, "if (me.st !== 'charge') G.Sim.setSt(me, 'charge'); me.charge = 1;"],
+    ...Array.from({ length: 5 }, () => [0.034, "if (me.st !== 'charge') G.Sim.setSt(me, 'charge'); me.charge = 1; me.holding = true;"])] },
+  mercury: { mode: 'spectacle', twist: 'mercury', preset: 'noon', cam: [1.9, 9.4, 4.7, 0.35, 8.75, 0, 46, -8], beats: [
+    [0.6, "look(me, 'hoplite muscle laurel red spear iron', 1); const f = foes[0]; look(f, 'thraex iron sun gold twin iron', 2); mates.forEach((g, i) => put(g, -7 + i * 5, -6 - i * 2, 1)); put(foes[1], 5, -7, -1); put(foes[2], 1, -10, 0);"],
+    [0.02, "const f = foes[0]; put(me, -1.4, 0, Math.PI / 2, 8.3); go(me, 1.2, 0, 1.4); put(f, 1.2, 0, -Math.PI / 2, 8.1); go(f, -0.4, 0, 1.0); me.inp.mx = 1; act(me, 'heavy', 1); me.yaw = Math.PI / 2;"],
+    ...Array.from({ length: 12 }, () => [0.025, "me.yaw = Math.PI / 2;"])] },
+  bacchanal: { mode: 'spectacle', twist: 'bacchanal', preset: 'night', cam: [0.9, 0.5, 4.1, 0.1, 1.2, 0, 50, 6], beats: [
+    [0.5, "look(me, 'lion ember scorpion red twin ember', 1); const f = foes[0]; look(f, 'secutor muscle wolf gold gladius iron', 2); away(...mates, foes[1], foes[2]); put(me, -17, 0.45, Math.PI / 2); put(f, 17, -0.35, -Math.PI / 2);"],
+    [0.98, "const u = G.Sim.upd; G.Sim.upd = function (x, dt) { G.Sim.bless.active = false; const d = x === me ? 1 : x === foes[0] ? -1 : 0; if (d) { Object.assign(x.inp, { mx: d, mz: 0, boost: true }); x.fury = 100; x.invT = 0; } return u.call(this, x, dt); };"], ...film(9, 0.02)] },
+  sudden: { mode: 'spectacle', twist: 'sudden', preset: 'dusk', cam: [2.7, 0.8, 3.6, 0.5, 1.45, 0, 48, 5], beats: [
+    [0.8, "look(me, 'none duelist skull red gladius iron', 1); const f = foes[0]; look(f, 'murmillo aurea sun gold gladius golden', 2); away(...mates, foes[1], foes[2]); put(me, -0.9, 0, Math.PI / 2); put(f, 0.85, 0, -Math.PI / 2); f.hp = 1;"],
+    [0.05, "act(me, 'heavy', 1);"], ...film(14, 0.034)] },
+  anvil: { mode: 'spectacle', twist: 'anvil', preset: 'noon', cam: [0.75, 0.42, 4.7, 0.95, 1.95, 0, 51, -5], beats: [
+    [0.8, "look(me, 'secutor ember bolt red maul ember', 0); const f = foes[0]; look(f, 'hoplite muscle laurel none gladius iron', 2); away(...mates, foes[1], foes[2]); put(me, -1.3, 0, Math.PI / 2); put(f, 0.55, 0, -Math.PI / 2); f.hp = 150; G.Sim.bless.active = false;"],
+    [0.12, "act(me, 'heavy', 1);"], ...film(18, 0.034)] },
+  jupiter: { mode: 'spectacle', twist: 'jupiter', preset: 'storm', cam: [3.1, 0.5, 2.5, -0.7, 1.75, -0.4, 56, 5], beats: [
+    [0.7, "look(me, 'murmillo iron bolt team gladius iron', 1); away(...mates, ...foes.slice(1)); put(me, -4, 0.2, Math.PI / 2); put(foes[0], -3.2, -2.4, 1); look(foes[0], 'thraex muscle sun red spear iron', 2);"],
+    ...Array.from({ length: 8 }, () => [0.05, "go(me, 10, 0); me.inp.boost = true; me.inp.mx = 1; me.fury = 90; me.yaw = Math.PI / 2;"]),
+    [0.03, "go(me, 9, 0); const x = -2.2, z = -1.7, f = foes[0]; G.Arena.lightning(x, z); for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) G.FX.bolt(V(x + (i - 1.5) * 1.1 - 1, 12 + i, z - 1), V(x + i * 0.12, 0.1, z), k ? '#f2f8ff' : '#bfe0ff'); G.FX.ring(V(x, 0.12, z), '#e8f4ff', 0.5, 5.2, 0.4, 1, null, 0.25); G.FX.flash(V(x, 0.8, z), '#9fd0ff', 260, 0.6); G.FX.dust(V(x, 0.1, z), 14, 1.3); go(f, 2, -4, 9); f.ground = false; G.Sim.setSt(f, 'tumble');"], ...film(4, 0.034)] },
+  giants: { mode: 'spectacle', twist: 'giants', preset: 'dusk', cam: [2.6, 0.34, 3.9, -0.15, 2.55, 0, 62, -7], beats: [
+    [0.7, "look(me, 'crest muscle none none gladius iron', 1); const f = foes[0]; look(f, 'lion iron wolf wolf maul iron', 0); f.rig.root.scale.setScalar(2.3); me.rig.root.scale.setScalar(1); away(...mates, foes[1], foes[2]); put(me, 1.75, 0.9, -2.2); put(f, -1.1, -0.6, 1.1); me.inp.block = true;"],
+    ...Array.from({ length: 5 }, () => [0.05, "const f = foes[0]; if (f.st !== 'charge') G.Sim.setSt(f, 'charge'); f.charge = 1; f.holding = true; me.inp.block = true;"])] },
   // the loading screen, upright and wide
   load_p: { w: 720, h: 1280, mode: 'gauntlet', preset: 'night', cam: [20.2, 0.5, 0.35, 30, 3.75, 0, 62, 2], beats: [
     [0.9, "look(me, 'none duelist skull red gladius ember', 1); put(me, 23.6, 0, Math.PI / 2); foes.forEach((f, i) => put(f, 27.5 + (i > 1 ? 0.9 : 0), [-1.5, 1.35, 0][i % 3], -Math.PI / 2)); G.Arena.openGate(0, 9); G.Arena.openGate(1, 9);"],

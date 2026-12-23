@@ -1,5 +1,5 @@
 // Pictures for the playlist cards and the loading screen, staged in real matches: node keyart.js <outDir> [name,name] [--w 960 --h 960 --q 2 --all 1] (--all 1: one picture per beat of the scene, to pick from)
-// A scene: mode, preset, cam [x, y, z, look x, y, z, fov, roll], beats [[seconds, code], ...]: the code runs, then the time passes; the last frame is the picture.
+// A scene: mode, preset, twist (of Spectacle), cam [x, y, z, look x, y, z, fov, roll], beats [[seconds, code], ...]: the code runs, then the time passes; the last frame is the picture.
 // In the code: me, foes, mates (gladiators), look(g, 'helmet armor emblem cape style sword'), put(g, x, z, yaw), go(g, vx, vz), act(g, kind, charge), G = the game's modules
 const H = require('./harness.js'), fs = require('fs'), path = require('path');
 const SCENES = require('./keyart-scenes.js');
@@ -8,7 +8,7 @@ const SCENES = require('./keyart-scenes.js');
   while (a.length) { const x = a.shift(); if (x.startsWith('--')) o[x.slice(2)] = isNaN(+a[0]) ? a.shift() : +a.shift(); else names = x.split(','); }
   fs.mkdirSync(out, { recursive: true }); let bad = 0;
   for (const n of names) {
-    const s = SCENES[n], G = await (await H.open({ q: o.q, w: s.w || o.w, h: s.h || o.h, dsf: 1, quiet: true, save: { v: 3, level: 30, road: 30, own: {}, equip: {}, stats: { matches: 30 }, settings: { arena: s.preset } } })).boot();
+    const s = SCENES[n], G = await (await H.open({ q: o.q, w: s.w || o.w, h: s.h || o.h, dsf: 1, quiet: true, save: { v: 3, level: 30, road: 30, own: {}, equip: {}, stats: { matches: 30 }, settings: { arena: s.preset }, twist: s.twist || 'sudden' } })).boot();
     try {
       await G.match(s.mode, 'play'); await G.step(0.2); await G.page.addStyleTag({ content: 'body>*:not(canvas):not(#gl):not(script), .tag{ opacity:0 !important } canvas{ opacity:1 !important }' });
       await G.ev((s) => {

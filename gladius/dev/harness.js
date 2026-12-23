@@ -43,10 +43,11 @@ function virtualTime(o) {
     gl.readPixels = (...a) => { if (V.draw) return rp(...a); if (a[6]) a[6].fill(128); };
     const A = G.Arena, sp = A && A.setPreset; if (sp) A.setPreset = (...a) => { const d = V.draw; V.draw = true; try { return sp(...a); } finally { V.draw = d; } };   // light maps and reflections are baked on a preset change: never skip those
   };
+  const F = 1000 / (o.fps || 60); // (fps: 30 is a phone in its low power mode, 120 a fast screen)
   V.step = async (ms, draw) => { // draw: 'last' (default) | 'all' | 'none'
-    const n = Math.max(1, Math.round(ms / (1000 / 60)));
+    const n = Math.max(1, Math.round(ms / F));
     for (let i = 0; i < n; i++) {
-      V.now += 1000 / 60; hook(); V.draw = draw === 'all' || (draw !== 'none' && i === n - 1); due();
+      V.now += F; hook(); V.draw = draw === 'all' || (draw !== 'none' && i === n - 1); due();
       const q = V.raf; V.raf = []; for (const r of q) { r[1](V.now); } V.frames++;
       await null; if (i % 4 === 3 || i === n - 1) anims();
     }
@@ -58,7 +59,7 @@ function virtualTime(o) {
 const HOME = 'https://localhost/'; // (…/blank: an empty page of the same origin, to put something into the storage before the game sees it)
 
 async function open(o = {}) {
-  o = Object.assign({ q: 0, w: 1280, h: 720, touch: false, dsf: 0, seed: 7, save: null, file: GAME, gl: process.env.GLADIUS_GL || 'swiftshader', wall: false, settings: {}, fresh: false, stubFonts: true, quiet: false }, Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)));
+  o = Object.assign({ q: 0, w: 1280, h: 720, touch: false, dsf: 0, seed: 7, save: null, file: GAME, gl: process.env.GLADIUS_GL || 'swiftshader', wall: false, fps: 60, settings: {}, fresh: false, stubFonts: true, quiet: false }, Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)));
   const { chromium } = pw(), exe = fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
   const glArgs = o.gl === 'llvmpipe' ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const browser = await chromium.launch({ executablePath: exe, env: Object.assign({}, process.env, o.gl === 'llvmpipe' ? { LIBGL_ALWAYS_SOFTWARE: '1', EGL_PLATFORM: 'surfaceless' } : {}), args: [...glArgs, '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run'] });
@@ -71,7 +72,7 @@ async function open(o = {}) {
   await page.route('**/three@0.158.0/build/three.min.js', (r) => r.fulfill({ path: three, contentType: 'application/javascript' }));
   await page.route(HOME + '**', (r) => r.fulfill(r.request().url() === HOME ? { path: path.resolve(o.file), contentType: 'text/html; charset=utf-8' } : { body: '<!doctype html><title>blank</title>', contentType: 'text/html' }));
   if (o.stubFonts) { await page.route('**/fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' })); await page.route('**/fonts.gstatic.com/**', (r) => r.fulfill({ body: '', contentType: 'font/woff2' })); }
-  await page.addInitScript(virtualTime, { seed: o.seed, wall: o.wall });
+  await page.addInitScript(virtualTime, { seed: o.seed, wall: o.wall, fps: o.fps });
   const save = Object.assign({}, o.save || {}); save.settings = Object.assign({ quality: o.q, dynRes: false, vol: { master: 0, music: 0, sfx: 0 } }, (o.save && o.save.settings) || {}, o.settings);
   if (!o.fresh) await page.addInitScript((sv) => { try { if (!localStorage.getItem('__seeded')) { localStorage.setItem('gladius.save.v3', JSON.stringify(sv)); localStorage.setItem('__seeded', '1'); } } catch (e) { /* storage refused */ } }, save);
   const G = {
