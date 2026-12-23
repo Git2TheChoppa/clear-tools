@@ -37,8 +37,8 @@ def greave(k, hi, high=True):
         return r
     return shell(fd, -.10 if high else .17, .90, -a, a, *q, off, emb, smooth=2.0)
 def wraps(k, hi, seg='shin', t0=.10, t1=.93, turns=11):
-    q = (170, 96) if hi else (7, 12)
-    def emb(U, W): r = Relief(U); s_ = np.abs(np.sin((U * turns + W) * np.pi)); return r.add(.0034 * s_ ** .55 - .001 + .0007 * np.sin((U * turns + W) * TAU * 3.5) * s_ if hi else .0018 + 0 * U)
+    q = (170, 96) if hi else (9, 14)
+    def emb(U, W): r = Relief(U); s_ = np.abs(np.sin((U * turns + W) * np.pi)); return r.add(.0034 * s_ ** .55 - .001 + .0007 * np.sin((U * turns + W) * TAU * 3.5) * s_ if hi else .0028 + 0 * U)
     return shell(k.field(seg), t0, t1, 0, TAU, *q, .0035, emb, smooth=1.0)
 def bracer(k, hi, t0=.40, t1=.93):
     def emb(U, W):
@@ -76,7 +76,7 @@ def belt(k, hi):
         r = Relief(U)
         if hi: x = (W * 18 + .5) % 1; pl = sstep(.09, .13, x) * sstep(.91, .87, x) * sstep(.17, .21, U) * sstep(.83, .79, U); r.add(border(U, W, .11, .01, .0042, False), 1); r.add(.0032 * pl, 1); r.add(studs(U, x, [(.5, .5)], .17, .21, .0045), 1); r.add(.0014 * bump(np.hypot((U - .5) / .27, (x - .5) / .34), 1, .10), 1)
         return r
-    band = shell(fd, Ty(.985), Ty(1.082), 0, TAU, 70 if hi else 4, 700 if hi else 30, .009, e, smooth=3.0); rf = float(fd.rad(Ty(1.034), 0., 3.0)) + .012
+    band = shell(fd, Ty(.985), Ty(1.082), 0, TAU, 70 if hi else 4, 700 if hi else 30, .0135, e, smooth=3.0); rf = float(fd.rad(Ty(1.034), 0., 3.0)) + .0165
     return band, polar(np.array([0, 1.034, rf]), np.array([1., 0, 0]), np.array([0, 1., 0]), np.array([0, 0, 1.]), .060, hi, lambda d, a: .009 * (1 - d ** 2), lambda r, d, a: sun(r.add(.0032 * sstep(.88, .93, d)), d, a, 8, 1.), ((90, 160), (4, 16)), .014)
 def waist(k):  # radii of the skirt: top, hip, hem
     fd = k.field('torso'); return lambda A: (fd.rad(Ty(1.0) + 0 * A, A, 3.0) + .004, np.maximum(fd.rad(.02 + 0 * A, A, 3.0), fd.rad(Ty(1.0) + 0 * A, A, 3.0) + .004) + .010)
