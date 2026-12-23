@@ -425,7 +425,7 @@ body.touch #hud .combo b{ font-size:32px; } body.touch #hud .combo span{ font-si
   #tMenu .btn{ min-width:0; min-height:44px; padding:0 10px 0 12px; font-size:17px; }
   #tMenu .btn > span{ gap:8px; } #tMenu .mi{ width:18px; height:18px; }
   #tMenu .btn.primary{ grid-column:1 / -1; min-height:52px; font-size:25px; }
-  #tMenu .btn:last-child:nth-child(even){ grid-column:1 / -1; }
+  #tMenu .btn:last-child:nth-child(odd),#tMenu .btn.pend{ grid-column:1 / -1; }
   #tMenu .mt small{ display:none; }
   .mbdg{ font-size:10px; top:-8px; right:-4px; padding:1px 5px; }
   #scr-title .side{ width:min(280px, 33vw); top:calc(8px + var(--sat)); bottom:calc(8px + var(--sab)); right:calc(10px + var(--sar)); gap:8px; }
@@ -438,7 +438,7 @@ body.touch #hud .combo b{ font-size:32px; } body.touch #hud .combo span{ font-si
   #tMenu .btn{ min-width:0; min-height:48px; padding:0 10px 0 14px; font-size:18px; }
   #tMenu .btn > span{ gap:9px; } #tMenu .mi{ width:19px; height:19px; }
   #tMenu .btn.primary{ grid-column:1 / -1; min-height:60px; font-size:30px; justify-content:center; }
-  #tMenu .btn:last-child:nth-child(even){ grid-column:1 / -1; }
+  #tMenu .btn:last-child:nth-child(odd),#tMenu .btn.pend{ grid-column:1 / -1; }
   #tMenu .mt small{ display:none; }
   .mbdg{ font-size:10px; top:-9px; right:-4px; padding:1px 6px; }
   #scr-title .side{ display:flex; flex-direction:row; left:0; right:0; top:auto; bottom:calc(10px + var(--sab)); width:auto; height:186px; padding:0 calc(14px + var(--sar)) 0 calc(14px + var(--sal)); gap:10px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scroll-padding:0 14px; touch-action:pan-x pan-y; scrollbar-width:none; }
@@ -1018,6 +1018,23 @@ body.lefty #touch .tbtn{ right:auto; left:calc(var(--sal) + var(--ox) + (var(--c
 @media (prefers-reduced-motion: reduce){ .lbar::after,#loading .logo::after{ animation:none; } }
 #loading p{ margin:10px 0 0; text-align:center; color:var(--dim); font-size:19px; }
 #loading.err p{ color:#ff8a7a; max-width:46ch; }
+/* ---- road of rewards */
+@media (orientation:portrait) and (max-width:600px){ #scr-title .side > .card:first-child{ padding:8px 12px; } #scr-title .profile .lvl{ width:44px; height:44px; } #scr-title .profile{ row-gap:4px; } .nextr{ min-height:48px !important; padding:2px 8px 2px 2px !important; } .nextr .ic{ width:46px !important; height:46px !important; } .nextr small:first-child{ display:none; } #scr-title .ranks{ margin-top:4px; } }
+.nextr{ display:flex; align-items:center; gap:8px; margin-left:auto; padding:4px 10px 4px 4px; min-height:56px; max-width:62%; background:linear-gradient(90deg, color-mix(in srgb, var(--rc) 24%, transparent), rgba(0,0,0,.18)); border:1px solid color-mix(in srgb, var(--rc) 60%, transparent); color:inherit; font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; }
+.nextr[hidden]{ display:none; } .nextr .ic{ flex:none; width:52px; height:52px; filter:drop-shadow(0 0 6px color-mix(in srgb, var(--rc) 60%, transparent)); } .nextr span{ display:grid; gap:1px; min-width:0; } .nextr small{ font-size:12px; line-height:1.15; color:var(--dim); } .nextr b{ font-size:15px; line-height:1.1; }
+.nextr i{ height:4px; margin:2px 0; background:linear-gradient(90deg, var(--rc) calc(var(--f) * 100%), rgba(255,255,255,.14) 0); }
+#scr-title .profile{ display:flex; align-items:center; flex-wrap:wrap; column-gap:12px; } #scr-title .profile .pname{ flex:none; } #scr-title .profile .nextr{ flex:1 1 170px; max-width:none; margin:0; }
+.btn.pend{ background:linear-gradient(180deg,#a5241c,#6d120e); border-color:#ffcf6a; animation:pendGlow 1.8s ease-in-out infinite; } @keyframes pendGlow{ 50%{ box-shadow:0 0 18px rgba(255,190,80,.6); } }
+.cs-h small{ margin-left:auto; white-space:nowrap; letter-spacing:0; text-transform:none; font-family:var(--ui); font-size:14px; font-weight:600; color:var(--dim); }
+.road{ display:flex; align-items:stretch; gap:0; overflow-x:auto; overscroll-behavior-x:contain; padding:2px 0 14px; margin-bottom:6px; scrollbar-width:thin; scrollbar-color:rgba(224,165,96,.45) transparent; }
+.rd{ position:relative; flex:0 0 92px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:26px 6px 8px; background:none; border:0; color:inherit; font:inherit; text-align:center; touch-action:pan-x manipulation; } .rd[data-rid]{ cursor:pointer; } .rd.big{ flex-basis:112px; }
+.rd .rb{ position:absolute; left:0; right:0; top:11px; height:5px; background:linear-gradient(90deg, var(--gold) calc(var(--f) * 100%), rgba(255,255,255,.13) 0); }
+.rd em{ position:absolute; top:2px; left:50%; min-width:24px; height:24px; margin-left:-12px; padding:0 4px; display:grid; place-items:center; font:800 13px/1 var(--ui); font-style:normal; border-radius:12px; background:#2c1c11; border:2px solid rgba(255,255,255,.22); color:var(--dim); } .rd.done em{ background:var(--gold); border-color:var(--gold); color:#2a1606; }
+.rd .ic{ width:60px; height:60px; margin-top:2px; } .rd .ic[data-shot]{ width:80px; height:80px; margin:-4px 0 -8px; } .rd.big .ic[data-shot]{ width:104px; height:104px; margin:-6px 0 -2px; } .rd.big .ic:not([data-shot]){ width:76px; height:76px; }
+.rd[data-rid] .ic{ filter:drop-shadow(0 0 8px color-mix(in srgb, var(--rc) 55%, transparent)); } .rd:not([data-rid]) .ic{ width:40px; height:40px; margin:12px 0 10px; opacity:.75; } .rd b{ font-size:13px; line-height:1.1; color:var(--rc); } .rd:not([data-rid]) b{ font-weight:600; color:var(--dim); }
+.rd.done .ic,.rd.done b{ opacity:.45; } .rd .ok{ position:absolute; top:58px; font:800 22px/1 var(--ui); color:var(--gold); text-shadow:0 1px 4px #000; }
+.rd.nx{ background:radial-gradient(ellipse 60% 55% at 50% 48%, color-mix(in srgb, var(--rc) 34%, transparent), transparent); } .rd.nx em{ border-color:var(--gold); color:#fff; }
+.next li.itm{ display:flex; align-items:center; gap:10px; padding:4px 10px 4px 4px; background:linear-gradient(90deg, color-mix(in srgb, var(--rc) 26%, transparent) calc(var(--f) * 100%), rgba(0,0,0,.2) 0); border-color:color-mix(in srgb, var(--rc) 60%, transparent); } .next li.itm .ic{ flex:none; width:48px; height:48px; }
 </style>
 </head>
 <body>
@@ -1030,6 +1047,7 @@ body.lefty #touch .tbtn{ right:auto; left:calc(var(--sal) + var(--ox) + (var(--c
     <div class="col">
       <div class="brand"><h1 class="logo" data-t="GLADIUS"><span>GLADIUS</span></h1><div class="sublogo"><i></i>Arena League<i></i></div></div>
       <div class="menu-list stag" id="tMenu">
+        <button class="btn pend" id="tPend" hidden><span></span></button>
         <button class="btn primary big" data-go="play"><span><span class="mi-slot" data-mi="play"></span><span class="mt"><b>Play</b></span></span></button>
         <button class="btn" data-go="armory"><span><span class="mi-slot" data-mi="armory"></span><span class="mt"><b>Armory</b></span></span></button>
         <button class="btn" data-go="career"><span><span class="mi-slot" data-mi="career"></span><span class="mt"><b>Career</b></span></span></button>
@@ -1042,6 +1060,7 @@ body.lefty #touch .tbtn{ right:auto; left:calc(var(--sal) + var(--ox) + (var(--c
           <div class="lvl" id="tLvl"></div>
           <div class="pname" id="tName">You</div>
           <div class="ptitle" id="tTitle"></div>
+          <button class="nextr" id="tNext" data-road="1"></button>
         </div>
         <div class="ranks" id="tRanks"></div>
       </div>
@@ -5381,6 +5400,9 @@ const Prog = (() => {
     ['e_salute', 'emote', 'Salute', 0], ['e_point', 'emote', 'The Challenge', 1], ['e_bang', 'emote', 'Shield Bang', 2], ['e_flex', 'emote', 'Hercules', 3], ['e_entertained', 'emote', 'Not Entertained?', 5],
   ].map(([id, slot, name, r]) => ({ id, slot, name, r }));
   const BY = {}; ITEMS.forEach((i) => (BY[i.id] = i));
+  // the road: what each level brings. An id = that item (never found in spoils), '+' = spoils, '*' = golden spoils. Past the end every level is spoils.
+  const ROAD = [0, 0, 'a_novice', '+', 'e_laurel', 'c_red', '+', 's_bronze', 'a_duelist', '+', 'a_muscle', '+', 'e_wolf', 'ti_veteran', '+', 'h_thraex', '+', 's_spatha', 'a_twinguard', '+', 'a_iron', '+', 'c_wolf', 'ti_lion', '+', 'h_centurion', '+', 's_falx', 'e_eagle', '*', 'a_legate', '+', 'x_jupiter', '+', 'c_purple', 'h_lion', '+', 'ti_wreck', '*', '+', 'a_ember', '+', 'c_gold', '+', '*', 's_obsidian', '+', 'ti_rudis', '*', '+', 'a_aurea'];
+  const onRoad = new Set(ROAD.filter((x) => BY[x]));
   const TIERS = [['Bronze', '#c07a3e'], ['Silver', '#c9ced6'], ['Gold', '#f1c243'], ['Platinum', '#7fe0d8'], ['Diamond', '#6fb6ff'], ['Champion', '#b27cff'], ['Grand Champion', '#ff4d5a']];
   const MODES = { duel: { n: 'Duel', s: '1v1', size: 1, d: 'Just you, a blade, and one rival. Pure skill.' }, doubles: { n: 'Doubles', s: '2v2', size: 2, d: 'Fight beside a partner. Assists win games.' }, standard: { n: 'Standard', s: '3v3', size: 3, d: 'The full spectacle. Chaos, demos, glory.' }, spectacle: { n: 'Spectacle', s: '3v3', size: 3, d: 'The games of the day: one wild rule each match. Low gravity, endless fury, lightning and worse.', tag: 'Rotating rules', unranked: true, twist: true }, training: { n: 'Training', s: 'Free play', size: 1, d: 'Practice on passive dummies. No clock, no rank.' } };
   // key, text, lo, hi, hard (at most one hard challenge is active at a time). A key is one of applyMatch's `inc` counts or any per-match stat (g.stats)
@@ -5437,9 +5459,11 @@ const Prog = (() => {
     s.streak = Math.round(s.streak); s.bestStreak = Math.max(0, Math.round(s.bestStreak), s.streak);
     for (const k of Object.keys(s.stats)) { if (!fin(s.stats[k])) delete s.stats[k]; else if (s.stats[k] < 0) s.stats[k] = 0; }
     const own = {}; for (const id of Object.keys(s.own)) if (BY[id]) own[id] = s.own[id] === 1 ? 1 : 0;
-    s.pending = (Array.isArray(s.pending) ? s.pending : []).map((e) => (typeof e === 'string' ? e : isObj(e) && typeof e.id === 'string' ? { id: e.id, gold: !!e.gold } : null)).filter((e) => e && BY[e.id || e]).slice(-60);
+    s.pending = (Array.isArray(s.pending) ? s.pending : []).map((e) => (typeof e === 'string' ? e : isObj(e) && typeof e.id === 'string' ? Object.assign({ id: e.id, gold: !!e.gold }, fin(e.lvl) ? { lvl: e.lvl } : null) : null)).filter((e) => e && BY[e.id || e]).slice(-60);
     for (const e of s.pending) { const id = e.id || e; if (!(id in own)) own[id] = 1; }
     for (const i of ITEMS) if (i.r === 0 && !(i.id in own)) own[i.id] = 0;
+    // rewards of levels passed before the road existed (or before an item joined it) are paid once
+    for (let L = clamp(Math.floor(fin(s.road) ? s.road : 1), 1, s.level) + 1; L <= s.level; L++) { const id = ROAD[L]; if (BY[id] && !(id in own)) { own[id] = 1; s.pending.push({ id, lvl: L }); } } s.road = s.level;
     s.own = own;
     for (const sl of SLOTS) { const id = s.equip[sl.id], it = BY[id]; if (!it || it.slot !== sl.id || !(id in own)) s.equip[sl.id] = DEFAULT_COS[sl.id]; }
     const seen = new Set(), known = new Set(CH.map((c) => c[0]));
@@ -5481,7 +5505,7 @@ const Prog = (() => {
   function addXp(n, res, label) {
     n = Math.round(n); if (!(n > 0)) return 0;
     S.xp += n; S.stats.xpTotal = (S.stats.xpTotal || 0) + n;
-    let ups = 0; while (S.xp >= xpFor(S.level)) { S.xp -= xpFor(S.level); S.level++; ups++; grant(rollDrop(1)); }
+    let ups = 0; while (S.xp >= xpFor(S.level)) { S.xp -= xpFor(S.level); ups++; levelUp(); }
     if (res) { if (label) res.xpLines.push([label, n]); res.xp = (res.xp || 0) + n; res.levelUps = (res.levelUps || 0) + ups; res.lvl1 = S.level; res.xp1 = S.xp; res.drops = S.pending.slice(); res.next = nextUp(res.mode); res.pityLeft = pityLeft(); }
     return ups;
   }
@@ -5500,14 +5524,21 @@ const Prog = (() => {
     const x = Math.random(); let r = x < 0.004 ? 6 : x < 0.02 ? 5 : x < 0.07 ? 4 : x < 0.2 ? 3 : x < 0.5 ? 2 : 1;
     r = Math.max(r, minR, (sp.pity || 0) >= PITY ? 4 : 0, (sp.pityX || 0) >= PITY_X ? 5 : 0);
     let id = null;
-    for (let rr = r; rr >= 1 && !id; rr--) { const c = ITEMS.filter((i) => i.r === rr && !(i.id in S.own)); if (c.length) id = pick(c).id; }
-    for (let rr = r + 1; rr <= 6 && !id; rr++) { const c = ITEMS.filter((i) => i.r === rr && !(i.id in S.own)); if (c.length) id = pick(c).id; }
+    for (let rr = r; rr >= 1 && !id; rr--) { const c = ITEMS.filter((i) => i.r === rr && !(i.id in S.own) && !onRoad.has(i.id)); if (c.length) id = pick(c).id; }
+    for (let rr = r + 1; rr <= 6 && !id; rr++) { const c = ITEMS.filter((i) => i.r === rr && !(i.id in S.own) && !onRoad.has(i.id)); if (c.length) id = pick(c).id; }
     if (!id) return null;
     const got = BY[id].r; sp.total = (sp.total || 0) + 1; sp.pity = got >= 4 ? 0 : (sp.pity || 0) + 1; sp.pityX = got >= 5 ? 0 : (sp.pityX || 0) + 1;
     return id;
   }
   // pending entries are item ids, or { id, gold } for a Golden Spoils crate; UI.reveal accepts both
-  function grant(id, o) { if (!id) return; S.own[id] = 1; S.pending.push(o && o.gold ? { id, gold: true } : id); }
+  function grant(id, o) { if (!id) return; S.own[id] = 1; S.pending.push(o && (o.gold || o.lvl) ? Object.assign({ id, gold: !!o.gold }, o.lvl ? { lvl: o.lvl } : null) : id); }
+  function levelUp() { const w = ROAD[++S.level]; S.road = S.level; if (BY[w] && !(w in S.own)) grant(w, { lvl: S.level }); else grant(rollDrop(w === '*' || BY[w] ? 4 : 1), { gold: w === '*' }); }
+  // the next named item on the road: { L, it, need (XP to go), f (share of the way since the last named one), m (about how many matches) }
+  function roadNext() {
+    let L = S.level + 1; while (L < ROAD.length && !(BY[ROAD[L]] && !(ROAD[L] in S.own))) L++; if (L >= ROAD.length) return null;
+    let a = S.level; while (a > 1 && !BY[ROAD[a]]) a--; let got = S.xp, all = 0; for (let l = a; l < L; l++) { all += xpFor(l); if (l < S.level) got += xpFor(l); }
+    const T = S.stats, per = T.matches ? Math.max(120, (T.xpReal != null ? T.xpReal : T.xpTotal || 0) / T.matches) : 300; return { L, it: BY[ROAD[L]], need: all - got, f: clamp(got / all, 0, 1), m: Math.max(1, Math.ceil((all - got) / per)) };
+  }
   const pityLeft = () => Math.max(0, PITY - (spoils().pity || 0));
   // loop-8: MMR as a countdown (+18 per win past placement)
   const MMR_WIN = 18;
@@ -5517,7 +5548,7 @@ const Prog = (() => {
   function nextUp(mode) {
     const out = [], T = S.stats, per = T.matches ? Math.max(120, (T.xpReal != null ? T.xpReal : T.xpTotal || 0) / T.matches) : 300; // xpReal: XP from real matches (practice is not a match)
     const gap = xpFor(S.level) - S.xp, em = Math.max(1, Math.ceil(gap / per));
-    out.push({ m: em, t: `${gap} XP to Level ${S.level + 1}`, q: `${gap} XP to Level ${S.level + 1}` });
+    const rn = roadNext(); if (rn && rn.L - S.level <= 4) out.push({ m: Math.min(rn.m, 2), t: `${rn.it.name} at Level ${rn.L} · ${rn.need} XP to go`, q: `${rn.it.name}: ${rn.need} XP to go`, it: rn.it, f: rn.f }); else out.push({ m: em, t: `${gap} XP to Level ${S.level + 1}`, q: `${gap} XP to Level ${S.level + 1}` });
     if (mode && mode !== 'training' && S.mmr[mode] != null) {
       const g = S.games[mode] || 0, m = S.mmr[mode];
       if (g < 3) out.push({ m: 3 - g, t: `${3 - g} placement match${3 - g > 1 ? 'es' : ''} to earn a rank`, q: `Placement match ${g + 1} of 3`, rank: true, place: true });
@@ -5560,7 +5591,7 @@ const Prog = (() => {
     }
     const xp = res.xpLines.reduce((a, b) => a + b[1], 0); res.xp = xp;
     res.lvl0 = S.level; res.xp0 = S.xp; S.xp += xp; T.xpTotal = (T.xpTotal || 0) + xp; if (!training) T.xpReal = (T.xpReal != null ? T.xpReal : (T.xpTotal || 0) - xp) + xp;
-    res.levelUps = 0; while (S.xp >= xpFor(S.level)) { S.xp -= xpFor(S.level); S.level++; res.levelUps++; grant(rollDrop(1)); }
+    res.levelUps = 0; while (S.xp >= xpFor(S.level)) { S.xp -= xpFor(S.level); res.levelUps++; levelUp(); }
     res.lvl1 = S.level; res.xp1 = S.xp;
     // loop-3: a spoils crate every win (and half of losses), guaranteed Uncommon+ for the first three matches, 5% Golden Spoils (Import+)
     if (real && !r.forfeit) {
@@ -5595,7 +5626,7 @@ const Prog = (() => {
     res.drops = S.pending.slice(); res.next = nextUp(r.mode); res.pityLeft = pityLeft();
     save(); return res;
   }
-  return { RAR, SLOTS, ITEMS, BY, MODES, NAMES, TIERS, rankOf, rankSVG, icon, xpFor, load, save, fresh, applyMatch, rollDrop, grant, skillFor, botLoadout, winsTo, nextDiv, nextUp, pityLeft, addXp, chalText, exportCode, readCode, importCode, KEY, get S() { return S; }, reset() { const keep = S.settings; S = fresh(); S.settings = keep; refill(); save(); try { if (Store.get(KEY_V2)) Store.set(KEY_V2, ''); } catch (e) { /* ignore */ } tellMeta('reset'); } }; // a reset also blanks the old v2 save, so it can never come back as the fallback
+  return { ROAD, roadNext, RAR, SLOTS, ITEMS, BY, MODES, NAMES, TIERS, rankOf, rankSVG, icon, xpFor, load, save, fresh, applyMatch, rollDrop, grant, skillFor, botLoadout, winsTo, nextDiv, nextUp, pityLeft, addXp, chalText, exportCode, readCode, importCode, KEY, get S() { return S; }, reset() { const keep = S.settings; S = fresh(); S.settings = keep; refill(); save(); try { if (Store.get(KEY_V2)) Store.set(KEY_V2, ''); } catch (e) { /* ignore */ } tellMeta('reset'); } }; // a reset also blanks the old v2 save, so it can never come back as the fallback
 })();
 
 // ---------------------------------------------------------------- meta: reasons to come back (save tools, rivals, daily contracts, records, feats, the bounty)
@@ -6213,8 +6244,10 @@ const UI = (() => {
     const S = Prog.S; $('#tLvl').innerHTML = lvlRing(S); $('#tName').textContent = S.name; $('#tTitle').textContent = Prog.BY[S.equip.title].name;
     $('#tRanks').innerHTML = ['duel', 'doubles', 'standard'].map((m) => { const pl = S.games[m] >= 3; return `<div>${Prog.rankSVG(S.mmr[m], 36, pl)}<b>${Prog.MODES[m].s}</b>${pl ? Prog.rankOf(S.mmr[m]).name : `${S.games[m] || 0}/3 placed`}</div>`; }).join('');
     $('#tChal').innerHTML = S.chal.map((c) => `<li>${esc(c.t)}<small>${c.p}/${c.n}</small><div class="cbar"><i style="width:${(100 * c.p / c.n).toFixed(0)}%"></i></div></li>`).join('');
+    const rn = Prog.roadNext(), nb = $('#tNext'); nb.hidden = !rn; if (rn) { nb.style.setProperty('--rc', Prog.RAR[rn.it.r].c); nb.style.setProperty('--f', rn.f.toFixed(3)); nb.innerHTML = `${Prog.icon(rn.it)}<span><small>Next reward</small><b>${esc(rn.it.name)}</b><i></i><small>Level ${rn.L} · ${rn.m > 1 ? `about ${rn.m} matches` : 'next match'}</small></span>`; nb.onclick = () => { Sound.S.ui('click'); show('career'); }; }
+    const pn = S.pending.length, pb = $('#tPend'); pb.hidden = !pn; if (pn) { pb.querySelector('span').textContent = pn > 1 ? `Open ${pn} rewards` : 'Open your reward'; pb.onclick = () => { Sound.S.ui('click'); reveal('title'); }; }
     renderMenuExtra(); $('#tExtra').innerHTML = extraHTML(UI.titleExtra);
-    const nw = Prog.ITEMS.filter((i) => S.own[i.id] === 1 && S.equip[i.slot] !== i.id).length, ab = $('#tMenu [data-go="armory"]'); if (ab) { const o = ab.querySelector('.mbdg'); if (o) o.remove(); if (nw) ab.insertAdjacentHTML('beforeend', `<em class="mbdg">${nw} new</em>`); }
+    const wait = new Set(S.pending.map((e) => e.id || e)), nw = Prog.ITEMS.filter((i) => S.own[i.id] === 1 && S.equip[i.slot] !== i.id && !wait.has(i.id)).length, ab = $('#tMenu [data-go="armory"]'); if (ab) { const o = ab.querySelector('.mbdg'); if (o) o.remove(); if (nw) ab.insertAdjacentHTML('beforeend', `<em class="mbdg">${nw} new</em>`); }
     $('#tHint').innerHTML = IS_TOUCH ? '' : `${glyph('move')} move · ${glyph('jump')} jump / dodge · ${glyph('boost')} boost · ${glyph('atk')} strike (hold = heavy) · ${glyph('block')} block (tap on hit = parry) · ${glyph('lock')} target cam`;
   }
   // extension hooks: other modules push into UI.menuExtra / titleExtra / careerExtra (getters are read at render time; each call is isolated)
@@ -6291,12 +6324,27 @@ const UI = (() => {
   }
   function equip(id) { const S = Prog.S, it = Prog.BY[id]; S.equip[it.slot] = id; S.own[id] = 0; Prog.save(); Sound.S.ui('equip'); refreshDisplay(); }
   function refreshDisplay() { if (!display) return; const S = Prog.S; display.setLook({ cos: S.equip }); display.fakeG.cos = S.equip; }
+  // the road of rewards: every level as a card, the item on it in plain sight; a tap tries it on
+  const CHEST = '<svg class="ic" viewBox="0 0 40 40"><path d="M6 17 Q6 8 14 8 H26 Q34 8 34 17 V20 H6 Z M6 22 H34 V33 H6 Z" fill="C"/><rect x="17" y="18" width="6" height="8" rx="1.5" fill="#2a1606"/><circle cx="20" cy="21.6" r="1.5" fill="C"/></svg>';
+  function roadHTML() {
+    const S = Prog.S, rn = Prog.roadNext(), R = Prog.ROAD; let h = '';
+    for (let L = 2; L < R.length; L++) {
+      const it = Prog.BY[R[L]], done = L <= S.level, nx = rn && rn.L === L, gold = R[L] === '*', c = it ? Prog.RAR[it.r].c : gold ? '#ffd24a' : '#b98d4f', big = it && (L % 5 === 0);
+      const f = done ? 1 : L === S.level + 1 ? S.xp / Prog.xpFor(S.level) : 0;
+      h += `<button class="rd${done ? ' done' : ''}${nx ? ' nx' : ''}${big ? ' big' : ''}" ${it ? `data-rid="${it.id}"` : 'tabindex="-1"'} style="--rc:${c};--f:${f.toFixed(3)}"><span class="rb"></span><em>${L}</em>${it ? Prog.icon(it) : CHEST.replace(/C/g, c)}<b>${it ? esc(it.name) : gold ? 'Golden spoils' : 'Spoils'}</b>${done ? '<i class="ok">✓</i>' : ''}</button>`;
+    }
+    return `<div class="section-t cs-h">${MI.def}Rewards<small>Level ${S.level} · ${S.xp} / ${Prog.xpFor(S.level)} XP</small></div><div class="road" id="road">${h}</div>`;
+  }
+  function wireRoad() {
+    const r = $('#road'); if (!r) return; const at = r.querySelector('.nx') || r.querySelector('.rd:not(.done)') || r.lastElementChild; r.scrollLeft = Math.max(0, at.offsetLeft - r.clientWidth * 0.42);
+    for (const b of r.querySelectorAll('[data-rid]')) b.onclick = () => { const it = Prog.BY[b.dataset.rid]; armTab = it.slot; Sound.S.ui('click'); show('armory'); if (!(it.id in Prog.S.own)) { armPreview(it, false); const c = $(`#armGrid [data-id="${it.id}"]`); if (c) { c.classList.add('pv'); c.scrollIntoView({ block: 'nearest' }); } } };
+  }
   function renderCareer() {
     const S = Prog.S, T = S.stats, h = Math.floor(T.time / 3600), m = Math.floor((T.time % 3600) / 60);
     const st = [['Matches', T.matches], ['Wins', T.wins], ['Win rate', T.matches ? Math.round(100 * T.wins / T.matches) + '%' : '—'], ['KOs', T.ko], ['Deaths', T.de], ['K/D', T.de ? (T.ko / T.de).toFixed(2) : T.ko], ['Assists', T.as], ['Demolitions', T.demo], ['Parries', T.par], ['MVPs', T.mvp], ['Blessings', T.bless], ['Damage', T.dmg], ['Best streak', S.bestStreak], ['Level', S.level], ['Time in arena', h ? `${h}h ${m}m` : `${m}m`]];
     const rk = Object.keys(Prog.MODES).filter((k) => S.mmr[k] != null), hd = (t, ic) => `<div class="section-t cs-h">${MI[ic] || MI.def}${t}</div>`;
     const col = Prog.SLOTS.map((s) => { const all = Prog.ITEMS.filter((i) => i.slot === s.id), o = all.filter((i) => i.id in S.own).length; return `<div class="cs-col"><span>${esc(s.n)}</span><b>${o}/${all.length}</b><div class="cbar"><i style="width:${all.length ? (100 * o / all.length).toFixed(0) : 0}%"></i></div></div>`; }).join('');
-    $('#careerBody').innerHTML = `${hd('Record', 'play')}<div class="stats">${st.map(([a, b]) => `<div class="stat"><b>${b}</b><span>${a}</span></div>`).join('')}</div>${hd('Best ranks', 'career')}<div class="ranks cs-ranks">${rk.map((k) => { const pl = (S.games[k] || 0) >= 3; return `<div>${Prog.rankSVG(S.best[k] || 250, 64, pl)}<b>${esc(Prog.MODES[k].n)}</b>${pl ? esc(Prog.rankOf(S.best[k] || S.mmr[k]).name) : `${S.games[k] || 0}/3 placed`}</div>`; }).join('')}</div>${hd('Collection', 'armory')}<p class="cs-sum">${Object.keys(S.own).length} of ${Prog.ITEMS.length} items unlocked</p><div class="cs-cols">${col}</div>` + extraHTML(UI.careerExtra);
+    $('#careerBody').innerHTML = `${roadHTML()}${hd('Record', 'play')}<div class="stats">${st.map(([a, b]) => `<div class="stat"><b>${b}</b><span>${a}</span></div>`).join('')}</div>${hd('Best ranks', 'career')}<div class="ranks cs-ranks">${rk.map((k) => { const pl = (S.games[k] || 0) >= 3; return `<div>${Prog.rankSVG(S.best[k] || 250, 64, pl)}<b>${esc(Prog.MODES[k].n)}</b>${pl ? esc(Prog.rankOf(S.best[k] || S.mmr[k]).name) : `${S.games[k] || 0}/3 placed`}</div>`; }).join('')}</div>${hd('Collection', 'armory')}<p class="cs-sum">${Object.keys(S.own).length} of ${Prog.ITEMS.length} items unlocked</p><div class="cs-cols">${col}</div>` + extraHTML(UI.careerExtra); wireRoad();
   }
   function renderSettings() {
     const G = Game.settings, S = Prog.S, V = G.vol, num = (k, d) => (typeof G[k] === 'number' ? G[k] : d), on = (k, d) => (G[k] == null ? d : G[k] !== false);
@@ -6369,7 +6417,7 @@ const UI = (() => {
     $('#resChal').innerHTML = `<div class="rank-row"><div class="rn" style="font-size:19px">Challenges</div></div><ul class="chal" style="margin-top:8px">${(res.chal.length ? res.chal : Prog.S.chal.map((c) => ({ t: c.t, p: c.p, n: c.n }))).map((c) => `<li class="${c.done ? 'done' : ''}">${esc(c.t)}<small>${c.done ? 'Complete!' : c.p + '/' + c.n}</small><div class="cbar"><i style="width:${(100 * c.p / c.n).toFixed(0)}%"></i></div></li>`).join('')}</ul>`;
     // loop-4: near-miss panel + contextual rematch label
     const next = res.next || Prog.nextUp(res.mode), rankLine = next.find((l) => l.rank && !l.place && l.m <= 2 && !l.warn);
-    $('#resNext').innerHTML = `<div class="rank-row"><div class="rn" style="font-size:19px">Next up</div></div><ul class="next">${next.map((l) => `<li class="${l.hot ? 'hot' : ''}${l.warn ? ' warn' : ''}">${esc(l.t)}</li>`).join('')}</ul>`;
+    $('#resNext').innerHTML = `<div class="rank-row"><div class="rn" style="font-size:19px">Next up</div></div><ul class="next">${next.map((l) => `<li class="${l.hot ? 'hot' : ''}${l.warn ? ' warn' : ''}${l.it ? ' itm' : ''}"${l.it ? ` style="--rc:${Prog.RAR[l.it.r].c};--f:${l.f.toFixed(3)}"` : ''}>${l.it ? Prog.icon(l.it) : ''}<span>${esc(l.t)}</span></li>`).join('')}</ul>`;
     $('#resNext').hidden = !next.length;
     $('#btnAgain').querySelector('span').innerHTML = training ? 'Train again' : `Rematch${rankLine ? `<small>· ${esc(rankLine.t)}</small>` : ''}`;
     $('#btnNew').hidden = training;
@@ -6426,7 +6474,7 @@ const UI = (() => {
   }
   // ---------- reveal
   let revealCur = null;
-  const revItem = (e) => (typeof e === 'string' ? { id: e, gold: false } : { id: e && e.id, gold: !!(e && e.gold) });
+  const revItem = (e) => (typeof e === 'string' ? { id: e, gold: false } : { id: e && e.id, gold: !!(e && e.gold), lvl: e && e.lvl });
   function reveal(after) {
     Tm.clear('auto'); endCeremony();
     revealAfter = after || 'results'; revealQ = Prog.S.pending.slice(); Prog.S.pending.length = 0; Prog.save();
@@ -6435,12 +6483,12 @@ const UI = (() => {
   }
   function nextReveal() {
     const e = revealQ.shift(); if (!e) { revealCur = null; Tm.clear('crate'); if (revealAfter === 'results' && lastRes) { show('results'); $('#btnSpoils').hidden = true; } else show(revealAfter); return; }
-    const { id, gold } = revItem(e), it = Prog.BY[id]; if (!it) { nextReveal(); return; }
+    const { id, gold, lvl } = revItem(e), it = Prog.BY[id]; if (!it) { nextReveal(); return; }
     const rc = Prog.RAR[it.r].c, crate = $('#crate'), card = $('#rcard');
     revealCur = { id, gold, it, open: false };
     crate.style.setProperty('--rc', gold ? '#ffd24a' : rc); card.style.setProperty('--rc', rc);
     crate.className = 'crate shake' + (gold ? ' gold' : ''); $('#scr-reveal').classList.remove('opened'); Tm.set('charge', () => { if (revealCur && !revealCur.open) crate.classList.add('charge'); }, gold ? 900 : 550); card.classList.remove('on'); $('#btnEquip').hidden = true; $('#btnRevNext').hidden = true; $('#btnOpenAll').hidden = true;
-    card.innerHTML = `${Prog.icon(it).replace('class="ic"', 'class="rico"')}<div class="rr">${gold ? 'GOLDEN SPOILS · ' : ''}${Prog.RAR[it.r].n.toUpperCase()}</div><div class="ri">${esc(it.name)}</div><div class="rk">${Prog.SLOTS.find((s) => s.id === it.slot).n.replace(/s$/, '')}</div>`;
+    card.innerHTML = `${Prog.icon(it).replace('class="ic"', 'class="rico"')}<div class="rr">${lvl ? `LEVEL ${lvl} REWARD · ` : gold ? 'GOLDEN SPOILS · ' : ''}${Prog.RAR[it.r].n.toUpperCase()}</div><div class="ri">${esc(it.name)}</div><div class="rk">${Prog.SLOTS.find((s) => s.id === it.slot).n.replace(/s$/, '')}</div>`;
     const pl = Prog.pityLeft(); $('#rfoot').textContent = pl ? `Next Import guaranteed in ${pl} spoil${pl > 1 ? 's' : ''}` : 'Import guaranteed in your next spoils';
     Sound.S.drumroll(gold ? 2 : 1.2); if (gold) Sound.cheer(1.2);
     Tm.set('crate', openCrate, gold ? 2000 : 1300);
