@@ -37,6 +37,7 @@ function virtualTime(o) {
   const anims = () => { let l; try { l = document.getAnimations(); } catch (e) { return; } for (const a of l) { let t0 = V.seen.get(a); if (t0 == null) { V.seen.set(a, (t0 = V.now)); try { a.pause(); } catch (e) { continue; } } try { const tm = a.effect && a.effect.getComputedTiming(), end = tm ? tm.endTime : Infinity, t = V.now - t0; if (t >= end) a.finish(); else a.currentTime = t; } catch (e) { /* detached */ } } };
   const hook = () => { // the game's renderer: draw nothing on skipped frames, but keep world matrices current and the black-frame probe happy
     const G = window.__G, R = G && G.renderer; if (!R || R.__hooked) return; R.__hooked = true; const gl = R.getContext(), rr = R.render.bind(R), rp = gl.readPixels.bind(gl);
+    if (G.Shots) { const tk = G.Shots.tick; G.Shots.tick = () => { const d = V.draw; V.draw = true; try { tk(); } finally { V.draw = d; } }; } // item pictures are always really drawn
     R.render = (sc, cam) => { if (V.draw) return rr(sc, cam); if (sc === G.scene) { sc.updateMatrixWorld(); cam.updateMatrixWorld(); } };
     gl.readPixels = (...a) => { if (V.draw) return rp(...a); if (a[6]) a[6].fill(128); };
   };
