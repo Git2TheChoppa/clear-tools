@@ -38,8 +38,10 @@ function virtualTime(o) {
   const hook = () => { // the game's renderer: draw nothing on skipped frames, but keep world matrices current and the black-frame probe happy
     const G = window.__G, R = G && G.renderer; if (!R || R.__hooked) return; R.__hooked = true; const gl = R.getContext(), rr = R.render.bind(R), rp = gl.readPixels.bind(gl);
     if (G.Shots) { const tk = G.Shots.tick; G.Shots.tick = () => { const d = V.draw; V.draw = true; try { tk(); } finally { V.draw = d; } }; } // item pictures are always really drawn
+    if (G.Post && G.Post.rehearse) { const rh = G.Post.rehearse; G.Post.rehearse = () => { const d = V.draw; V.draw = true; try { rh(); } finally { V.draw = d; } }; } // and so is the frame that builds every shader
     R.render = (sc, cam) => { if (V.draw) return rr(sc, cam); if (sc === G.scene) { sc.updateMatrixWorld(); cam.updateMatrixWorld(); } };
     gl.readPixels = (...a) => { if (V.draw) return rp(...a); if (a[6]) a[6].fill(128); };
+    const A = G.Arena, sp = A && A.setPreset; if (sp) A.setPreset = (...a) => { const d = V.draw; V.draw = true; try { return sp(...a); } finally { V.draw = d; } };   // light maps and reflections are baked on a preset change: never skip those
   };
   V.step = async (ms, draw) => { // draw: 'last' (default) | 'all' | 'none'
     const n = Math.max(1, Math.round(ms / (1000 / 60)));
