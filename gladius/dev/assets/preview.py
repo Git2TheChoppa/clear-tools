@@ -16,6 +16,8 @@ def add(o):  # game space (+Y up, +Z front) -> blender (+Z up, -Y front)
         at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); c = np.ones((len(v), 4)); c[:, :3] = o['vcol']; at.data.foreach_set('color', c.ravel()); n = nt.nodes.new('ShaderNodeVertexColor'); n.layer_name = 'Col'; nt.links.new(n.outputs[0], p.inputs['Base Color'])
     elif o.get('image'):
         uvl = me.uv_layers.new(name='UV'); loops = np.concatenate([o['uv'][u] for u in o['uvloops']]); uvl.data.foreach_set('uv', loops.ravel()); n = nt.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(o['image']); nt.links.new(n.outputs[0], p.inputs['Base Color'])
+        if o.get('orm'):  # ambient occlusion, roughness, metalness in one picture
+            t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(o['orm']); t.image.colorspace_settings.name = 'Non-Color'; sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(t.outputs[0], sp.inputs[0]); b_ = [x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'][0]; nt.links.new(sp.outputs[1], b_.inputs['Roughness']); nt.links.new(sp.outputs[2], b_.inputs['Metallic'])
         if o.get('normal'): t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(o['normal']); t.image.colorspace_settings.name = 'Non-Color'; nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], p.inputs['Normal'])
     else: p.inputs['Base Color'].default_value = (*o.get('color', (.75, .52, .38)), 1)
     if o.get('smooth', True): me.shade_smooth()
