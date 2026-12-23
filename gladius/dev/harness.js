@@ -59,7 +59,7 @@ async function open(o = {}) {
   const { chromium } = pw(), exe = fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
   const glArgs = o.gl === 'llvmpipe' ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const browser = await chromium.launch({ executablePath: exe, env: Object.assign({}, process.env, o.gl === 'llvmpipe' ? { LIBGL_ALWAYS_SOFTWARE: '1', EGL_PLATFORM: 'surfaceless' } : {}), args: [...glArgs, '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run'] });
-  const ctx = await browser.newContext(Object.assign({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: o.dsf || (o.touch ? 2 : 1) }, o.touch ? { hasTouch: true, isMobile: true } : {}));
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: o.dsf || (o.touch ? 2 : 1) }, o.reduced ? { reducedMotion: 'reduce' } : {}, o.touch ? { hasTouch: true, isMobile: true } : {}));
   const page = await ctx.newPage(), errors = [], logs = [];
   page.on('console', (m) => { const t = m.type(); if (t === 'error' || t === 'warning') logs.push(t + ': ' + m.text().slice(0, 400)); });
   page.on('pageerror', (e) => errors.push(String((e && e.stack) || e).slice(0, 1200)));

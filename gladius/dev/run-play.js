@@ -14,8 +14,9 @@ function player() {
     { see: 0.94, react: 0.23, dodge: 0.8, block: 0.45, parry: 0.4, combo: 3, rest: 0.16, heavy: 0.3, boost: 1, hop: 0.95, pick: 2, flee: 0.5 }];
   const hyp = Math.hypot, R = (a, b) => a + Math.random() * (b - a);
   window.__drive = (skill) => {
-    const In = G.Input, K = SK[skill], D = { x: 0, y: 0, down: {}, pr: {}, prev: {} }, orig = { move: In.move, down: In.down, pressed: In.pressed }, mv = { x: 0, y: 0 }, Q = [], seen = new Map(); let t = 0, busy = 0, side = 1, guardTill = 0, run = null, swing = new Map();
+    const In = G.Input, K = SK[skill], D = { x: 0, y: 0, down: {}, pr: {}, prev: {} }, orig = { move: In.move, down: In.down, pressed: In.pressed }, mv = { x: 0, y: 0 }, Q = [], seen = new Map(), sky = []; let t = 0, busy = 0, side = 1, guardTill = 0, run = null, swing = new Map();
     In.move = () => { mv.x = D.x; mv.y = D.y; return mv; }; In.down = (n) => !!D.down[n]; In.pressed = (n) => !!D.pr[n];
+    const ring = G.FX.ring; G.FX.ring = function (p, c, r0, r1, life) { if (r0 === 3.6 && life === 1.35) sky.push({ x: p.x, z: p.z, e: t + 1.35 }); return ring.apply(this, arguments); }; // the called strikes of the storm are private to their module: the ring on the sand is how a player knows them, too
     const go = (x, z) => { const l = hyp(x, z) || 1, fx = Math.sin(G.Cam.yaw), fz = Math.cos(G.Cam.yaw); x /= l; z /= l; D.y = x * fx + z * fz; D.x = x * -fz + z * fx; };
     const hold = (b, a, d) => Q.push({ b, a: t + a, e: t + a + d }), roll = (x, z) => { run = { x, z, e: t + 0.5 }; hold('jump', 0, 0.05); hold('jump', 0.13, 0.05); busy = t + 0.42; };
     // is the player standing in something red? returns the way out and the time left
@@ -28,10 +29,11 @@ function player() {
         else if ((c.id === 'bash' || c.id === 'sand') && !c.hit) { const dx = px - g.pos.x, dz = pz - g.pos.z, d = hyp(dx, dz); if (d < (c.id === 'bash' ? 3.4 : 6.6)) put(c.tele[0], -Math.cos(c.yaw) * side + Math.sin(c.yaw) * 0.4, Math.sin(c.yaw) * side + Math.cos(c.yaw) * 0.4, (c.id === 'bash' ? 0.42 : 0.55) - c.t, 1.5); }
       }
       for (const q of A.SHOTS) if (q.foe && !q.down) { const dx = px - q.x, dz = pz - q.z, d = hyp(dx, dz); if (d < q.r + 0.5) put(q, d > 0.2 ? dx : side, dz, q.sec - q.t, q.r + 0.5 - d); }
+      for (let i = sky.length - 1; i >= 0; i--) { const q = sky[i]; if (t > q.e) { sky.splice(i, 1); continue; } const dx = px - q.x, dz = pz - q.z, d = hyp(dx, dz); if (d < 3.8) put(q, d > 0.2 ? dx : side, dz, q.e - t, 3.8 - d); }
       return o;
     };
     return {
-      stop() { Object.assign(In, orig); },
+      stop() { Object.assign(In, orig); G.FX.ring = ring; },
       // one frame of thinking (1/60 s)
       think() {
         const M = G.Match, me = M.me, A = G.Gauntlet; t += 1 / 60; D.x = D.y = 0; const d = {}; for (let i = Q.length - 1; i >= 0; i--) { if (t >= Q[i].a && t < Q[i].e) d[Q[i].b] = true; if (t >= Q[i].e) Q.splice(i, 1); }
@@ -102,6 +104,8 @@ module.exports = { openPlayer, player, real };
 
 if (require.main === module) (async () => {
   const skill = +arg('skill', 1), runs = +arg('runs', 6), seed = +arg('seed', 1), max = +arg('max', 0), G = await openPlayer({ q: +arg('q', 0), seed, file: arg('file', undefined) }), out = [], t0 = Date.now(), budget = +arg('budget', 1e9) * 1000;
+  if (arg('style', '')) await G.ev((s) => { const P = window.__G.Prog.S; P.own[s] = 1; P.equip.style = s; }, arg('style', '')); // a way to fight, where there are any
+  if (arg('plain', false)) await G.ev(() => { const Y = window.__G.STYLES; if (Y) for (const k in Y) if (k !== 'st_gladius') Object.assign(Y[k], Y.st_gladius); }); // what the styles are worth: everybody fights with the sword
   if (arg('altar', false)) await G.ev(() => { const g = window.__G.Gauntlet.sv(); for (const u of window.__G.Gauntlet.ALTAR) g.up[u.id] = u.cost.length; for (const o of window.__G.Gauntlet.OMS) if (o.un) g.open[o.id] = 1; });
   for (let i = 0; i < runs && Date.now() - t0 < budget; i++) {
     const r = await G.ev((o) => window.__run(o), { skill, max, start: arg('daily', false) ? { daily: true } : {} }); out.push(r);
