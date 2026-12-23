@@ -269,15 +269,16 @@ body #hud.on.ldc .announce,body.touch #hud.on.ldc .announce{ position:fixed; lef
 @media (orientation:landscape){ body.touch #hud.ldc .h-lanes,body.touch #hud.ldc .radar{ display:none; } body.touch #hud.ldc .h-top{ --lanes:auto; } body.touch #hud.on.ldc .announce{ --annw:26vw; } } /* (a sideways phone has room for the card and the fight, not for more) */
 /* introductions: a name plate for each portrait shot, first yours, then theirs */
 #intro{ position:absolute; left:0; right:0; bottom:calc(15% + var(--sab)); height:0; pointer-events:none; }
-.introteam{ position:absolute; bottom:0; display:flex; flex-direction:column; gap:5px; } .introteam.t0{ left:calc(6vw + var(--sal)); align-items:flex-start; animation:itm 1.05s linear both; } .introteam.t1{ right:calc(6vw + var(--sar)); align-items:flex-end; visibility:hidden; animation:itm 1.3s .97s linear forwards; }
-@keyframes itm{ 0%{ visibility:visible; opacity:1; } 86%{ opacity:1; } 100%{ opacity:0; visibility:hidden; } } #intro.quick .t0{ display:none; } #intro.quick .t1{ animation:none; visibility:visible; }
-.icard{ position:relative; padding:7px 16px 8px; background:var(--plate); border-left:4px solid #5aa2ff; animation:slidein .24s cubic-bezier(.2,.9,.3,1) both; } .t1 .icard{ border-left:0; border-right:4px solid #ff9a3c; text-align:right; animation-name:slidein2; }
+.introteam{ position:absolute; bottom:0; display:flex; flex-direction:column; gap:5px; visibility:hidden; } .introteam.t0{ left:calc(6vw + var(--sal)); align-items:flex-start; } .introteam.t1{ right:calc(6vw + var(--sar)); align-items:flex-end; }
+#intro[data-s="0"] .t0,#intro[data-s="1"] .t1,#intro.quick .t1{ visibility:visible; } #intro.quick .t0{ display:none; } #intro.quick .t1 .icard:first-child b::before{ content:'vs '; } /* (a rematch: the plate stays while you see your own man) */
+.icard{ position:relative; padding:7px 16px 8px; background:var(--plate); border-left:4px solid #5aa2ff; animation:slidein .24s cubic-bezier(.2,.9,.3,1) both; } .t1 .icard{ border-left:0; border-right:4px solid #ff9a3c; text-align:right; animation-name:slidein2; } #intro[data-s="0"]:not(.quick) .t1 .icard{ animation:none; }
 .icard b{ display:block; font-family:var(--display); font-weight:900; font-size:calc(26 * var(--u)); line-height:1.1; white-space:nowrap; } .icard small,.icard q{ display:block; margin-top:1px; font-size:calc(15 * var(--u)); font-weight:600; line-height:1.2; color:#e6d3ac; } .icard q{ color:#ffd9a0; font-style:italic; } .introteam .icard:nth-child(n+2) b{ font-size:calc(19 * var(--u)); }
 @keyframes slidein{ from{ opacity:0; transform:translateX(-24px); } } @keyframes slidein2{ from{ opacity:0; transform:translateX(24px); } }
 .rematch-tag{ position:absolute; right:calc(6vw + var(--sar)); top:6px; font-family:var(--display); font-weight:900; font-size:calc(19 * var(--u)); letter-spacing:.08em; color:#ffd66e; text-shadow:0 0 3px #1c0d04, 0 1px 3px #1c0d04, 0 0 10px rgba(28,13,4,.8); }
 /* introductions, the walk-off and the winners: only what belongs to the moment */
+body.introon #hud .announce{ position:fixed; left:0; right:0; top:calc(12px + var(--sat)); }
 body.introon .h-top > *:not(.announce),body.introon .radar,body.introon .h-low,body.introon .pausebtn,body.over .h-low,body.over .radar,body.over .pausebtn,body.over .fury,body.over .vitals,body.over .h-lanes > *,body.over .favor{ opacity:0; pointer-events:none; }
-body.introon #touch,body.over #touch{ opacity:0; pointer-events:none; } #touch{ transition:opacity .2s; } body.introon #wui,body.over #wui{ visibility:hidden; }
+body.introon #touch,body.over #touch{ opacity:0; pointer-events:none; } #touch{ transition:opacity .2s; } body.introon #touch,body.introon .h-top > *:not(.announce){ transition:none; } body.introon #wui,body.over #wui{ visibility:hidden; }
 #hud.cel .h-top > *:not(.announce):not(.scorebug),#hud.cel .radar,#hud.cel .h-low,body #hud.cel .pausebtn{ display:none; } body:has(#hud.cel) #wui{ visibility:hidden; }
 
 /* labels in the arena: placed by HUD.update so that they never cover one another */
@@ -286,7 +287,7 @@ body.introon #touch,body.over #touch{ opacity:0; pointer-events:none; } #touch{ 
 .plate .pn{ display:none; padding:1px 6px 2px; background:rgba(18,11,7,.74); font-weight:700; font-size:15px; line-height:1.1; color:var(--marble); } .plate.nm .pn{ display:block; } .plate.t0 .pn{ color:#b9d8ff; } .plate.t1 .pn{ color:#ffd0a6; } .plate.gild .pn{ color:#ffd66e; } .plate.bty .pn::before{ content:""; display:inline-block; width:.8em; height:.8em; margin-right:3px; vertical-align:-1px; background:#ffd66e; clip-path:polygon(50% 0,63% 35%,100% 36%,70% 58%,81% 95%,50% 73%,19% 95%,30% 58%,0 36%,37% 35%); }
 .plate .pb{ position:relative; display:none; width:66px; height:7px; background:rgba(18,11,7,.86); border:1px solid #1c110a; overflow:hidden; } .plate.bar .pb{ display:block; } .plate .pb i{ position:absolute; inset:0; transform-origin:0 50%; } .plate .pg{ background:#fff3dc; } .plate .pf{ background:#e8492f; } .plate.ally .pb{ width:46px; height:6px; } .plate.ally .pf{ background:#6cb342; }
 .plate .ps{ display:none; max-width:170px; padding:3px 8px 4px; background:rgba(18,11,7,.74); color:#f6ecd8; font-weight:600; font-style:italic; font-size:14px; line-height:1.15; border-radius:8px; } .plate.say .ps{ display:block; }
-.plate.threat .pn{ background:#a5200f; color:#fff; }
+.plate.threat .pn{ background:#a5200f; color:#fff; } .plate.threat:not(.nm) .pb{ box-shadow:0 0 0 3px #a5200f; }
 .dmg{ display:none; font-weight:800; font-size:24px; line-height:1; color:#fff; text-shadow:0 0 2px #1c0d04, 0 0 2px #1c0d04, 0 1px 1px #1c0d04, 0 0 6px rgba(28,13,4,.9); } .dmg b{ display:inline-block; } .dmg i{ margin-left:3px; font-style:normal; font-size:.62em; color:#f6e6c4; } .dmg i:empty{ display:none; }
 .dmg.crit{ color:#ffd257; font-size:31px; } .dmg.hurt{ color:#ffab9b; font-size:20px; } .dmg.info{ font-size:16px; color:#ffe9bd; }
 .pchip{ display:none; padding:2px 8px 3px; background:rgba(18,11,7,.82); color:#ffe9bd; font-weight:700; font-size:15px; line-height:1.15; } .pchip.bad{ color:#ffc0b2; }
@@ -331,7 +332,7 @@ body.touch .h-top > .fury{ width:min(calc(100% - 50px), calc(230 * var(--u))); }
 
 /* ---------- menus */
 /* entrance: screens fade in, marked lists stagger in (backwards fill only, so :active/:focus transforms stay live) */
-.screen.menu.on{ animation:scrIn .18s ease-out backwards; }
+.screen.menu.on,:where(.inm .screen.menu.on) > *{ animation:scrIn .18s ease-out backwards; } .inm .screen.menu.on,.inm #scr-armory > .wrap{ animation:none; } :where(.inm #scr-armory.on > .wrap) > *{ animation:scrIn .18s ease-out backwards; } /* (from page to page only what stands on it fades, never the dark behind it: the bright arena flashed up. The dark of the armory is its panel) */
 @keyframes scrIn{ from{ opacity:0; } }
 .stag > *{ animation:stagIn .34s cubic-bezier(.2,.8,.25,1) backwards; animation-delay:calc(var(--i,0) * 45ms + 70ms); }
 @keyframes stagIn{ from{ opacity:0; transform:translate3d(-22px,0,0) skewX(-10deg); } }
@@ -482,9 +483,9 @@ body.touch .h-top > .fury{ width:min(calc(100% - 50px), calc(230 * var(--u))); }
 #scr-career.on,#scr-settings.on{ display:flex; }
 #scr-career .scr-head,#scr-settings .scr-head{ width:min(920px, 100%); flex:none; }
 #scr-career .panel,#scr-settings .panel{ width:min(920px, 100%); flex:1 1 auto; min-height:0; max-height:none; margin:0; padding:16px 18px 20px; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(224,165,96,.45) transparent; background:linear-gradient(180deg, rgba(34,23,15,.94), rgba(22,14,9,.94)); }
-@media (prefers-reduced-motion: reduce){ .screen.menu.on,.stag > *,.sgrp,#scr-title .side .card,.logo::after{ animation:none !important; } #scr-play .mode,.mart img,#armGrid .item{ transition:none; } .qart,#loadArt img{ animation:none !important; } }
+@media (prefers-reduced-motion: reduce){ :where(.inm .screen.menu.on) > *,:where(.inm #scr-armory.on > .wrap) > *{ animation:none; } .screen.menu.on,.stag > *,.sgrp,#scr-title .side .card,.logo::after{ animation:none !important; } #scr-play .mode,.mart img,#armGrid .item{ transition:none; } .qart,#loadArt img{ animation:none !important; } }
 /* pause */
-#scr-pause{ display:none; place-items:center; }
+#scr-pause{ display:none; place-items:center; justify-content:center; } /* (on a phone the card is a little wider than the screen inside its margins: spare on both sides, not on the right alone) */
 #scr-pause.on{ display:grid; }
 .pause-p{ width:min(440px, 92vw); max-height:100%; margin:0; padding:22px 26px 20px; text-align:center; background:linear-gradient(180deg, rgba(40,27,17,.97), rgba(22,14,9,.97)); box-shadow:0 20px 60px rgba(0,0,0,.6); }
 .pause-h{ margin:0 0 16px; font-family:var(--display); font-weight:900; font-size:36px; letter-spacing:.12em; color:#ffe08a; text-shadow:0 2px 0 #3a2208; }
@@ -492,7 +493,7 @@ body.touch .h-top > .fury{ width:min(calc(100% - 50px), calc(230 * var(--u))); }
 #scr-pause .menu-list .btn{ min-width:0; width:100%; min-height:54px; justify-content:center; font-size:22px; }
 #scr-pause .menu-list .btn.primary{ min-height:62px; font-size:27px; }
 .pause-n{ margin:14px 0 0; color:var(--dim); font-size:15px; }
-@media (max-height:520px){ .pause-p{ padding:12px 18px; } .pause-h{ font-size:26px; margin-bottom:8px; } #scr-pause .menu-list{ gap:7px; } #scr-pause .menu-list .btn{ min-height:44px; font-size:18px; } #scr-pause .menu-list .btn.primary{ min-height:50px; font-size:22px; } .pause-n{ margin-top:8px; font-size:13px; } }
+@media (max-height:520px){ .pause-p{ padding:12px 18px; } .pause-h{ font-size:26px; margin-bottom:8px; } #scr-pause .menu-list{ flex-flow:row wrap; gap:7px; } #scr-pause .menu-list .btn{ flex:1 1 40%; min-height:44px; font-size:18px; } #scr-pause .menu-list .btn.primary{ flex-basis:100%; min-height:50px; font-size:22px; } .pause-n{ margin-top:8px; font-size:13px; } }
 .camb{ flex:none; width:48px; height:48px; display:grid; place-items:center; padding:0; color:var(--sand); background:rgba(0,0,0,.25); border:1px solid rgba(185,119,59,.5); border-radius:8px; cursor:pointer; touch-action:manipulation; } .camb:hover,.camb:focus-visible{ color:#ffe08a; border-color:var(--gold); } #btnPhoto{ position:absolute; right:8px; top:8px; } #btnArmPhoto{ height:44px; margin-left:-6px; background:rgba(18,11,7,.6); }
 @media (max-width:384px) and (orientation:portrait), (max-height:520px) and (max-width:700px){ #armCount{ display:none; } #btnArmPhoto{ margin-left:auto; } } /* (the tab says how many, too) */
 .camb svg{ width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; } .pause-p{ position:relative; }
@@ -771,7 +772,7 @@ body.touch .dmg.omen{ font-size:19px; } body.touch .dmg.dot{ font-size:15px; }
 .gn{ position:absolute; z-index:3; left:calc(16px + var(--sal)); top:calc(14px + var(--sat)); display:flex; align-items:center; gap:10px; padding:6px 14px 6px 8px; background:linear-gradient(90deg, rgba(36,22,12,.94), rgba(70,46,18,.92)); border:1px solid rgba(245,192,69,.6); box-shadow:0 4px 14px rgba(0,0,0,.4); animation:feedin .3s .35s cubic-bezier(.2,.9,.3,1.2) both; } .gn[hidden]{ display:none; } .gn small{ display:block; font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--sand); } .gn b{ display:block; font-size:18px; line-height:1.1; color:#ffe9bd; } .gn .gm{ --s:34px; }
 @keyframes gOut{ to{ opacity:0; } }
 @media (max-height:520px){ #ghT{ top:calc(8px + var(--sat)); padding:4px 10px 4px 6px; } #ghT b{ font-size:15px; } #ghT small{ font-size:10px; } #ghT .gm{ --s:26px; } }
-@media (orientation:portrait) and (max-width:760px){ #ghT{ left:0; right:0; top:calc(60px + var(--sat)); min-height:36px; justify-content:center; border-width:1px 0; background:linear-gradient(90deg, #22140b, #4c341a 50%, #22140b); animation:feedin .3s .35s cubic-bezier(.2,.9,.3,1.2) both, gOut .4s 3.4s both; pointer-events:none; } } /* upright it covers the line below the title for a moment: there is no other room */
+@media (orientation:portrait) and (max-width:760px){ #ghT{ left:0; right:0; top:max(60px + var(--sat), var(--gh, 0px)); min-height:36px; justify-content:center; border-width:1px 0; background:linear-gradient(90deg, #22140b, #4c341a 50%, #22140b); animation:feedin .3s .35s cubic-bezier(.2,.9,.3,1.2) both, gOut .4s 3.4s both; pointer-events:none; } } /* upright it covers the line below the title for a moment: there is no other room */
 .ann.gname .at,.ann.gname .as{ letter-spacing:.1em; }
 /* a champion's entrance: two bars, a name cut in bronze */
 .gcin > *:not(#gHud){ display:none !important; } .gcin #gHud > *:not(.gcine){ display:none !important; }
@@ -823,7 +824,7 @@ body.gscene #touch{ opacity:0; pointer-events:none; } body.gscene #wui{ opacity:
 .gg-bars{ transition:transform .5s cubic-bezier(.3,.7,.3,1); } .ggate.taken .gg-bars{ transform:translateY(-70px); } .ggate.taken{ transform:scale(1.050); filter:brightness(1.250); }
 .gg-t{ margin:12px 12px 0; font-family:var(--display); font-weight:900; font-size:25px; line-height:1.050; color:#ffe9bd; } .gg-s{ margin:5px 14px 0; font-size:17px; line-height:1.200; color:#e9dcc0; text-wrap:balance; } .gg-r{ margin:9px 12px 0; padding:2px 10px; font-size:16px; font-weight:800; color:#ffd2c4; background:rgba(168,28,20,.55); border:1px solid rgba(255,110,80,.55); } .gg-w{ margin:auto 12px 0; padding-top:11px; font-size:15px; font-weight:600; color:var(--dim); } .gg-w b{ display:block; font-size:20px; font-weight:800; color:var(--pc); }
 /* the altar */
-#scr-altar .scr-head{ flex:none; } #scr-altar .scr-head .btn{ flex:none; } @media (max-width:360px){ #scr-altar .scr-head{ gap:12px; } #scr-altar .scr-head h2{ font-size:28px; } } .ga-c{ margin-left:auto; font-size:27px; } .ga-b{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; width:min(1080px, 100%); margin:0 auto; padding:0 4px 14px; box-sizing:border-box; } .ga-b h3{ display:flex; align-items:baseline; justify-content:space-between; margin:16px 2px 9px; font-family:var(--display); font-weight:700; font-size:20px; letter-spacing:.05em; color:var(--sand); } .ga-b h3:first-child{ margin-top:2px; } .ga-b h3 small{ font:600 16px var(--ui); letter-spacing:0; color:var(--dim); }
+#scr-altar .scr-head{ flex:none; } #scr-altar .scr-head .btn{ flex:none; } @media (max-width:430px){ #scr-altar .scr-head h2{ font-size:26px; white-space:nowrap; } } @media (max-width:360px){ #scr-altar .scr-head{ gap:12px; } #scr-altar .scr-head h2{ font-size:22px; } } @media (max-width:340px){ #scr-altar .scr-head h2{ font-size:28px; white-space:normal; } } .ga-c{ margin-left:auto; font-size:27px; } @media (max-width:384px){ .ga-c{ font-size:21px; } } /* (five figures beside the heading) */ .ga-b{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; width:min(1080px, 100%); margin:0 auto; padding:0 4px 14px; box-sizing:border-box; } .ga-b h3{ display:flex; align-items:baseline; justify-content:space-between; margin:16px 2px 9px; font-family:var(--display); font-weight:700; font-size:20px; letter-spacing:.05em; color:var(--sand); } .ga-b h3:first-child{ margin-top:2px; } .ga-b h3 small{ font:600 16px var(--ui); letter-spacing:0; color:var(--dim); }
 .ga-g{ display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:10px; }
 .ga-i{ position:relative; display:flex; align-items:center; gap:12px; min-height:74px; padding:9px 12px; border:1px solid rgba(185,119,59,.5); text-align:left; background:linear-gradient(180deg, rgba(56,38,25,.95), rgba(27,17,11,.95)); cursor:pointer; opacity:.78; } .ga-i.ok{ opacity:1; border-color:var(--gold); box-shadow:inset 0 0 0 1px rgba(245,192,69,.35); } .ga-i.done{ opacity:.95; cursor:default; border-color:rgba(159,196,106,.6); } .ga-i:active{ transform:scale(.985); } .ga-i.hot{ animation:gBuy .55s ease-out; } @keyframes gBuy{ from{ filter:brightness(2.600); transform:scale(1.040); } }
 .ga-i.temple{ background:linear-gradient(90deg, var(--gd), rgba(27,17,11,.95) 62%); } .ga-i .gm{ --s:50px; } .ga-t{ flex:1; min-width:0; } .ga-t b{ display:block; font-size:19px; line-height:1.100; } .ga-t small{ display:block; margin-top:2px; font-size:16px; line-height:1.180; color:#d5c6a8; }
@@ -954,11 +955,13 @@ body.touch.portrait .gom{ top:calc(264px + var(--sat)); left:calc(8px + var(--sa
   .rrow{ max-height:calc(100dvh - 76px - var(--sat) - var(--sab)); gap:6px; } .rrow .rcard{ padding:4px 6px 6px; flex-basis:calc(33.33% - 4px); } .rrow .rcard .rico{ width:30px; height:30px; margin:0 auto 2px; } .rrow .rcard .ri{ font-size:15px; margin:1px 0; } .rrow .rcard .rr{ font-size:12px; } .rrow .rcard .rk{ display:none; } .rrow .rcard .btn{ min-height:40px; font-size:16px; } .rrow .rcard .rico[data-shot]{ width:48px; height:48px; margin:0 auto 1px; } #scr-reveal.all .rfoot{ display:none; }
 }
 @media (orientation:portrait) and (max-width:760px){
-  #scr-reveal.opened{ align-items:end; background:linear-gradient(180deg, rgba(18,11,7,.04) 0%, rgba(18,11,7,.06) 40%, rgba(18,11,7,.8) 60%, rgba(18,11,7,.9) 100%); }
+  #scr-reveal.opened{ align-items:end; justify-content:center; background:linear-gradient(180deg, rgba(18,11,7,.04) 0%, rgba(18,11,7,.06) 40%, rgba(18,11,7,.8) 60%, rgba(18,11,7,.9) 100%); }
   #scr-reveal.opened .reveal{ transform:none; padding-bottom:6px; }
   .reveal .btns{ flex-wrap:wrap; } .reveal .btns .btn{ min-height:50px; }
   .rrow{ max-height:55vh; } .rrow .rcard{ padding:6px 4px 6px; } .rrow .rcard .btn{ min-height:44px; } .rrow .rcard .ri{ font-size:16px; } .rrow .rcard .rk,#scr-reveal.all .rfoot{ display:none; } .rrow .rcard .rico[data-shot]{ width:66px; height:66px; margin:-2px auto 2px; }
 }
+/* a small phone (or one with a bar above the page): the card gives way, so that the man with the prize is seen from head to foot */
+@media (orientation:portrait) and (max-height:620px){ #rcard{ padding:9px 20px; } #rcard .rico{ width:60px; height:60px; margin-bottom:3px; } #rcard .rico[data-shot]{ width:104px; height:104px; margin:-7px auto 3px; } #rcard .ri{ margin:1px 0; } .rfoot{ margin-top:7px; font-size:14px; } .reveal .btns{ margin-top:9px; gap:8px; } .reveal .btns .btn{ min-height:46px; } }
 @media (prefers-reduced-motion: reduce){ #scr-reveal.opened .reveal,.chh,.cht{ transition:none; } .cht span,.gems i.on{ animation:none; } }
 
 /* ---------- feel */
@@ -4541,6 +4544,11 @@ vec3 gOrm; float gMetal;
 #elif !defined( CHEST )
 	mapN.xy *= 1.0 - step( 0.5, vMk.a );
 #endif`);
+  // a flat blade is a mirror and would be as blue as the sky at noon: steel shows how bright that is, and only a part of its colour
+  const WEAR_REFL = `#include <lights_fragment_maps>
+#if defined( KIT ) && defined( USE_ENVMAP )
+	radiance = mix( radiance, vec3( 0.90, 0.92, 0.94 ) * max( radiance.r, max( radiance.g, radiance.b ) ) * 0.92, 0.9 * vMk.a );
+#endif`;
   const WEAR_AO = `	reflectedLight.indirectDiffuse *= gOrm.r; reflectedLight.directDiffuse *= 0.55 + 0.45 * gOrm.r;
 	#if defined( USE_ENVMAP )
 		reflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), gOrm.r, material.roughness );
@@ -4554,7 +4562,7 @@ vec3 gOrm; float gMetal;
     Object.assign(sh.uniforms, this.userData.U);
     sh.vertexShader = 'attribute vec4 aMk; varying vec4 vMk; uniform vec3 uGilt; varying float vGilt;\n' + sh.vertexShader.replace('#include <project_vertex>', UNDER).replace('#include <begin_vertex>', `#include <begin_vertex>\n	vMk = aMk; vGilt = ${this.defines && 'KIT' in this.defines ? `aMk.b > 0.5 ? uGilt.z : abs( skinIndex.x - ${J.head.toFixed(1)} ) < 0.5 ? uGilt.x : uGilt.y` : 'uGilt.x'};`);
     sh.fragmentShader = WEAR_PARS + sh.fragmentShader.replace('#include <clipping_planes_fragment>', SEE).replace('#include <lights_physical_pars_fragment>', LIGHTS).replace('#include <map_fragment>', WEAR_MAP).replace('#include <normal_fragment_maps>', WEAR_NM).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * gOrm.g;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * gMetal;').replace('#include <emissivemap_fragment>', WEAR_EM).replace('#include <aomap_fragment>', WEAR_AO).replace('#include <opaque_fragment>', HERO);
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * gMetal;').replace('#include <emissivemap_fragment>', WEAR_EM).replace('#include <lights_fragment_maps>', WEAR_REFL).replace('#include <aomap_fragment>', WEAR_AO).replace('#include <opaque_fragment>', HERO);
   }
   function wearMat(kind, U) { // 0 body and armour, 1 helmet, weapon and shield, 2 the treasure chest (r lining, g wood, b treasure, a jewels)
     const p = ['gl_', 'kt_', 'sp_'][kind], m = new THREE.MeshStandardMaterial({ map: atlas(p + 'a', true), normalMap: atlas(p + 'n'), roughness: 1, metalness: 1 });
@@ -4682,7 +4690,7 @@ vec3 gOrm; float gMetal;
     }
     skinned(mat) { const m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), mat); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(V3(0, 1, 0), 1.9); this.root.add(m); m.bind(this.skel, new THREE.Matrix4()); return m; }
     // how much of the figure is there: 1 all of it, less = a veil
-    veil(v) { this.see = this.rimU.uSee.value = v; const on = v < 0.98; if (on === this.veiled) return; this.veiled = on; for (const m of [this.matW, this.matK, this.cloth && this.cloth.mat]) if (m) { if (on) m.defines.SEE = ''; else delete m.defines.SEE; m.needsUpdate = true; } }
+    veil(v, on = v < 0.98) { this.see = this.rimU.uSee.value = v; if (on === this.veiled) return; this.veiled = on; for (const m of [this.matW, this.matK, this.cloth && this.cloth.mat]) if (m) { if (on) m.defines.SEE = ''; else delete m.defines.SEE; m.needsUpdate = true; } }
     // everything that depends on team, cosmetics and skin
     build() {
       const W = this.wearU, h = hash(this.name || 'gladius'), A = ARMORS[this.cos.armor] || ARMORS.a_harness, H = HEAD[this.cos.helmet] || HEAD.h_murmillo, K = this.look || { hair: h % HAIR.length, beard: (h >> 4) % 3 > 0 };
@@ -5011,7 +5019,7 @@ vec3 gOrm; float gMetal;
       // victim shudder during hitstop: wall-clock driven because dt is ~0 while frozen
       if (this.shudderT > 0) { const nw = performance.now(); this.shudderT -= (nw - this.shudderW) / 1000; this.shudderW = nw; this.spin.position.x = Math.sin(nw * 0.28) * 0.045; }
       else if (this.spin.position.x !== 0) this.spin.position.x = 0;
-      this.root.visible = alive ? !(g.invT > 0 && Math.floor(t * 14) % 2 === 0) : this.koT >= 0;
+      this.root.visible = alive || this.koT >= 0;
       // KO launch: the body stays ~half a second, thrown along the killing blow: rising, spinning, shrinking and glowing hotter, then it pops
       if (this.koT >= 0) {
         const kt = (this.koT += dt), f = Math.min(1, kt / 0.5), d = this.koDir, p = this.root.position;
@@ -5042,7 +5050,7 @@ vec3 gOrm; float gMetal;
       if (st === 'slam' || st === 'dodge') tOn = true;
       this.trail.update(dt, tOn && this.root.visible, this.baseW, this.tipW);
     }
-    reset() { this.trail.init = false; this.spin.quaternion.identity(); this.tumbleA = 0; this.shudderT = 0; this.spin.position.x = 0; this.squash = 0; this.bladeFlash = 0; this.koEnd(false); this.wasAlive = null; this.yaw0 = null; this.sp0 = 0; this.turn = 0; this.acc = 0; this.bank = 0; this.skid = 0; this.root.rotation.z = 0; }
+    reset() { this.trail.init = false; if (this.cloth) this.cloth.on = false; /* (put elsewhere and turned round within one frame, his cape would fly up over his face: it hangs afresh) */ this.spin.quaternion.identity(); this.tumbleA = 0; this.shudderT = 0; this.spin.position.x = 0; this.squash = 0; this.bladeFlash = 0; this.koEnd(false); this.wasAlive = null; this.yaw0 = null; this.sp0 = 0; this.turn = 0; this.acc = 0; this.bank = 0; this.skid = 0; this.root.rotation.z = 0; }
   }
   const _q1 = new THREE.Quaternion();
   // one speck of every kind of veil: never seen, only drawn in the rehearsal, and kept so that their shaders are there when somebody steps in front of the lens
@@ -5759,7 +5767,7 @@ const Sim = {
   },
   respawn(g) {
     // bots-11: own gate or one of two flank spots (inside the k < 0.86 wall band), whichever is farthest from the nearest living enemy
-    const s = g.team ? 1 : -1, spots = [[s * (ARENA.A - 2.4), rand(-3.5, 3.5)], [s * 14, 15], [s * 14, -15]];
+    const s = g.team ? 1 : -1, spots = [[s * (ARENA.A - 6.5), rand(-3.5, 3.5)], [s * 14, 12], [s * 14, -12]];
     let best = spots[0], bd = -1;
     for (const sp of spots) { let md = 1e9; for (const e of this.glads) if (e.alive && e.team !== g.team) md = Math.min(md, Math.hypot(e.pos.x - sp[0], e.pos.z - sp[1])); if (md > bd) { bd = md; best = sp; } }
     this.place(g, best[0], best[1], Math.atan2(-best[0], -best[1]));
@@ -6740,13 +6748,16 @@ const Cam = (() => {
     const was = C.mode; if (mode === was && mode !== 'end' && mode !== 'intro') return;
     if (mode === 'dead') C.deadT = 0; // killer-cam transition detector (feel-6)
     if (mode === 'end' || ((mode === 'menu' || mode === 'armory') && was !== 'menu' && was !== 'armory')) C.snap = true;
-    if (mode === 'intro') { C.sweep = Match.t || 0; C.snap = true; } // (a rematch starts its intro half-way in: straight to the last shot)
+    if (mode === 'intro') { C.sweep = Match.t || 0; C.snap = true; } // (a rematch starts its intro half-way in: with the second half of the foe's shot)
     if (mode === 'end') { C.orbit = C.yaw; C.orbitR = 7.5; C.heroN = 0; }
-    if (mode === 'play' && was === 'dead') { S.back = 2.2; C.fovK += 8 * motionK(); } // back on your feet: the view settles in from a step away
-    if ((mode === 'play' && was === 'intro') || (mode === 'dead' && was === 'play') || (mode === 'play' && was === 'dead' && C.pos.distanceTo(C.piv) < 3)) { fromW = 1; fromD = 0.35; fromP.copy(C.pos); fromL.copy(C.lookS); }
+    if (mode === 'play' && was === 'dead') { // back on your feet: the view settles in from a step away, and from the first picture on it looks to where the fight is (the locked rival, else the middle), not to where the fallen man lay looking
+      const m = Match.spec || Match.me, t = Match.lockOn && Match.lockT; S.back = 2.2; C.fovK += 8 * motionK(); if (m) { C.yaw = t && t.alive && t !== m ? Math.atan2(t.pos.x - m.pos.x, t.pos.z - m.pos.z) : m.yaw; C.pitch = 0.2; }
+    }
+    if (mode === 'play' && was === 'intro' && introU < 0.5) C.snap = true;
+    else if ((mode === 'play' && was === 'intro') || (mode === 'dead' && was === 'play')) { fromW = 1; fromD = 0.35; fromP.copy(C.pos); fromL.copy(C.lookS); }
     C.mode = mode;
   }
-  function hero(yaw, n, wedge, up = 0) { cineStop(true); C.heroYaw = yaw; C.heroUp = up; /* (how high the winner stands: on the ball of Harpastum) */ C.wedge = !!wedge; C.heroN = Math.max(1, n); C.heroT = 0; C.tilt = 0; C.snap = true; }
+  function hero(yaw, n, wedge, up = 0) { cineStop(true); unveil(); C.heroYaw = yaw; C.heroUp = up; /* (how high the winner stands: on the ball of Harpastum) */ C.wedge = !!wedge; C.heroN = Math.max(1, n); C.heroT = 0; C.tilt = 0; C.snap = true; }
   // impulses: kick() pushes a damped spring on the lens position (14.8 rad/s, one overshoot), fovPunch() nudges the lens angle, dip() drops the lens and lets it ride back up
   function kick(dir, amt) { C.kickV.addScaledVector(dir, amt * motionK()); }
   function dip(amt) { C.kickV.y -= amt * motionK(); }
@@ -6843,9 +6854,9 @@ const Cam = (() => {
   }
   // ---------- hero portrait: the lens low in front of a gladiator, a slow drift past them (u 0..1)
   function portrait(g, u, sg, pos, look, tall) {
-    // from the sword side, so the raised shield never covers the face; sg mirrors the composition on wide screens
-    const a = g.yaw - 0.82 + u * 0.2, d = (tall ? 3.9 : 3.5) - u * 0.4, dx = Math.sin(a), dz = Math.cos(a), o = tall ? 0 : sg * 0.55;
-    pos.set(g.pos.x + dx * d, g.pos.y + 0.5 + u * 0.12, g.pos.z + dz * d); look.set(g.pos.x + dz * o, g.pos.y + (tall ? 1.24 : 1.36), g.pos.z - dx * o);
+    // from the sword side; he salutes, so that no shield covers the face; sg mirrors the composition on wide screens; a giant needs more room
+    const a = g.yaw - 0.45 + u * 0.15, z = g.rig ? g.rig.root.scale.x : 1, d = ((tall ? 3.9 : 3.5) - u * 0.4) * z, dx = Math.sin(a), dz = Math.cos(a), o = tall ? 0 : sg * 0.55 * z;
+    pos.set(g.pos.x + dx * d, g.pos.y + (0.5 + u * 0.12) * z, g.pos.z + dz * d); look.set(g.pos.x + dz * o, g.pos.y + (tall ? 1.24 : 1.36) * z, g.pos.z - dx * o);
   }
   // ---------- the final blow: from the side of the contact the low lens swings behind the winner's shoulder and backs away, so the thrown body stays in the picture until it bursts. Laid over the running camera with weight CN.w.
   // o: { dur, hold: true keeps the shot until cineStop(), track: a live vector the lens follows (the thrown body) }. Play goes on underneath, so a skip only has to let go.
@@ -6880,7 +6891,7 @@ const Cam = (() => {
 
   // whoever stands between the lens and the player, or right before the lens, turns into a veil
   function veil(dt, P) {
-    const on = !!P && P.alive && C.mode === 'play' && CN.w < 0.02, c = cam.position, dx = on ? P.pos.x - c.x : 0, dz = on ? P.pos.z - c.z : 1, D = Math.hypot(dx, dz) || 1;
+    const on = !!P && P.alive && (C.mode === 'play' || (C.mode === 'end' && !C.heroN)) && CN.w < 0.02, c = cam.position, dx = on ? P.pos.x - c.x : 0, dz = on ? P.pos.z - c.z : 1, D = Math.hypot(dx, dz) || 1;
     for (const g of Match.glads) {
       const r = g.rig; if (!r || !r.veil) continue; let v = 1;
       if (on && g !== P && g.alive) {
@@ -6888,7 +6899,8 @@ const Cam = (() => {
         if (u > 0.05 && u < 1 - 0.35 / D) a = (1 - smooth(0.42 * s, 0.9 * s, Math.abs(ex * dz - ez * dx) / D)) * (1 - smooth(1.7 * s, 2.1 * s, y + (P.pos.y + 0.7 - c.y) * u)); // (the line of sight to his hip passes below the other man's crown)
         if (u > -0.1) a = Math.max(a, 1 - smooth(1.5, 2.9, Math.sqrt(ex * ex + ey * ey + ez * ez))); /* (at three metres a man is half as tall as the picture) */ v = 1 - (g.team === P.team ? 0.66 : 0.54) * a; // (a foe stays easier to see: he is the danger)
       }
-      if (v !== r.see) { v = damp(r.see, v, v < r.see ? 14 : 7, dt); r.veil(v > 0.985 ? 1 : v); }
+      if (g.alive && g.invT > 0 && !Sim.frozen) { r.veil(Math.min(1, v, 0.72 + 0.32 * Math.cos((TUNE.INV - g.invT) * 20)), true); continue; } // just returned, not to be hit yet: he comes and goes like a shade, whole in the first picture (and whole where time stands still: at the call for overtime, behind the results of a match given up)
+      if (v !== r.see || r.veiled) { v = damp(r.see, v, v < r.see ? 14 : 7, dt); r.veil(v > 0.985 ? 1 : v); }
     }
   }
   function unveil() { for (const g of Match.glads) if (g.rig && g.rig.veil) g.rig.veil(1); }
@@ -6908,12 +6920,12 @@ const Cam = (() => {
     } else if (C.mode === 'intro' && P) {
       // three shots in 2.9 s: your gladiator from below, the most wanted foe from below, then a swoop round to the shoulder where the fight begins
       const was = C.sweep; C.sweep += dt; const t = C.sweep, foes = Match.glads, me0 = Match.me || P; let foe = null; for (const g of foes) if (g.team !== P.team && (!foe || g.nemesis || (g.bounty && !foe.nemesis))) foe = g;
-      const c1 = foe ? 1 : 1.4, c2 = foe ? 1.9 : 1.4; rigid = true; introU = 0; C.yaw = me0.yaw; C.pitch = 0.19; fov = tall ? 56 : 44;
+      const c1 = foe ? 1 : 1.4, c2 = foe ? 2 : 1.4; C.shot = t < c1 ? 0 : t < c2 ? 1 : 2; rigid = true; introU = 0; C.yaw = me0.yaw; C.pitch = 0.19; fov = tall ? 56 : 44;
       if (t < c1) portrait(P, t / c1, 1, wantPos, wantLook, tall);
-      else if (t < c2) portrait(foe, (t - c1) / (c2 - c1), -1, wantPos, wantLook, tall);
+      else if (t < c2) { P.pose = null; portrait(foe, (t - c1) / (c2 - c1), -1, wantPos, wantLook, tall); }
       else {
         const sn = C.snap; C.snap = true; const f1 = chase(dt, P, T, lockOn, wantPos, wantLook); C.snap = sn; const u = smooth(0, 1, (t - c2) / Math.max(0.3, 2.9 - c2)), a0 = P.yaw + 0.9, a1 = Math.atan2(wantPos.x - P.pos.x, wantPos.z - P.pos.z), r1 = Math.hypot(wantPos.x - P.pos.x, wantPos.z - P.pos.z);
-        let da = a1 - a0; while (da < 0) da += Math.PI * 2; const a = a0 + da * u, r = lerp(3, r1, u); wantPos.set(P.pos.x + Math.sin(a) * r, lerp(0.7, wantPos.y, u), P.pos.z + Math.cos(a) * r); _n.set(P.pos.x, 1.35, P.pos.z).sub(wantPos).setLength(10).add(wantPos); wantLook.lerp(_n, 1 - smooth(0.35, 1, u)); fov = lerp(fov, f1, u); introU = u;
+        let da = a1 - a0; while (da < 0) da += Math.PI * 2; const a = a0 + da * u, z = P.rig ? P.rig.root.scale.x : 1, r = lerp(2 + z, r1, u); wantPos.set(P.pos.x + Math.sin(a) * r, lerp(0.7, wantPos.y, u), P.pos.z + Math.cos(a) * r); _n.set(P.pos.x, 1.35 * z, P.pos.z).sub(wantPos).setLength(10).add(wantPos); wantLook.lerp(_n, 1 - smooth(0.35, 1, u)); fov = lerp(fov, f1, u); introU = u;
       }
       if ((was < c1 && t >= c1) || (was < c2 && t >= c2)) C.snap = true;
     } else if ((C.mode === 'play' || C.mode === 'dead') && P) { fov = chase(dt, P, T, lockOn, wantPos, wantLook); rigid = true; }
@@ -6921,7 +6933,7 @@ const Cam = (() => {
       // the winners from knee height: a slow push past them that never shows their backs; far enough back to hold them all, however narrow the screen
       C.heroT += dt; const n = C.heroN, f = C.focus, fv = tall ? 54 : 42, half = (n - 1) * (tall ? 0.75 : 1.15) + 1, d = clamp(half / (Math.tan(fv * RAD / 2) * (cam ? cam.aspect : 1.78)), tall ? 4.6 : 4.4, 11), u = REDUCED_MOTION ? 0.5 : smooth(0, 5, C.heroT), a = C.heroYaw + lerp(-0.62, 0.34, u);
       wantPos.set(f.x + Math.sin(a) * (d + 0.9 - u * 0.9), 0.55 + u * 0.35, f.z + Math.cos(a) * (d + 0.9 - u * 0.9)); wantLook.set(f.x, tall ? 1.3 : 1.42, f.z); fov = fv; rigid = true;
-      if (C.wedge && tall) { const D = 5.5 - u * 0.7, A = C.heroYaw + lerp(-0.34, 0.2, u); wantPos.set(f.x + Math.sin(A) * D, 0.5 + u * 0.3, f.z + Math.cos(A) * D); wantLook.set(f.x, 1.62, f.z); }
+      if (C.wedge && tall) { const D = 5.5 - u * 0.7, A = C.heroYaw + (C.heroN > 2 ? 1 : -1) * lerp(-0.34, 0.2, u); /* (two: from the partner's side, past no shield) */ wantPos.set(f.x + Math.sin(A) * D, 0.5 + u * 0.3, f.z + Math.cos(A) * D); wantLook.set(f.x, 1.62, f.z); }
       if (C.heroUp) { const D = tall ? 8.1 - u * 0.6 : 7.1 - u * 0.3, A = C.heroYaw + lerp(-0.3, 0.2, u); wantPos.set(f.x + Math.sin(A) * D, tall ? 1 + u * 0.3 : 0.75 + u * 0.15, f.z + Math.cos(A) * D); wantLook.set(f.x, C.heroUp * 0.5 + (tall ? 1.2 : 1.6), f.z); } // (far enough back for him, what he stands on, and the score above him)
       { // words over the winner's head (C.under: how far down the picture they reach): the camera looks up until he stands below them, as long as his feet stay in sight
         const D = Math.max(1, Math.hypot(wantPos.x - f.x, wantPos.z - f.z)), hv = fov * RAD / 2, p0 = Math.atan2(wantLook.y - wantPos.y, D), up = C.under > 0 ? Math.min(Math.atan2(C.heroUp + 2.25 - wantPos.y, D) - Math.atan((1 - 2 * C.under) * Math.tan(hv)), Math.atan2(C.heroUp * 0.5 - wantPos.y, D) + hv * 0.94) - p0 : 0;
@@ -6979,7 +6991,7 @@ const HUD = (() => {
   }
   // everything a match leaves behind goes with the HUD
   function show(on) {
-    E.hud.classList.toggle('on', on); E.wui.style.display = on ? '' : 'none';
+    if (on) stage(Match.phase === 'intro' ? 'intro' : ''); E.hud.classList.toggle('on', on); E.wui.style.display = on ? '' : 'none';
     if (!on) { for (const p of PL.values()) p.el.remove(); PL.clear(); E.feed.innerHTML = ''; E.intro.innerHTML = ''; mode(null); favor(null); objective(null); rounds(null); finale(false); stage(''); respawn(null); slain(null); }
     for (const n of NUM) if (n.on) { n.on = false; sty(n.el, 'display', 'none'); } for (const a of ARR) sty(a.el, 'display', 'none'); sty(E.chip, 'display', 'none'); CH.t = 0; sty(E.hurt, 'opacity', '0'); hurtA = 0; sty(E.vignette, 'opacity', '0'); sty(E.speedlines, 'opacity', '0');
     annClear(); AN.q = null; RW.t = 0; hid(E.acc, true); tipT = 0; tipQ = null; E.tip.classList.remove('on'); hid(E.radar, true); RA.acc = 1; HN.t = 0; HN.dev = ''; HN.on = false; cls(E.hints, 'on', false); hid(E.hints, true);
@@ -7090,7 +7102,8 @@ const HUD = (() => {
   // a name plate per portrait shot of the intro; a rival's taunt appears under his name
   function intro(teams) {
     const card = (g, i) => `<div class="icard" data-id="${g.id}" style="animation-delay:${(i * 0.07).toFixed(2)}s"><b>${esc(g.name)}</b><small>${esc(g.titleName || '')}${g.bot ? (g.titleName ? ' · ' : '') + (g.bandName ? g.bandName + ' ' : '') + 'Lv ' + g.lvl : ''}</small></div>`;
-    E.intro.className = Match.t > 1 ? 'quick' : ''; E.intro.innerHTML = teams.map((t, i) => `<div class="introteam t${i}">${t.map(card).join('')}</div>`).join('');
+    const first = (g) => (g.nemesis ? 2 : g.bounty ? 1 : 0); // (the big plate belongs to the man in the picture: see Cam, 'intro')
+    E.intro.className = Match.t > 1 ? 'quick' : ''; E.intro.dataset.s = '0'; E.intro.innerHTML = teams.map((t, i) => `<div class="introteam t${i}">${[...t].sort((a, b) => first(b) - first(a)).map(card).join('')}</div>`).join('');
   }
   let boardKey = '';
   // columns after Score: [label, stat]; a mode may bring its own (Match.RULES[mode].cols)
@@ -7171,7 +7184,7 @@ const HUD = (() => {
   const PL = new Map();
   function plate(g, me) {
     let p = PL.get(g.id); if (p && p.g === g) return p; if (p) p.el.remove(); const e = el('div', 'plate t' + g.team + (me && g.team === me.team ? ' ally' : ''), `<span class="ps"></span><span class="pn">${esc(g.name)}</span><span class="pb"><i class="pg"></i><i class="pf"></i></span>`); E.wui.appendChild(e);
-    p = { el: e, g, s: e.children[0], n: e.children[1], gh: e.children[2].children[0], f: e.children[2].children[1], name: g.name, hp: g.hp, ghost: -1, hold: 0, hitT: -9, mineT: -9, sayT: 0, k: -1, w: 0, h: 0, d: 0, lv: 0 }; PL.set(g.id, p); return p;
+    p = { el: e, g, s: e.children[0], n: e.children[1], gh: e.children[2].children[0], f: e.children[2].children[1], name: g.name, hp: g.hp, ghost: -1, hold: 0, hitT: -9, mineT: -9, sayT: 0, k: -1, w: 0, h: 0, d: 0, lv: 0, full: 26, low: false, bare: false }; PL.set(g.id, p); return p;
   }
   function plates(dt, glads, me, lockT, lockOn, pass) {
     const now = Sim.time;
@@ -7184,8 +7197,10 @@ const HUD = (() => {
       let k = 0; if (g.alive) { if (p.sayT > 0) k |= 4; if (Match.phase === 'count') { /* nobody can be hit yet */ } else if (foe) { if (lock || now - p.mineT < 2.6 || p.lv || g.giant) k |= 3; else if (now - p.hitT < 2.6 && near < 16) k |= 1; } else if (me && f < 0.6 && near < 18) k |= 1; }
       if (g.noPlate) k &= 4; // (a champion has a bar of his own, but may still speak)
       if (k && camRef.position.distanceTo(g.pos) < 45 && project(g.pos.x, g.pos.y + 2.22 * ((g.rig && g.rig.root && g.rig.root.scale.x) || 1), g.pos.z) && P[0] > 8 && P[0] < W - 8 && P[1] > 0 && P[1] < LAY.bot) {
-        if (k !== p.k || p.name !== g.name) { p.k = k; if (p.name !== g.name) { p.name = g.name; p.n.textContent = g.name; } cls(p.el, 'on', true); cls(p.el, 'say', k & 4); cls(p.el, 'nm', k & 2); cls(p.el, 'bar', k & 1); p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; }
-        sty(p.f, 'transform', `scaleX(${f.toFixed(3)})`); sty(p.gh, 'transform', `scaleX(${p.ghost.toFixed(3)})`); cls(p.el, 'gild', g.gildT > 0); cls(p.el, 'bty', !!g.bounty); cls(p.el, 'threat', p.lv > 0); place(p, P[0], P[1], p.w, p.h, dt);
+        // a banner or a line on the strip would push the label down over the man himself: far away it stands under his feet, near by only his bar stays
+        const x = P[0], y = P[1]; let low = false, bare = false; if (LAY.lim + 4 - y + (k & 2 ? p.full : 12) > (p.low || p.bare ? -12 : 5) && project(g.pos.x, g.pos.y, g.pos.z)) { low = P[1] - y < (p.low ? 46 : 38); bare = !low; } if (bare) k &= 5; if (low !== p.low) p.d = 0; p.low = low; p.bare = bare;
+        if (k !== p.k || p.name !== g.name) { p.k = k; if (p.name !== g.name) { p.name = g.name; p.n.textContent = g.name; } cls(p.el, 'on', true); cls(p.el, 'say', k & 4); cls(p.el, 'nm', k & 2); cls(p.el, 'bar', k & 1); p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; if (k & 2 && !(k & 4)) p.full = p.h; }
+        sty(p.f, 'transform', `scaleX(${f.toFixed(3)})`); sty(p.gh, 'transform', `scaleX(${p.ghost.toFixed(3)})`); cls(p.el, 'gild', g.gildT > 0); cls(p.el, 'bty', !!g.bounty); cls(p.el, 'threat', p.lv > 0); place(p, x, low ? P[1] + p.h + 4 : y, p.w, p.h, dt);
       } else if (p.k) { p.k = 0; cls(p.el, 'on', false); p.d = 0; }
     }
   }
@@ -7294,7 +7309,7 @@ const HUD = (() => {
   // introductions and the walk-off show only what belongs to them: classes on <body>, because the touch layer and the labels live outside #hud
   function stage(s) { cls(document.body, 'introon', s === 'intro'); cls(document.body, 'over', s === 'over'); }
   function update(dt, glads, me, lockT, lockOn) {
-    W = innerWidth; H = innerHeight; V.dt = dt; V.me = me; const ph = Match.phase; stage(ph === 'intro' ? 'intro' : ph === 'end' || ph === 'celebrate' ? 'over' : '');
+    W = innerWidth; H = innerHeight; V.dt = dt; V.me = me; const ph = Match.phase; stage(ph === 'intro' ? 'intro' : ph === 'end' || ph === 'celebrate' ? 'over' : ''); if (ph === 'intro' && Cam.mode === 'intro' && E.intro.dataset.s !== String(Cam.shot)) E.intro.dataset.s = Cam.shot;
     annTick(dt); if (tipT > 0 && !(tall && AN.el && AN.h)) { tipT -= dt; tipAge += dt; if (tipT <= 0) { E.tip.classList.remove('on'); LAY.t = 0.2; } } if (tipQ) { if (tipT <= 0 || tipAge >= tipMin) tip(tipQ[0], tipQ[1]); else if ((tipQ[2] += dt) > 7) tipQ = null; } // (on an upright phone the tip waits while a banner has the lane)
     if (RW.t > 0) { RW.t -= dt; if (RW.t <= 0.25) cls(E.acc, 'out', true); if (RW.t <= 0) hid(E.acc, true); }
     layout(dt); LAY.lim = (LAY.col || 130) + (AN.el ? AN.h : 0); if (tall && LAY.low) LAY.lim = Math.max(LAY.lim, LAY.col + LAY.low);
@@ -7702,7 +7717,7 @@ const Prog = (() => {
     const add = (n, v) => { if (v > 0) res.xpLines.push([n, v]); };
     const T = S.stats, welcome = real && !r.forfeit && (T.matches || 0) < 3; eve = T.matches || 0;
     // bugs-2: training only pays a time-scaled 'Match played' (no Victory, streak, challenge or win credit)
-    add('Match played', r.forfeit ? 50 : training ? clamp(Math.round((r.time || 0) / 180 * 150), 25, 150) : 150); if (r.win && !training) add('Victory', 100);
+    add('Match played', r.forfeit ? clamp(Math.round((r.time || 0) / 90 * 50), 5, 50) : training ? clamp(Math.round((r.time || 0) / 180 * 150), 25, 150) : 150); if (r.win && !training) add('Victory', 100);
     if (st.favorPeak > 0) add('Crowd favor · ' + Favor.NAMES[st.favorPeak], Favor.XP[st.favorPeak]);
     add(`KOs ×${st.ko}`, st.ko * 20); add(`Assists ×${st.as}`, st.as * 10); add(`Demolitions ×${st.demo}`, st.demo * 25); add(`Parries ×${st.par}`, st.par * 5); if (r.mvp && !training) add('MVP', 50);
     if (welcome) add('Welcome to the arena', 100);
@@ -7756,7 +7771,7 @@ const Prog = (() => {
     res.drops = S.pending.slice(); res.next = nextUp(r.mode); res.pityLeft = pityLeft();
     save(); return res;
   }
-  return { MARKS, mastery, markPay, byMark, setGilt, rollGilt, ROAD, END, LAST, LAP, lapAt, roadAt, near, lead, est, learn, canDo, canSwap, swap, roadNext, roadLevel, trial, checkTrial, glyph, RAR, SLOTS, ITEMS, BY, MODES, NAMES, TIERS, rankOf, rankSVG, icon, xpFor, load, save, sell, fresh, applyMatch, rollDrop, grant, skillFor, easeFor, botLoadout, winsTo, nextDiv, nextUp, pityLeft, promise, addXp, chalText, exportCode, readCode, importCode, parse, ahead, adopt, KEY, get S() { return S; }, reset() { const keep = S.settings, n = (S.epoch | 0) + 1; S = fresh(); S.settings = keep; S.epoch = n; S.at = 0; refill(); save(); try { if (Store.get(KEY_V2)) Store.set(KEY_V2, ''); } catch (e) { /* ignore */ } tellMeta('reset'); } }; // a reset also blanks the old v2 save, so it can never come back as the fallback
+  return { MARKS, mastery, markPay, byMark, giltMask, setGilt, rollGilt, ROAD, END, LAST, LAP, lapAt, roadAt, near, lead, est, learn, canDo, canSwap, swap, roadNext, roadLevel, trial, checkTrial, glyph, RAR, SLOTS, ITEMS, BY, MODES, NAMES, TIERS, rankOf, rankSVG, icon, xpFor, load, save, sell, fresh, applyMatch, rollDrop, grant, skillFor, easeFor, botLoadout, winsTo, nextDiv, nextUp, pityLeft, promise, addXp, chalText, exportCode, readCode, importCode, parse, ahead, adopt, KEY, get S() { return S; }, reset() { const keep = S.settings, n = (S.epoch | 0) + 1; S = fresh(); S.settings = keep; S.epoch = n; S.at = 0; refill(); save(); try { if (Store.get(KEY_V2)) Store.set(KEY_V2, ''); } catch (e) { /* ignore */ } tellMeta('reset'); } }; // a reset also blanks the old v2 save, so it can never come back as the fallback
 })();
 
 // ---------------------------------------------------------------- meta: reasons to come back (save tools, rivals, daily contracts, records, feats, the bounty)
@@ -7910,8 +7925,10 @@ const Meta = (() => {
     if (!L.real) return; const me = M.me, mine = myName();
     for (const g of M.glads) { const r = !g.human && !g.passive && g.team !== me.team ? RIV_NAME[g.name] : null; if (r && r.n.toLowerCase() !== mine) { dress(g, r, M); L.seated.push(g); L.dirty = true; } }
     force = null; lastMet = L.seated.map((g) => g.rival.id);
-    const sp = L.seated.find((g) => g.nemesis) || (L.seated.length && chance(0.7) ? pick(L.seated) : null);
-    if (sp && !(M.isRematch && sp.grudge)) say(sp, introLine(sp), 1300); // on a rematch the grudge line is theirs already
+    const talk = chance(0.7); setTimeout(() => { // together with the plates of the foes: the man in the picture speaks (who carries the bounty is settled a moment after this)
+      const sp = L.seated.find((g) => g.nemesis) || (talk && L.seated.length ? L.seated.find((g) => g.bounty) || pick(L.seated) : null);
+      if (sp && live === L && !(M.isRematch && sp.grudge)) say(sp, introLine(sp)); // on a rematch the grudge line is theirs already
+    }, 1050);
   });
   onKo.push((L, e, me) => {
     const v = e.v, by = e.by;
@@ -8141,7 +8158,7 @@ const Meta = (() => {
     const d = D(), tiles = REC.map(([k, n, , fmt]) => { const r = d.rec[k]; return `<div class="mt-rk${r ? '' : ' none'}"><small>${esc(n)}</small><b>${r ? esc(fmt(r.v)) : '–'}</b><i>${r ? `${esc(modeName(r.m))} · ${ago(r.t)}` : 'Not yet set'}</i></div>`; }).join('');
     const rows = d.hist.map((e) => `<li class="${e.r}"><b>${e.r === 'F' ? 'L' : e.r}</b><span>${esc(modeName(e.m))}${e.r === 'F' ? ' · forfeit' : ''}</span><span class="sc">${e.a}–${e.b}</span><span class="mm ${e.d == null ? '' : e.d >= 0 ? 'up' : 'down'}">${e.d == null ? '' : (e.d >= 0 ? '+' : '') + e.d}</span><small>${ago(e.t)}</small></li>`).join('');
     return `<div class="section-t">Records<small>${night.n ? `tonight ${night.n} played · ${night.w} won` : ''}</small></div><div class="mt-recs">${tiles}</div>`
-      + `<div class="section-t" style="margin-top:14px">Last ${Math.max(1, d.hist.length)} matches<small>${d.wrun > 1 ? `${d.wrun} wins in a row` : ''}</small></div>${rows ? `<ul class="mt-hist">${rows}</ul>` : '<p class="mt-empty">Nothing yet. Every real match is logged here.</p>'}`;
+      + `<div class="section-t" style="margin-top:14px">Last ${d.hist.length > 1 ? d.hist.length + ' matches' : 'match'}<small>${d.wrun > 1 ? `${d.wrun} wins in a row` : ''}</small></div>${rows ? `<ul class="mt-hist">${rows}</ul>` : '<p class="mt-empty">Nothing yet. Every real match is logged here.</p>'}`;
   }
   careerSecs.push({ id: 'records', order: 30, html: recordsCareer });
   // ---------- what this module adds to "Next up": the nearest contract, the hold of the Nemesis, mastery of the style in hand, the nearest feat
@@ -8477,10 +8494,10 @@ const UI = (() => {
     def: svgI('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
   };
   function show(n) {
-    if (n !== cur) openT = performance.now(); prevScr = cur; cur = n; if (prevScr === 'armory' && n !== 'armory') shelfSeen(); if (n === 'results' && prevScr === 'photo') { Tm.set('auto', autoReveal, 1500); if (promoDue) Tm.set('promo', () => ceremony(promoDue), 900); }
+    if (n !== cur) { openT = performance.now(); $('#ui').classList.toggle('inm', cur !== 'hud'); } prevScr = cur; cur = n; if (prevScr === 'armory' && n !== 'armory') shelfSeen(); if (n === 'results' && prevScr === 'photo') { Tm.set('auto', autoReveal, 1500); if (promoDue) Tm.set('promo', () => ceremony(promoDue), 900); }
     for (const s of $$('#ui .screen')) s.classList.toggle('on', s.id === 'scr-' + n || (n === 'hud' && s.id === 'hud'));
     const inGame = n === 'hud';
-    Input.enable(inGame); $('#touch').hidden = !(inGame && IS_TOUCH);
+    Input.enable(inGame); $('#touch').hidden = !(inGame && IS_TOUCH); if (inGame && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); // (a button that has left the screen must not hear Enter in the fight; not every browser takes the focus off it)
     if (!inGame) Input.clearTouch();
     if (n === 'title') renderTitle(); if (n === 'play') { Prog.checkTrial(); renderModes(); renderArms(); } if (n === 'armory') { Prog.checkTrial(); armSt = ''; refreshDisplay(); renderArmory(); } if (n === 'career') renderCareer(); if (n === 'settings') renderSettings();
     if (!Match.active) { if (n === 'title' || n === 'play' || n === 'career' || n === 'settings') Cam.set('menu'); if (n === 'armory' || n === 'reveal') Cam.set('armory'); } // (Settings is also reachable from the pause menu)
@@ -8497,7 +8514,7 @@ const UI = (() => {
   // ---------- menu gladiator framing: the camera's menu branch frames UI.display inside the screen area the menu leaves free (measured from the DOM)
   const MF = { sx: 0.2, sy: 0, hf: 0.6, yc: 1.02, span: 2.15, fov: 50, el: 0.08, ax: 0, az: 0, fr: 0.2 }, DSP = { yaw: 0.55, yawT: 0.55, drag: 0, spin: 0 };
   let emoteT = 0;
-  const ARMF = { look: { span: 0.95, yc: 1.58, yaw: 0.32 }, style: { span: 2.75, yc: 1.12, yaw: 0.5 }, helmet: { span: 1.45, yc: 1.6, yaw: 0.35 }, armor: { span: 1.95, yc: 1.12, yaw: 0.45 }, emblem: { span: 1.9, yc: 1.05, yaw: -0.75 }, sword: { span: 1.9, yc: 1.1, yaw: 1.0 }, cape: { span: 2.2, yc: 1.1, yaw: Math.PI }, title: { span: 2.3, yc: 1.05, yaw: 0.5 }, def: { span: 2.5, yc: 1.05, yaw: 0.5 } };
+  const ARMF = { look: { span: 0.95, yc: 1.58, yaw: 0.32 }, style: { span: 2.75, yc: 1.12, yaw: 0.5 }, helmet: { span: 1.45, yc: 1.6, yaw: 0.35 }, armor: { span: 1.95, yc: 1.12, yaw: 0.45 }, emblem: { span: 1.9, yc: 1.05, yaw: -0.75 }, st_gladius: { span: 1.8, yc: 1.42, yaw: 0.35 }, st_twin: { span: 2, yc: 1.12, yaw: 0.3 }, st_spear: { span: 2.8, yc: 1.32, yaw: 0.4 }, st_maul: { span: 2.3, yc: 1.02, yaw: 0.55 }, cape: { span: 2.2, yc: 1.1, yaw: Math.PI }, title: { span: 2.3, yc: 1.05, yaw: 0.5 }, def: { span: 2.5, yc: 1.05, yaw: 0.5 } };
   function frameMenu(cut) {
     if (cut === true && REDUCED_MOTION) Cam.snap = true;
     const W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), por = H > W * 1.05, R = (q) => { const e = $(q), r = e && e.getBoundingClientRect(); return r && r.width > 0 ? r : null; };
@@ -8506,10 +8523,10 @@ const UI = (() => {
       const b = R('#scr-title .brand'), m = R('#tMenu'), s = R('#scr-title .side');
       if (por) { if (b) y0 = b.bottom + 2; if (m) y1 = m.top - 4; const k = clamp((y1 - y0 - 90) / 110, 0, 1); span = lerp(1.06, span, k); yc = lerp(1.56, yc, k); low = 0.07; /* (little room: head and chest, the menu stands in front of the rest) */ } else { x0 = Math.max(b ? b.right : 0, m ? m.right : 0); if (s) x1 = s.left; }
     } else if (cur === 'armory') {
-      const p = R('#scr-armory .wrap'), f = ARMF[armTab] || ARMF.def; if (p) { if (por) y1 = p.top; else x0 = p.right; } span = f.span; yc = f.yc; yaw = f.yaw; fill = por ? 0.86 : 0.8;
+      const p = R('#scr-armory .wrap'), f = ARMF[armTab === 'sword' ? display.fakeG.cos.style || 'st_gladius' : armTab] || ARMF.def; /* (weapons: framed by the style that carries what is tried on) */ if (p) { if (por) y1 = p.top; else x0 = p.right; } span = f.span; yc = f.yc; yaw = f.yaw; fill = por ? 0.86 : 0.8;
     } else if (cur === 'reveal') {
       if (revealCur && !revealCur.open) { wide = 1.2; ax = Spoils.AT.side; az = Spoils.AT.front; y0 = H * (por ? 0.13 : 0.12); y1 = H * (por ? 0.76 : 0.8); span = por ? 1.22 : 1.04; yc = 0.36; el = 0.3; fill = por ? 0.8 : 0.84; } // the chest fills the picture
-      else { const c = R('#scr-reveal .reveal'); if (c) { if (por) y1 = c.top; else x1 = W - c.width - 30; } span = por ? 2.3 : 2.55; fill = por ? 0.88 : 0.86; yc = por ? 1.02 : 0.85; ax = por ? -0.45 : -0.6; el = 0.13; yaw = null; } // the gladiator, and the open chest beside them
+      else { const c = R('#scr-reveal .reveal'); if (c) { if (por) y1 = c.top; else x1 = W - c.width - 30; } { const q = revealCur && (revealCur.on || revealCur.it), big = !!q && /spear|maul/.test(q.slot === 'style' ? q.id : q.st); /* (a long weapon whole) */ span = big ? 3 : por ? 2.3 : 2.55; yc = big ? (por ? 1.32 : 1.1) : por ? 1.02 : 0.85; } fill = por ? 0.88 : 0.86; ax = por ? -0.45 : -0.6; el = 0.13; yaw = null; } // the gladiator, and the open chest beside them
     } else return;
     if (x1 - x0 < W * 0.16) { x0 = W * 0.42; x1 = W * 0.62; } if (y1 - y0 < H * low) { y0 = 0; y1 = H * 0.4; }
     MF.sx = (x0 + x1) / W - 1; MF.sy = 1 - (y0 + y1) / H; MF.span = span; MF.yc = yc;
@@ -8522,7 +8539,7 @@ const UI = (() => {
     if (prevFx) prevFx(dt);
   }
   let prevFx = null;
-  function endPreview() { prevFx = null; if (emoteT > 0 && display) { emoteT = 0; display.fakeG.basePose = 'present'; display.fakeG.noFlourish = false; } }
+  function endPreview() { prevFx = null; Tm.clear('prizeKo'); /* (a KO effect that has not gone off yet belongs to the prize before) */ if (emoteT > 0 && display) { emoteT = 0; display.fakeG.basePose = 'present'; display.fakeG.noFlourish = false; } }
   const glyph = (a) => { if (Input.glyph) { try { const h = Input.glyph(a); if (h) return h; } catch (e) { /* plain chip */ } } const K = { move: 'WASD', jump: 'Space', boost: 'Shift', atk: 'LMB', block: 'RMB', lock: 'Q', taunt: 'T', pause: 'Esc' }; return `<span class="kbd">${K[a] || a}</span>`; };
   function lvlRing(S) { const f = S.xp / Prog.xpFor(S.level), c = 2 * Math.PI * 28; return `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.12)" stroke-width="5"/><circle cx="32" cy="32" r="28" fill="none" stroke="#f5c045" stroke-width="5" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}"/></svg><b${S.level > 99 ? ' style="transform:scale(.78)"' : ''}>${S.level}</b>`; }
   // the challenges; one a day may be exchanged for another
@@ -8593,7 +8610,7 @@ const UI = (() => {
     if (display) display.setLook({ cos: { helmet: 'h_none' }, look: L });
     for (const b of $$('#armGrid [data-k]')) b.onclick = () => {
       const k = b.dataset.k, v = +b.dataset.v, S = Prog.S; if (k === 'hat') { if (v && S.equip.helmet === 'h_none') S.equip.helmet = S.look.hat && S.look.hat in S.own ? S.look.hat : DEFAULT_COS.helmet; else if (!v && S.equip.helmet !== 'h_none') { S.look.hat = S.equip.helmet; S.equip.helmet = 'h_none'; } } else S.look[k] = v;
-      Prog.save(); Sound.S.ui('equip'); renderLook(); const q = $(`#armGrid [data-k="${k}"][data-v="${v}"]`); if (q && Input.device !== 'touch') q.focus({ preventScroll: true });
+      Prog.save(); Sound.S.ui('equip'); renderLook(); for (const e of $('#armGrid').children) e.style.animation = 'none'; /* (the entrance is for a shelf that opens) */ const q = $(`#armGrid [data-k="${k}"][data-v="${v}"]`); if (q && Input.device !== 'touch') q.focus({ preventScroll: true });
     };
   }
   // the fighting style, one tap away from every match (playlist screen)
@@ -8618,7 +8635,7 @@ const UI = (() => {
     $('#armGrid').innerHTML = items.map((i, k) => { const own = has(i.id) || i.id === free, eq = S.equip[i.k] === i.id, R = Prog.RAR[i.r]; if (styles) return styleCard(i, own, eq, k, lock); const gl = own && S.gilt[i.id] && !shut.has(i.id + '*'); return `<button class="item${own ? '' : ' locked'}${eq ? ' eq' : ''}${gl ? ' gilt' : ''}" data-id="${i.id}" style="--rc:${R.c};--i:${Math.min(k, 12)}"><span class="icw">${Prog.icon(i)}${own ? '' : lock}</span>${own && S.own[i.id] === 1 && !eq ? '<span class="new">NEW</span>' : ''}${eq ? '<span class="eqm">Equipped</span>' : ''}<b>${esc(i.name)}</b><small>${gl ? 'Gilded' : R.n}</small>${own ? '' : `<em>${howTo(i, 1)}</em>`}</button>`; }).join('');
     for (const b of $$('#armGrid .item')) b.onclick = () => { const id = b.dataset.id, it = Prog.BY[id]; if (!it) return;
       if (!has(id) && id !== Prog.trial()) { Sound.S.ui('hover'); armPreview(it, false); for (const x of $$('#armGrid .item.pv')) x.classList.remove('pv'); b.classList.add('pv'); return; }
-      equip(id); renderArmory(); armPreview(it, true); const nb = $(`#armGrid [data-id="${id}"]`); if (nb && Input.device !== 'touch') nb.focus({ preventScroll: true }); };
+      equip(id); renderArmory(); for (const e of $('#armGrid').children) e.style.animation = 'none'; armPreview(it, true); const nb = $(`#armGrid [data-id="${id}"]`); if (nb && Input.device !== 'touch') nb.focus({ preventScroll: true }); };
     armNote(null);
   }
   // armory preview: wear the item on the menu gladiator (locked ones without equipping), play emotes, sample trails and KO effects beside him
@@ -8631,16 +8648,16 @@ const UI = (() => {
   }
   function armPreview(it, own) {
     if (!display) return; const S = Prog.S, G = display.fakeG; endPreview(); armNote(it, own);
-    if (!own) { const c = Object.assign({}, S.equip); c[it.k] = it.id; if (it.st) c.style = it.st; display.setLook({ cos: c }); G.cos = c; }
+    if (!own) { const c = Object.assign({}, S.equip); c[it.k] = it.id; if (it.st) c.style = it.st; c.gilt = Prog.giltMask(c, S.gilt); display.setLook({ cos: c }); G.cos = c; } if (armTab === 'sword') frameMenu();
     try {
       if (it.slot === 'emote' && Rig.EMOTES && Rig.EMOTES[it.id]) { const em = Rig.EMOTES[it.id]; G.flourishing = false; G.noFlourish = true; G.basePose = em.pose; G.pose = em.pose; emoteT = em.dur + 0.3; }
       else if (it.slot === 'trail' && FX.ready && FX.trail) { let t = 0; FX.clear(); fakeTrail._ta = 0; fakeTrail._tb = it.id === 't_dust' ? 0 : -1e9; prevFx = (dt) => { t += dt; if (t > 3) { prevFx = null; return; } const a = t * 5.2 + 2.4, M = Cam.MENU; fakeTrail.pos.set(M.x + Math.sin(a) * 1.12, 0.02, M.z + Math.cos(a) * 1.12); fakeTrail.yaw = a + Math.PI / 2; FX.trail(it.id, fakeTrail, dt, t > 0.4); }; }
-      else if (it.slot === 'explosion' && FX.ready && FX.ko) { const M = Cam.MENU, a = Cam.MENU_YAW + 1.2; FX.ko(it.id, V3(M.x + Math.sin(a) * 1.8, 0, M.z + Math.cos(a) * 1.8), '#ffd24a', 0.45); }
+      else if (it.slot === 'explosion' && FX.ready && FX.ko) { const M = Cam.MENU, on = cur === 'reveal', a = Cam.MENU_YAW + (on ? -2.3 : 2.6), r = on ? 2 : 2.2, go = () => FX.ko(it.id, V3(M.x + Math.sin(a) * r, 0, M.z + Math.cos(a) * r), '#ffd24a', 0.45); if (on) Tm.set('prizeKo', () => { if (cur === 'reveal') go(); }, 600); else go(); } // (where the picture shows it: over the open chest, or behind his shoulder)
     } catch (e) { console.error(e); }
   }
   function equip(id, quiet) { const S = Prog.S, it = Prog.BY[id]; S.equip[it.k] = id; armSt = it.st; Prog.setGilt(); if (id in S.own) S.own[id] = 0; Prog.save(); if (quiet) return; Sound.S.ui('equip'); refreshDisplay(); }
   let armSt = ''; // the style that carries what was put on last: weapons and painted shields are shown with their own style, whatever is worn
-  function refreshDisplay() { if (!display) return; const S = Prog.S, st = cur === 'reveal' ? armSt : cur !== 'armory' ? '' : armTab === 'emblem' ? 'st_gladius' : armTab === 'sword' ? armSt : '', c = st && st !== S.equip.style ? Object.assign({}, S.equip, { style: st }) : S.equip; display.setLook({ cos: c, look: S.look }); display.fakeG.cos = c; }
+  function refreshDisplay() { if (!display) return; const S = Prog.S, st = cur === 'reveal' ? armSt : cur !== 'armory' ? '' : armTab === 'emblem' ? 'st_gladius' : armTab === 'sword' ? armSt : '', c = st && st !== S.equip.style ? Object.assign({}, S.equip, { style: st }) : S.equip; if (c !== S.equip) c.gilt = Prog.giltMask(c, S.gilt); display.setLook({ cos: c, look: S.look }); display.fakeG.cos = c; }
   // the road of rewards: every level as a card, the item on it in plain sight; a tap tries it on
   function roadHTML() {
     const S = Prog.S, rn = Prog.roadNext(); let h = '';
@@ -8708,7 +8725,7 @@ const UI = (() => {
   // ---------- results
   // keyed, screen-scoped timers (bugs-13): re-entering a screen replaces the old timers, callbacks re-check `cur` before touching the DOM
   const Tm = { m: new Map(), set(k, fn, ms) { this.clear(k); this.m.set(k, setTimeout(() => { this.m.delete(k); fn(); }, ms)); }, clear(k) { const t = this.m.get(k); if (t != null) { clearTimeout(t); this.m.delete(k); } } };
-  let xpDone = null, promoOn = false, promoRaf = 0, promoDue = null, spent = 0; const ANY = ['confirm', 'back', 'atk', 'lock', 'block', 'taunt', 'pause', 'board', 'up', 'down', 'left', 'right'];
+  let xpDone = null, promoOn = false, promoRaf = 0, promoDue = null, promoAt = 0, spent = 0; const ANY = ['confirm', 'back', 'atk', 'lock', 'block', 'taunt', 'pause', 'board', 'up', 'down', 'left', 'right'];
   // how close it was, in one sentence: a match decided by one, a record missed by a hair, one win from the next division
   function closeCall(res, M, win) {
     const t = M.me.team, by = M.score[t] - M.score[1 - t], d = M.twice && !M.ot && Math.abs(by) === 2 ? by / 2 : by, /* (one of the last thirty seconds is worth two) */ one = M.mode === 'harpastum' ? 'goal' : 'KO', rec = Meta.nearRecord(M.me.stats);
@@ -8733,7 +8750,7 @@ const UI = (() => {
     const rows = (t) => M.glads.filter((g) => g.team === t).sort((a, b) => b.stats.score - a.stats.score).map((g) => `<tr class="t${t}${g.human ? ' me' : ''}${g.id === M.mvpId ? ' mvprow' : ''}"><td class="nm">${esc(g.name)}${g.id === M.mvpId ? '<span class="mvp">MVP</span>' : ''}<small>${esc(g.titleName || '')}</small></td><td>${g.stats.score}</td>${C.map((c) => `<td>${g.stats[c[1]] || 0}</td>`).join('')}</tr>`).join('');
     $('#resBoard').innerHTML = `<table class="board"><tr><th>Gladiator</th><th>Score</th>${C.map((c) => `<th>${c[0]}</th>`).join('')}</tr>${rows(0)}<tr class="gap"><td colspan="${C.length + 2}"></td></tr>${rows(1)}</table>`;
     if (res.m0 != null) {
-      const placed = res.placeN >= 3, f0 = res.m0 >= 2100 ? 1 : (res.m0 % 100) / 100, d = res.m1 - res.m0, crossed = res.r1.name !== res.r0.name;
+      const placed = res.placeN >= 3, f0 = res.m0 >= 2100 ? 1 : (res.m0 % 100) / 100, d = res.m1 - res.m0, crossed = !res.first && res.r1.name !== res.r0.name;
       const to = res.winsTo ? `${res.winsTo} win${res.winsTo > 1 ? 's' : ''} to ${esc(res.nextDiv)}` : res.m1 >= 2100 ? 'Top of the ladder' : '';
       const note = placed ? `<span>${crossed ? esc(res.r0.name) + ' → ' + esc(res.r1.name) : esc(res.r1.name)}</span><span>${to}</span>` : `<span>To your first rank</span><span>${3 - res.placeN > 0 ? 3 - res.placeN + ' to go' : ''}</span>`;
       const shield = res.shielded ? `<div class="mnote shield"><span>Shield held · ${res.shield} left</span></div>` : res.shield ? `<div class="mnote shield"><span>Shield · ${res.shield} match${res.shield > 1 ? 'es' : ''} left</span></div>` : '';
@@ -8807,7 +8824,7 @@ const UI = (() => {
   // loop-8: tier promotion ceremony (overlay inside #scr-results; confetti driven by its own rAF while it is up)
   function ceremony(res) {
     if (cur === 'photo') { promoDue = res; return; } /* (he looks at his picture: told when he comes back) */ if (cur !== 'results' || promoOn) return; promoDue = null;
-    const sec = $('#scr-results'), ov = $('#promoScr'); promoOn = true; sec.scrollTop = 0;
+    const sec = $('#scr-results'), ov = $('#promoScr'); promoOn = true; promoAt = performance.now(); sec.scrollTop = 0;
     ov.innerHTML = `<div class="pc" style="--pc:${res.r1.c}"><div class="pb"><i class="pr"></i><span class="pold">${Prog.rankSVG(res.m0, 160, !res.first)}</span><i class="pfl"></i><i class="pw"></i><span class="pnew">${Prog.rankSVG(res.m1, 160)}</span></div><div class="pt" style="color:${res.r1.c}">${esc(res.r1.name)}</div><div class="ps">${res.first ? 'Your first rank' : 'Promoted'} · ${esc(Prog.MODES[res.mode].n)}</div><div class="ps dim">${res.first ? `From here every win counts: +18 to +28, a defeat −10` : "Promotion shield: the next 3 matches can't demote you"}</div></div><div class="ps dim small">${IS_TOUCH ? 'Tap' : 'Press any key'} to continue</div>`;
     ov.hidden = false; sec.classList.add('ceremony'); Match.honour(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     Arena.gesture = 1;
@@ -8815,6 +8832,8 @@ const UI = (() => {
     const tick = (now) => { if (!promoOn) return; const dt = (now - last) / 1000; last = now; seen += clamp(dt, 0, 0.1); Cam.under = innerHeight > innerWidth ? (ov.firstElementChild.getBoundingClientRect().bottom + 10) / innerHeight : 0; if (seen > 4.4) { endCeremony(); return; } if (!hit && seen > (REDUCED_MOTION ? 0 : 0.72)) { hit = true; /* the new badge lands */ Sound.S.rankUp(); Sound.cheer(1.4); FX.rumble(0.7, 0.4, 160); if (FX.ready) { FX.shake(0.45); FX.confetti(0.5, 90); } } if (hit && seen < 3.9 && FX.ready) FX.confetti(Math.min(0.05, dt), 90); promoRaf = requestAnimationFrame(tick); };
     promoRaf = requestAnimationFrame(tick);
   }
+  // whoever presses in its first moments meant a button of the results: the new rank stays until it has been seen
+  function waveOn() { if (performance.now() - promoAt > 700) endCeremony(); }
   function endCeremony() {
     Tm.clear('promo'); promoDue = null; if (!promoOn) return;
     promoOn = false; Cam.under = 0; openT = performance.now(); cancelAnimationFrame(promoRaf); $('#promoScr').hidden = true; $('#scr-results').classList.remove('ceremony'); Arena.gesture = 0;
@@ -8859,9 +8878,9 @@ const UI = (() => {
   }
   // the prize itself: the menu gladiator steps out wearing it on a slow turntable, lit in the rarity colour
   function prizeOn(it, gold) {
-    $('#scr-reveal').classList.add('opened'); if (!display) return;
+    $('#scr-reveal').classList.add('opened'); if (!display) return; if (revealCur) revealCur.on = it; // (of all that lie there: the one he has on now)
     try {
-      armPreview(it, false); display.root.visible = true; DSP.drag = 0; DSP.yaw = DSP.yawT = it.slot === 'cape' ? 2.4 : 0.3; DSP.spin = REDUCED_MOTION ? 0 : 0.5;
+      armPreview(it, false); display.root.visible = true; DSP.drag = 0; DSP.yaw = DSP.yawT = it.slot === 'cape' ? 2.4 : it.slot === 'emblem' ? -1.3 : 0.3; /* (what you won faces you) */ DSP.spin = REDUCED_MOTION ? 0 : 0.5;
       Tm.set('prizeFrame', () => { if (cur === 'reveal') frameMenu(); }, 560);
       if (FX.ready) { const M = Cam.MENU, col = gold ? '#ffd24a' : Prog.RAR[it.r].c, n = FX.qn(30 + it.r * 12);
         FX.ring(V3(M.x, 0.1, M.z), col, 0.3, 3 + it.r * 0.4, 0.8, 0.9);
@@ -8909,7 +8928,7 @@ const UI = (() => {
   function update(dt) {
     if (display && display.root.visible) tickDisplay(Math.min(0.05, dt || 0.016)); if (cur !== 'hud') Shots.tick(); Spoils.tick(Math.min(0.05, dt || 0.016));
     if (cur === 'hud') return;
-    if (promoOn) { if (ANY.some((k) => Input.pressed(k))) endCeremony(); return; } if (spent > 0) { spent--; return; } // (whatever ends the ceremony of a new rank does nothing else)
+    if (promoOn) { if (ANY.some((k) => Input.pressed(k))) waveOn(); return; } if (spent > 0) { spent--; return; } // (whatever ends the ceremony of a new rank does nothing else)
     const ae = document.activeElement, lens = cur === 'photo' && $('#phCard').hidden, lr = lens ? (Input.pressed('lock') ? 1 : 0) : (Input.pressed('right') ? 1 : 0) - (Input.pressed('left') ? 1 : 0);
     if (lr && ae && !ae.disabled && (ae.type === 'range' || ae.tagName === 'SELECT')) nudge(ae, lr); else if (lr) navigate(lr);
     if (!lens) { if (Input.pressed('down')) navigate(1); if (Input.pressed('up')) navigate(-1); } // (there up and down belong to the camera)
@@ -8941,7 +8960,7 @@ const UI = (() => {
     $('#btnSpoils').onclick = () => { Sound.S.ui('click'); reveal('results'); };
     for (const e of ['touchmove', 'wheel']) $('#scr-results').addEventListener(e, () => { if (cur === 'results' && !promoOn) Tm.clear('auto'); }, { passive: true }); // whoever scrolls through the results is reading them: the chest waits for its button
     $('#resXp').onclick = () => { if (xpDone) xpDone(); };
-    $('#promoScr').addEventListener('pointerdown', () => endCeremony());
+    $('#promoScr').addEventListener('pointerdown', waveOn);
     $('#btnRevNext').onclick = () => { if (revealCur && !revealCur.open) openCrate(); else nextReveal(); };
     $('#btnOpenAll').onclick = () => { Sound.S.ui('click'); openAll(); };
     $('#crate').addEventListener('pointerdown', () => openCrate());
@@ -8960,7 +8979,7 @@ const UI = (() => {
     }, true);
     addEventListener('keydown', (e) => {
       if (e.repeat && cur !== 'hud' && (e.code === 'Enter' || e.code === 'Space') && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); return; } // one press is one button, however long the key is held
-      if (promoOn && cur === 'results') { e.preventDefault(); spent = 2; endCeremony(); return; } if (cur === 'results' && e.code === 'Tab') Tm.clear('auto');
+      if (promoOn && cur === 'results') { e.preventDefault(); spent = 2; waveOn(); return; } if (cur === 'results' && e.code === 'Tab') Tm.clear('auto');
       if (e.code === 'Enter' && cur === 'results' && document.activeElement === document.body) $('#btnAgain').click();
       if ((e.code === 'Enter' || e.code === 'Space') && cur === 'reveal' && revealCur && !revealCur.open) { e.preventDefault(); openCrate(); }
     });
@@ -8969,7 +8988,7 @@ const UI = (() => {
   // what is on show, drawn anew (one came back to the page: another day, perhaps, or a career that went on elsewhere)
   function refresh(turned) { const a = document.activeElement; if (turned) { if (cur === 'settings' && !(a && a.type === 'text')) renderSettings(); return; } if (Match.active) return; if (cur === 'title') renderTitle(); else if (cur === 'career') renderCareer(); else if (cur === 'play') { Prog.checkTrial(); renderModes(); renderArms(); } }
   const play = (m) => (Prog.MODES[m] && Prog.MODES[m].solo ? Match.start(m) : Match.queue(m));
-  return { init, show, refresh, update, results, reveal, play, popLevel, refreshDisplay, syncVol, get cur() { return cur; }, get still() { return cur === 'armory' && emoteT <= 0 && /^(look|helmet|armor)$/.test(armTab); }, menuExtra: [], titleExtra: [], careerExtra: [] };
+  return { init, show, refresh, update, results, reveal, play, popLevel, refreshDisplay, syncVol, get cur() { return cur; }, get still() { if (emoteT > 0) return false; if (cur === 'armory') return /^(look|helmet|armor|sword|emblem)$/.test(armTab); const q = cur === 'reveal' && revealCur && revealCur.open && (revealCur.on || revealCur.it); return !!q && (q.slot === 'emblem' || /spear|maul/.test((q.slot === 'style' ? q.id : q.st) || '')); /* (a raised arm would lift a trident or a painted shield out of the picture) */ }, menuExtra: [], titleExtra: [], careerExtra: [] };
 })();
 
 // ---------------------------------------------------------------- the Ludus: a guided lesson in the arena, the training-yard panel, the first-match offer
@@ -9086,7 +9105,7 @@ body.touch .ld-hint{ margin-top:5px; padding-top:4px; font-size:13px; } body.tou
 body.touch .ld-yard{ gap:5px; padding:4px 6px; } body.touch .ld-yard > span{ display:none; } body.touch .ld-yard button{ min-height:36px; font-size:14px; }
 body.touch .ld-offer{ bottom:calc(7% + var(--sab)); padding:10px 16px 14px; } body.touch .ld-offer h3{ font-size:19px; } body.touch .ld-offer p{ margin-bottom:9px; font-size:15px; }
 @media (orientation:landscape){ .ld-grad{ left:43%; justify-content:center; gap:clamp(8px, 3.4vh, 30px); padding-right:calc(16px + var(--sar)); } .ld-ghead h2{ font-size:clamp(28px, 4.3vw, 62px); } .ld-gfoot{ width:min(600px, calc(57vw - 32px - var(--sar))); } }
-body.touch .ld-grad{ padding-top:calc(48px + var(--sat)); padding-bottom:calc(10px + var(--sab)); } body.touch .ld-laurel{ width:54px; height:48px; } body.touch .ld-ghead p{ margin-top:3px; font-size:16px; }
+body.touch .ld-grad{ padding-top:calc(48px + var(--sat)); padding-bottom:calc(10px + var(--sab)); } body.touch .ld-laurel{ width:54px; height:48px; margin-bottom:3px; } body.touch .ld-ghead p{ margin-top:3px; font-size:16px; }
 body.touch .ld-gfoot{ padding:8px 14px 10px; } body.touch .ld-rew{ margin-bottom:5px; } body.touch .ld-rew svg,body.touch .ld-rew img{ width:30px; height:30px; } body.touch .ld-rew b{ font-size:16px; } body.touch .ld-rew span{ font-size:13px; } body.touch .ld-stat{ margin-bottom:7px; font-size:12px; }
 body.touch .ld-b{ min-height:48px; font-size:18px; }
 /* phones: every control a thumb can hit (44 px), the card between the HUD's top band and the controls (COMMON screen-space contract) */
@@ -9112,6 +9131,7 @@ body.touch .ld-hint{ text-align:left; }
   body.touch .ld-offer{ left:0; right:0; bottom:calc(5% + var(--sab)); width:min(400px, calc(100vw - 40px - var(--sal) - var(--sar))); } body.touch.lefty .ld-offer{ left:0; right:0; }
   body.touch .ld-grad{ padding-top:calc(60px + var(--sat)); }
 }
+@media (orientation:landscape) and (max-width:960px){ #hud:has(.ld-offer:not([hidden])) #intro{ bottom:calc(5% + 142px + var(--sab)); } } @media (max-width:350px){ body.touch .ld-offer h3{ font-size:17px; letter-spacing:.05em; } } /* (one line: the box is as high as the plates above it expect) */
 @media (orientation: portrait){
   body.touch #ludus{ --ld-top:calc(150px + var(--sat)); } /* below the scorebug and the HP / fury row */
   body.touch .ld-wrap{ width:min(440px, calc(100vw - 20px)); }
@@ -9233,6 +9253,7 @@ body.touch .ld-hint{ text-align:left; }
     const port = IS_TOUCH && H > W, lo = Math.max(port ? 175 : IS_TOUCH ? 110 : 150, o.cb || 0), hi = port ? H - Math.min(H * 0.44, 340) - 34 : H - 70;
     let sx = (_m.x * 0.5 + 0.5) * W, sy = (-_m.y * 0.5 + 0.5) * H; const front = _m.z < 1 && _m.z > -1, off = !(front && sx > 50 && sx < W - 50 && sy > lo && sy < H - 40);
     if (off) { let ax = sx - W / 2, ay = sy - (lo + hi) / 2; if (!front) { ax = -ax; ay = -ay; } const a = Math.atan2(ay, ax); sx = W / 2 + Math.cos(a) * (W / 2 - 60); sy = (lo + hi) / 2 + Math.sin(a) * Math.max(10, (hi - lo) / 2); E.edge.style.setProperty('--a', (a * 180 / Math.PI + 90).toFixed(0) + 'deg'); }
+    if (off && front) { _m.set(x, g ? g.pos.y : 0, z).project(__G.camera); const fx = (_m.x * 0.5 + 0.5) * W, fy = (-_m.y * 0.5 + 0.5) * H; if (fx > 50 && fx < W - 50 && fy > (o.cb || 0) - 26 && fy < hi) { sx = fx; sy = fy + 20; E.edge.style.setProperty('--a', '0deg'); } } /* in the picture, only no room above it: the tag stands at its feet */
     if (off !== o.off) { o.off = off; E.mark.classList.toggle('off', off); }
     E.mark.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`;
     const dr = Math.round(d); if (dr !== o.d) { o.d = dr; E.pinDist.textContent = dr + ' m'; }
@@ -9292,7 +9313,7 @@ body.touch .ld-hint{ text-align:left; }
       on: { pad(e) { if (e.g === me && e.p.big) tick(2); } } },
     { id: 'demo', name: 'Demolition', n: 2, goals: ['Go supersonic', 'Demolish the dummy'],
       text: () => `Hold ${G('boost')} in a straight line until the air cracks, then run the dummy down. A foe who sees you coming only flies: hit from behind or off balance.`,
-      enter() { placeDummy(19); mark({ g: dum, h: 2.9, near: 0, beam: true, label: 'Dummy' }); },
+      enter() { const w = Math.hypot(me.pos.x / ARENA.A, me.pos.z / ARENA.B), a = Math.atan2(-me.pos.x, -me.pos.z); if (w > 0.6) { Sim.place(me, me.pos.x * 0.6 / w, me.pos.z * 0.6 / w, a); Cam.yaw = a; Cam.snap = true; FX.screen(1, '#0a0604'); } /* (with his back to the wall the lens would not see him) */ placeDummy(19); mark({ g: dum, h: 2.9, near: 0, beam: true, label: 'Dummy' }); },
       tick() { if (me.fury < 45) me.fury = 45; if (me.ss) tick(1); },
       on: { ko(e) { if (e.v === dum && e.kind === 'demo') tick(2); }, hit(e) { if (e.a === me && e.v === dum) hint(`No weapon needed. Hold ${G('boost')} and run straight through it.`); } } },
     { id: 'jump', name: 'Double Jump', n: 2, goal: 'Double jump',
@@ -9479,19 +9500,19 @@ body.touch .ld-hint{ text-align:left; }
     E.offer.innerHTML = `<h3>First time on the sand?</h3><p>Five moves, one minute, one chest.</p><div class="ld-btns"><button class="ld-b pri" data-ld="yes" tabindex="-1">Start the lessons${key('Enter', 'A')}</button><button class="ld-b" data-ld="no" tabindex="-1">Not now${key('Backspace', 'B')}</button></div><div class="ld-bar"><i></i></div>`;
     offer.bar = E.offer.querySelector('.ld-bar i');
   }
-  function closeOffer() { offer = null; if (root) E.offer.hidden = true; }
+  function closeOffer() { if (offer && Match.phase === 'intro') Match.t = Math.max(Match.t, Math.min(Cam.sweep, 2.7)); /* (the walk-in went on behind the question: the match goes on from there; short of its end, a solo run starts in its own way) */ offer = null; if (root) E.offer.hidden = true; }
   function acceptOffer() { if (!offer) return; T.then = offer.mode; closeOffer(); Sound.S.ui('click'); later(() => start(0)); }
-  function offerTick(dt) {
+  function offerTick(dt, guard) {
     const M = Match; if (M.me !== offer.me || M.phase !== 'intro') { closeOffer(); return; }
     M.t = Math.min(M.t, 0.5); offer.t -= dt; offer.bar.style.transform = `scaleX(${clamp(offer.t / offer.T, 0, 1).toFixed(3)})`; // the intro waits (at most nine seconds) for an answer
     if (Input.device !== dev) { dev = Input.device; const t = offer.t; renderOffer(); offer.t = t; }
-    if (Input.pressed('confirm')) acceptOffer(); else if (Input.pressed('back') || offer.t <= 0) closeOffer();
+    if (!guard && Input.pressed('confirm')) acceptOffer(); else if ((!guard && Input.pressed('back')) || offer.t <= 0) closeOffer();
   }
 
   // ---------- per-frame (one call from Match.update)
-  function lessonTick(dt) {
+  function lessonTick(dt, guard) {
     const M = Match;
-    if (L.grad) { const g = L.grad; g.t += dt; Cam.focus.x = gradX(); if (g.t < 3.6 && FX.ready) FX.confetti(dt, 70); if (g.t > 0.9 && !g.busy) { if (Input.pressed('confirm')) gradGo(); else if (Input.pressed('back')) { if (g.more) more(); else stay(); } } return; }
+    if (L.grad) { const g = L.grad; g.t += dt; Cam.focus.x = gradX(); if (g.t < 3.6 && FX.ready) FX.confetti(dt, 70); if (g.t > 0.9 && !g.busy && !guard) { if (Input.pressed('confirm')) gradGo(); else if (Input.pressed('back')) { if (g.more) more(); else stay(); } } return; }
     const intro = M.phase === 'intro'; if (intro !== L.intro) { L.intro = intro; E.wrap.hidden = intro; if (!intro) { HUD.tip('', 0.01); E.card.classList.remove('in'); void E.card.offsetWidth; E.card.classList.add('in'); } }
     if (Input.device !== dev) { dev = Input.device; renderText(); renderSkip(); if (L.hint) { L.hint = ''; E.hint.innerHTML = ''; } }
     markTick();
@@ -9511,11 +9532,11 @@ body.touch .ld-hint{ text-align:left; }
     if (Input.device !== dev) { dev = Input.device; renderYard(); }
     if (Y.fury && me.alive) me.fury = 100;
   }
-  function update(dt) {
-    if (offer) offerTick(dt);
+  function update(dt, guard) { // guard: this is the picture in which a pause ends, and the key that ended it answers nothing else
+    if (offer) offerTick(dt, guard);
     if (!T.active && !T.yard) return;
     if (!live()) { cleanup(); return; }
-    if (T.active) lessonTick(dt); else yardTick();
+    if (T.active) lessonTick(dt, guard); else yardTick();
   }
 
   // ---------- wiring
@@ -10061,7 +10082,7 @@ const Match = (() => {
     if (M.mutator) { HUD.sub(M.mutator.name.toUpperCase(), M.mutator.short.toUpperCase()); HUD.ann(esc(M.mutator.name), 'gold', esc(M.mutator.desc), 2.8); }
     Decree.reset(size > 1 && mode !== 'training' && R.decree !== false);
     HUD.intro([0, 1].map((t) => M.glads.filter((g) => g.team === t)));
-    Arena.gatesOpen = 0; Arena.excite = 0.45; Arena.gesture = 2; Cam.set('intro'); Sound.music(mode === 'harpastum' ? 'ball' : mode === 'gauntlet' ? 'run' : 'match'); Sound.cheer(0.8);
+    Arena.gatesOpen = 0; Arena.excite = 0.45; Arena.gesture = 2; for (const g of M.glads) g.pose = 'present'; Cam.set('intro'); Sound.music(mode === 'harpastum' ? 'ball' : mode === 'gauntlet' ? 'run' : 'match'); Sound.cheer(0.8);
     if (UI.display) UI.display.root.visible = false;
     skipBtn(false);
     if (roster) {
@@ -10094,7 +10115,7 @@ const Match = (() => {
   function skipWanted() { const w = M.skipReq || Input.pressed('confirm') || Input.pressed('jump') || Input.pressed('atk') || Input.pressed('pause'); M.skipReq = false; return w; }
   // quick = a between-rounds kickoff (duel): the count starts at 2 and names the round
   function beginCount(ot, quick) {
-    M.phase = 'count'; M.t = quick ? 0.8 : 0; M.quick = !!quick; prevCount = -1; if (Input.clearLook) Input.clearLook(); HUD.E.intro.innerHTML = ''; Cam.set('play'); Cam.yaw = M.me.team ? -Math.PI / 2 : Math.PI / 2; Cam.pitch = 0.2; Arena.gesture = 0;
+    for (const g of M.glads) if (g.pose === 'present') g.pose = null; M.phase = 'count'; M.t = quick ? 0.8 : 0; M.quick = !!quick; prevCount = -1; if (Input.clearLook) Input.clearLook(); HUD.E.intro.innerHTML = ''; Cam.set('play'); Cam.yaw = M.me.team ? -Math.PI / 2 : Math.PI / 2; Cam.pitch = 0.2; Arena.gesture = 0;
     M.race = !!M.first && Sim.blessOn && !ot && (M.mode !== 'duel' || M.round % 2 === 1 || M.finale); // (a wreath will be there, and he may not know what it is for: his Boost button beats until it is gone)
     if (!quick) HUD.tip(M.rules.tip && !ot ? M.rules.tip : M.mutator && !ot ? M.mutator.name + ': ' + M.mutator.desc : M.race && !ot ? 'First to the golden wreath strikes harder. Hold ' + Input.keyName('boost') + ' and run!' : M.mode === 'duel' && !ot ? Meta.advice(M.glads.find((g) => g.team !== M.me.team)) || rule() + ', or the most when the clock runs out. Every KO is a fresh kickoff.' : Sim.brace && !ot && Prog.MODES[M.mode].size > 1 && (Prog.S.games[M.mode] || 0) < 5 ? 'A blow in the back does a third more: one holds him, the other stabs.' : pick(TIPS), M.race || M.mode === 'duel' && !ot ? 4.5 : 3.2);
     if (M.mode === 'duel' && !ot) HUD.sub('ROUND ' + M.round);
@@ -10206,21 +10227,21 @@ const Match = (() => {
     for (const g of M.glads) if (g.brain && chance(0.5)) MT.set('endChat' + g.id, () => AI.chat(g, g.team === winner ? 'win' : 'lose', true), rand(600, 3000));
   }
   function celebrate() {
-    M.phase = 'celebrate'; M.t = 0; Sim.frozen = true; Input.enable(false); if (M.mutator) Mutators.calm(M.glads); HUD.E.hud.classList.add('cel'); HUD.scoreboard(false);
+    M.phase = 'celebrate'; M.t = 0; for (const g of M.glads) g.gildT = 0; /* (everybody as he is: the golden veil of the Blessing would stand still with the clock) */ Sim.frozen = true; Input.enable(false); if (M.mutator) Mutators.calm(M.glads); HUD.E.hud.classList.add('cel'); HUD.scoreboard(false);
     const w = M.glads.filter((g) => g.team === M.winner), l = M.glads.filter((g) => g.team !== M.winner);
     // winners show their equipped emote in turn (the human, when among them, goes first), then hold the victory pose
     w.sort((a, b) => (b.human ? 1 : 0) - (a.human ? 1 : 0)); const gap = innerHeight > innerWidth ? 1.5 : 2.3, xs = w.map((g, j) => (j - (w.length - 1) / 2) * gap).sort((a, b) => Math.abs(a) - Math.abs(b)); // (closer together on a narrow screen, so the low hero shot can hold them all)
     w.forEach((g, i) => { Sim.place(g, xs[i], 2 - Math.abs(xs[i]) * 0.35, 0); g.alive = true; g.invT = 0; g.hp = Math.max(g.hp, 1); g.pose = 'victory'; const em = Rig.EMOTES && Rig.EMOTES[g.cos && g.cos.emote]; g.cel = em ? { at: 0.9 + i * 0.5, dur: em.dur, pose: em.pose } : null; });
     l.forEach((g, i) => { Sim.place(g, (i - (l.length - 1) / 2) * 2.4, -3, 0); g.alive = true; g.invT = 0; g.pose = 'kneel'; g.cel = null; });
     const wedge = innerHeight > innerWidth && w.length > 1; // (side by side they would be thumbnails above a field of sand)
-    if (wedge) { w.forEach((g, i) => Sim.place(g, w.length > 2 ? [0, -1, 1][i] || 0 : i ? 0.85 : -0.3, i ? 1.9 : 3.6, 0)); l.forEach((g, i) => Sim.place(g, (i - (l.length - 1) / 2) * 1.7, -2.2, 0)); }
+    if (wedge) { w.forEach((g, i) => Sim.place(g, w.length > 2 ? [0, -1, 1][i] || 0 : i ? -0.8 : 0.2, i ? 1.9 : 3.6, 0)); l.forEach((g, i) => Sim.place(g, (i - (l.length - 1) / 2) * 1.7, -2.2, 0)); }
     Cam.focus.set(0, 0, wedge ? 3.6 : 2); Cam.set('end'); Cam.hero(0, w.length, wedge); Arena.gesture = M.winner === M.me.team ? 1 : -1; if (Arena.gesture > 0) Sound.applause(0.9, 3.2); else Sound.boo(0.8); HUD.ann(''); $('#touch').hidden = true;
     M.skipReq = false; skipBtn(true);
   }
   // a new rank: it is the player's, so he is the one who is seen, whoever won and however the match ended
   function honour() {
     const me = M.me; if (M.active || !me || !M.glads.includes(me)) return;
-    if (!M.forfeited && M.winner === me.team && Cam.heroN) { if (innerWidth > innerHeight && me.pos.x) { Cam.focus.x = me.pos.x; Cam.snap = true; } } // (sideways the words take the left of the picture: he stands in the middle, not a teammate)
+    if (!M.forfeited && M.winner === me.team && Cam.heroN) { if (innerWidth > innerHeight) { if (me.pos.x) { Cam.focus.x = me.pos.x; Cam.snap = true; } for (const g of M.glads) if (g !== me && g.team === me.team && g.pos.x < me.pos.x) Sim.place(g, me.pos.x + 1.15, -0.4, 0); } } // (sideways the words take the left of the picture: he stands in the middle, the teammates to his right)
     else { let n = 0; for (const g of M.glads) if (g !== me) { Sim.place(g, [-1.6, 1.7, -3.5, 3.6, 0.2][n % 5], -3 - (n % 2) * 0.6, 0); n++; g.alive = true; g.hp = Math.max(g.hp, 1); g.pose = null; } Sim.place(me, 0, 2, 0); me.alive = true; me.hp = Math.max(me.hp, 1); Cam.focus.set(0, 0, 2); Cam.set('end'); Cam.hero(0, 1); }
     me.pose = 'present';
   }
@@ -10324,11 +10345,11 @@ const Match = (() => {
     if (M.paused && M.resumeT > 0) { // resume countdown: the sim stays frozen below (M.paused) until it runs out
       M.resumeT -= dt; const n = Math.max(1, Math.ceil((M.resumeT / M.resumeT0) * 3));
       if (M.resumeT <= 0) { M.paused = false; M.resumeT = 0; HUD.ann('', 'count', '', 0.01); if (Input.clearLook) Input.clearLook(); }
-      else if (n !== M.resumeN) { M.resumeN = n; HUD.ann(String(n), 'count', '', 0.7); Sound.S.count(n, true); }
+      else if (n !== M.resumeN) { M.resumeN = n; HUD.ann(''); /* (the banner's clock stands still during a pause: the 3 would never leave) */ HUD.ann(String(n), 'count', '', 0.7); Sound.S.count(n, true); }
     }
     let sdt = dt;
     if (M.active && !M.paused) {
-      if (M.snap < 1 && FB.on && FB.kind === 'match' && FB.win && FB.t > SNAP) { if (__G.Photo.still(FB.at)) M.snap = 1; } else if (M.snap < 1 && M.phase === 'celebrate' && M.winner === me.team && M.t > (M.hurry ? 0.5 : 0.7)) { if (__G.Photo.still(_ft.copy(Cam.focus).setY(1.2))) M.snap = 1; }
+      if (M.snap < 1 && FB.on && FB.kind === 'match' && FB.win && FB.t > SNAP) { if (__G.Photo.still(FB.at)) M.snap = 1; } else if (M.snap < 1 && M.phase === 'celebrate' && M.winner === me.team && M.t > (M.hurry ? 0.5 : 0.7)) { if (__G.Photo.still(_ft.copy(Cam.focus).setY(1.2 + Cam.heroUp * 0.7))) M.snap = 1; /* (the champion of Harpastum stands on the ball: the small picture is cut round him, not round the ball) */ }
       if (FB.on || FB.wait) { if (FB.on && !guard && skipWanted() && FB.t > 0.6) finalEnd(true); else if (FB.wait && (FB.held += dt) > 15) release(); if (M.phase === 'end' && (FB.on || FB.wait)) M.t = 0; } else M.t += dt;
       if (M.phase === 'intro' && (M.t > 2.9 || (M.t > 0.6 && !guard && (Input.pressed('jump') || Input.pressed('confirm') || Input.pressed('atk'))))) beginCount(false);
       else if (M.phase === 'count') { const c = 3 - Math.floor(M.t / 0.8); if (c !== prevCount && c > 0) { prevCount = c; HUD.ann(String(c), 'count', M.quick && c === 2 ? 'Round ' + M.round : '', 0.7); Sound.S.count(c); } if (M.t >= 2.4) go(); }
@@ -10356,7 +10377,7 @@ const Match = (() => {
       if (M.rules.update) M.rules.update(dt, M);
       if (M.mutator) Mutators.update(dt, M.glads);
       Decree.update(dt, M); Favor.update(dt, M);
-      Tutorial.update(dt);
+      Tutorial.update(dt, guard);
       if (M.phase !== 'done') playerCtl();
       if (Input.down('board') !== HUD.board) HUD.scoreboard(Input.down('board'), M.glads, M.mvpId);
       // music/crowd intensity
@@ -10393,7 +10414,7 @@ const Match = (() => {
   }
   function renderRigs(all) {
     for (const g of M.glads) {
-      const r = g.rig; if (!r) continue; const dt = Sim.held(g) ? all * 0.1 : all; // held by a blow he strains instead of standing still
+      const r = g.rig; if (!r) continue; if (UI.cur === 'reveal' && !M.attract) { r.root.visible = r.shadow.visible = false; if (r.cloth) { r.cloth.mesh.visible = false; r.cloth.on = false; } continue; } /* (nobody of the last match behind the chest) */ const dt = Sim.held(g) ? all * 0.1 : all; // held by a blow he strains instead of standing still
       r.root.position.copy(g.pos); r.root.rotation.y = g.yaw; r.animate(dt, g); FX.swing(g); if (r.koT >= 0 && r.rimU && r.rimU.uHeat) r.rimU.uHeat.value = 2.4 * smooth(0.72, 1, r.koT / 0.5); // a thrown body keeps its own colours and only lights up just before it bursts
       stateFeel(g, dt);
       if (!g.alive || dt <= 0) continue; const sp = Math.hypot(g.vel.x, g.vel.z);
@@ -11782,8 +11803,8 @@ const Gauntlet = (() => {
   // Vulcan
   def('ember', 'vul', 'Ember Blade', 0, 3, '<path d="M12 1c1 4 6 7 6 13a6 6 0 0 1-12 0c0-3 1.5-4.5 2.5-6.5.8 1.5 1.5 2 2 2C10.5 7 11 4 12 1z"/>', (l) => `Your blows set foes alight: ${N([6, 10, 14], l)} a second for 3 s.`,
     { hit(e, l) { burn(e.v, [6, 10, 14][l], 3); } });
-  def('heels', 'vul', 'Burning Heels', 0, 3, '<path d="M3 20h18v2.5H3z"/><path d="M5 18c-1.5-3 .5-5 1-7 1 1 1.3 2 1.3 3C9 11 9 8 11 5.5c0 3 2.5 4 2.5 7 1-.5 1.5-1.5 1.5-3 2.5 2.5 4 5.5 3 8.5z"/>', (l) => `Dodges leave a trail of fire that burns for ${N([14, 21, 29], l)} a second.`,
-    { dodge(e, l) { S.trail = { t: 0.42, d: 0, dps: [14, 21, 29][l] }; } });
+  def('heels', 'vul', 'Burning Heels', 0, 3, '<path d="M3 20h18v2.5H3z"/><path d="M5 18c-1.5-3 .5-5 1-7 1 1 1.3 2 1.3 3C9 11 9 8 11 5.5c0 3 2.5 4 2.5 7 1-.5 1.5-1.5 1.5-3 2.5 2.5 4 5.5 3 8.5z"/>', (l) => `Dodges leave a trail of fire that burns for ${N([36, 52, 70], l)} a second.`,
+    { dodge(e, l) { S.trail = { t: 0.42, d: 0, dps: [36, 52, 70][l] }; } });
   def('skin', 'vul', 'Forged Skin', 0, 3, '<path d="M4 3h6l2 2 2-2h6v7c0 6-3.5 10-8 12.5C7.5 20 4 16 4 10zM11 8v10h2V8z" fill-rule="evenodd"/>', (l) => `You take ${N([20, 33, 44], l, '%')} less damage.`, { stat: 1, m(m, l) { m.taken *= 1 - [0.2, 0.33, 0.44][l]; } });
   def('slag', 'vul', 'Slag', 1, 2, '<circle cx="12" cy="13" r="5"/><path ' + FX_D + ' d="M12 1.5v4M12 20.5v2M2 13h3M19 13h3M4.5 5.5 7 8M19.5 5.5 17 8"/>', (l) => `Burning foes burst when they fall: ${N([32, 50], l)} to all around.`,
     { ko(e, l) { if (e.v.fx && e.v.fx.burnT > 0) nova(e.pos.x, e.pos.z, 4.6, [32, 50][l], 'vul', { burn: 1 }); }, need: ['ember', 'heels', 'crucible', 'arsenal'] });
@@ -11794,7 +11815,7 @@ const Gauntlet = (() => {
     { swing(e, l) { if (e.kind !== 'slam' && last()) later(0.16, () => wave(P.pos.x, P.pos.z, P.yaw, [16, 24, 33][l])); } });
   def('under', 'nep', 'Undertow', 1, 2, '<path ' + FX_D + ' d="M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5"/><path d="M10 .5 15 3l-5 2.5z"/><circle cx="12" cy="12" r="1.8"/>', (l) => `Heavy blows drag every foe within ${N([7, 11], l, ' m')} to your feet.`,
     { hit(e, l) { if (e.heavy) pull([7, 11][l], e.v); }, charge(e, l) { pull([7, 11][l], null); } });
-  def('cold', 'nep', 'Cold Depths', 0, 3, '<path ' + FX_D + ' d="M12 1.5v21M3 6.8l18 10.4M21 6.8 3 17.2M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5"/>', (l) => `Your blows chill: foes move and swing ${N([25, 38, 50], l, '%')} slower for 3 s.`,
+  def('cold', 'nep', 'Cold Depths', 0, 3, '<path ' + FX_D + ' d="M12 1.5v21M3 6.8l18 10.4M21 6.8 3 17.2M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5"/>', (l) => `Your blows chill: foes move ${N([25, 38, 50], l, '%')} and swing ${N([20, 30, 40], l, '%')} slower for 3 s.`,
     { hit(e, l) { chill(e.v, [0.25, 0.38, 0.5][l], 3); } });
   def('wall', 'nep', 'Sea Wall', 0, 3, '<path d="M15 3h6v5h-6zM17 9h5v5h-5zM15 15h6v5h-6z"/><path ' + FX_D + ' d="M2 12h9M7.5 7.5 12 12l-4.5 4.5"/>', (l) => `${N(['+40', '+65', '+90'], l, '%')} knockback, and wall splats hurt ${N(['+60', '+110', '+160'], l, '%')} more.`,
     { m(m, l) { m.kb += [0.4, 0.65, 0.9][l]; }, deal(v, d, k, h, l) { return k === 'splat' ? d * [1.6, 2.1, 2.6][l] : d; } });
@@ -11866,7 +11887,7 @@ const Gauntlet = (() => {
   def('wreck', 'mar', 'Shipwreck', 2, 1, '<path d="M2 14h20l-3 6H5zM11 2h2v11h-2z"/><path d="M14 3l6 8h-6z"/><path ' + FX_D + ' d="M2 23c3 0 3-1.5 5-1.5s3 1.5 5 1.5 3-1.5 5-1.5 3 1.5 5 1.5"/>', () => 'Wall splats explode for <b>42</b> within 6 m.', { duo: ['mar', 'nep'], splat(e) { nova(e.g.pos.x, e.g.pos.z, 6, 42, 'mar', { kb: 8, not: e.g }); } });
   def('styx', 'plu', 'Styx Current', 2, 1, '<path ' + FX_D + ' d="M2 20c4 0 4-2 7-2s4 2 7 2 3-1 6-1"/><path d="M12 1c4 0 6 2.5 6 6 0 2-.8 3.5-2.5 4.3V14h-7v-2.7C6.8 10.5 6 9 6 7c0-3.5 2-6 6-6zM13 4l-4 5h2.3l-.8 3.5L14.5 7h-2.3z" fill-rule="evenodd"/>', () => 'Each KO throws lightning from the body at <b>three</b> foes for <b>26</b>.', { duo: ['plu', 'jup'], ko(e) { chain(e.v, 3, 26); } });
   def('orion', 'dia', 'Orion', 2, 1, '<circle cx="6" cy="4" r="1.8"/><circle cx="18" cy="6" r="1.8"/><circle cx="9.5" cy="12" r="1.6"/><circle cx="12.5" cy="11.5" r="1.6"/><circle cx="15.5" cy="11" r="1.6"/><circle cx="7" cy="20" r="1.8"/><circle cx="18.5" cy="19" r="1.8"/><path fill="none" stroke="currentColor" stroke-width="1" d="M6 4l3.5 8L7 20M18 6l-2.5 5 3 8M9.5 12l6-1"/>', () => 'When a marked foe falls, <b>every other foe</b> is marked and shot for <b>16</b>.', { duo: ['dia', 'plu'], ko(e) { if (e.v.fx.markT > 0) for (const v of foes()) { mark(v, 0.4, 8); arrow(v, 16, 0, e.pos); } } });
-  def('comet', 'mer', 'Comet', 2, 1, '<circle cx="17" cy="17" r="5"/><path d="M1 1l13 10-3 3zM8 1.5l7 7.5-2 1.5zM1.5 8 10 14l-1.5 2z"/>', () => 'Boosting at full speed leaves <b>fire in your wake</b> and scorches whoever you brush past.', { duo: ['mer', 'vul'], step(dt) { if (P.boosting && P.ground && Math.hypot(P.vel.x, P.vel.z) > 13 && tick('comet', dt, 0.09)) fire(P.pos.x, P.pos.z, 1.3, 1.6, 26); } });
+  def('comet', 'mer', 'Comet', 2, 1, '<circle cx="17" cy="17" r="5"/><path d="M1 1l13 10-3 3zM8 1.5l7 7.5-2 1.5zM1.5 8 10 14l-1.5 2z"/>', () => 'Boosting at full speed leaves <b>fire in your wake</b> and scorches whoever you brush past.', { duo: ['mer', 'vul'], step(dt) { if (P.boosting && P.ground && Math.hypot(P.vel.x, P.vel.z) > 13 && tick('comet', dt, 0.09)) fire(P.pos.x, P.pos.z, 1.3, 1.6, 54); } });
   const OMS = Object.values(OM);
   // ---------- effects of our own. Instanced meshes, one per matter (lightning, patches on the sand, flames, waves and slashes, arrows, vines, ice, shields, the sea horse)
   // plus the one thrown shield: a draw call each while they are on the sand, none when nothing does. Built on the first run, then kept. Colours are premultiplied, so one
@@ -12111,7 +12132,7 @@ const Gauntlet = (() => {
   const coinK = () => (1 + (own('gold') ? [0.5, 0.9, 1.3][lv('gold')] : 0)) * (1 + 0.25 * up('purse')) * (L && L.rule && L.rule.coins || 1);
   function purse(n, pos) { R.cf = (R.cf || 0) + n * coinK(); const w = Math.floor(R.cf); if (w <= 0) return 0; R.cf -= w; R.coins += w; deed('purse', R.coins); hudCoins(w, pos); return w; }
   // ---------- statuses. fx is made once per body and reused; stepStatus() runs at simulation rate, the looks at frame rate in drawStatus()
-  const freshFx = (o) => Object.assign(o || {}, { burnT: 0, burnD: 0, burnA: 0, chillT: 0, chillF: 0, bleedT: 0, bleedD: 0, bleedA: 0, markT: 0, markF: 0, rootT: 0, stoneT: 0, madT: 0, blindT: 0, stunCd: -9, temp: -9, steam: -9, pt: 0, mk: null, ro: null, vi: null, bu: null, ma: null, de: null, skin: null });
+  const freshFx = (o) => Object.assign(o || {}, { burnT: 0, burnD: 0, burnA: 0, chillT: 0, chillF: 0, bleedT: 0, bleedD: 0, bleedA: 0, markT: 0, markF: 0, rootT: 0, stoneT: 0, madT: 0, blindT: 0, stunCd: -9, temp: -9, steam: -9, fireAt: 0, pt: 0, mk: null, ro: null, vi: null, bu: null, ma: null, de: null, skin: null });
   const mine = (o, id) => !!o && o.on && o.id === id; // a pooled patch goes to somebody else once it is out: whoever keeps one must know its stamp
   function burn(v, dps, sec) { const F = v.fx; if (!F) return; if (!(F.burnT > 0)) { sfx.fire(v.pos, 0.5); F.burnA = 0; F.burnD = 0; } if (!F.bu || !F.bu.on || F.bu.id !== F.bi) { const r = 1.15 * (v.mods ? v.mods.scale : 1); F.bu = pat(4, v.pos.x, v.pos.z, r, r, rnd() * 6, '#ff8030', 0.4, 0.8); F.bi = F.bu.id; ablaze(v); } F.bu.hold = true; F.burnT = Math.max(F.burnT, sec); F.burnD = Math.max(F.burnD, dps); steamy(v); }
   // flames ride on a burning man: both shoulders, the back and one leg; they go out with the fire (a flame knows its owner, so a reused one is left alone)
@@ -12221,7 +12242,7 @@ const Gauntlet = (() => {
     if (S.trail && S.trail.t > 0) { S.trail.t -= dt; S.trail.d += dt; if (S.trail.d > 0.055 && P.alive) { S.trail.d = 0; fire(P.pos.x, P.pos.z, 1.25, 3.2, S.trail.dps); } }
     for (const f of FIRES) { if (!f.on) continue; f.t -= dt; f.a += dt; if (f.t <= 0) { f.on = false; continue; } if (f.a < 0.35) continue; f.a -= 0.35;
       if (f.foe) { if (P.alive && P.ground && Math.hypot(P.pos.x - f.x, P.pos.z - f.z) < f.r) scorch(f.dps * 0.35); }
-      else for (const g of FL) if (g.alive && g.pos.y < 1 && Math.hypot(g.pos.x - f.x, g.pos.z - f.z) < f.r + 0.25) { hurt(g, f.dps * 0.35, 'vul', { dot: 1 }); if (own('ember') || own('steam')) burn(g, own('ember') ? [6, 10, 14][lv('ember')] : 5, 1.5); } }
+      else for (const g of FL) if (g.alive && g.pos.y < 1 && Sim.time >= g.fx.fireAt && Math.hypot(g.pos.x - f.x, g.pos.z - f.z) < f.r + 0.25) { g.fx.fireAt = Sim.time + 0.33; /* (where flames overlap a foe burns once, not once for each) */ hurt(g, f.dps * 0.35, 'vul', { dot: 1 }); if (own('ember') || own('steam')) burn(g, own('ember') ? [6, 10, 14][lv('ember')] : 5, 1.5); } }
     for (let i = WAVES.length - 1; i >= 0; i--) { const w = WAVES[i]; w.t += dt; const sp = 19 * (1 - w.t * 0.55); w.x += w.fx * sp * dt; w.z += w.fz * sp * dt; w.w.x = w.x; w.w.z = w.z;
       for (const g of FL) { if (!g.alive || w.hit.has(g) || g.pos.y > 1.8) continue; const dx = g.pos.x - w.x, dz = g.pos.z - w.z, a = dx * w.fx + dz * w.fz, b = Math.abs(dx * -w.fz + dz * w.fx); if (a < -1.4 || a > 1.1 || b > 2.4) continue; w.hit.add(g); if (hurt(g, w.dmg, 'nep') && g.alive) { const k = g.mods.kbIn * P.mods.kb; g.vel.x += w.fx * 10 * k; g.vel.z += w.fz * 10 * k; if (k > 0.6 && Sim.canLaunch(g)) { g.vel.y = 3.6; g.ground = false; Sim.setSt(g, 'tumble'); } if (own('cold')) chill(g, [0.25, 0.38, 0.5][lv('cold')], 3); else tempest(g); } }
       if (w.t > 0.62) WAVES.splice(i, 1); }
@@ -12330,7 +12351,7 @@ const Gauntlet = (() => {
   function shelve(g) { if (!g.used) return; endStatus(g); g.used = false; g.stay = 0; g.cast = null; g.alive = false; g.pose = null; g.entering = null; g.rig.removeFrom(__G.scene); let i = Match.glads.indexOf(g); if (i >= 0) Match.glads.splice(i, 1); i = Sim.glads.indexOf(g); if (i >= 0) Sim.glads.splice(i, 1); }
   // ---------- entrances: a jog out of the tunnel (hand-moved, outside the simulation, until the feet are on the sand) or a leap down from the wall
   function enter(g, side, i, n) {
-    const z = n > 1 ? ((i % 3) - (Math.min(n, 3) - 1) / 2) * 1.25 : 0; g.rig.addTo(__G.scene); g.rig.reset(); Match.glads.push(g); g.pos.set(side * (34.5 + Math.floor(i / 3) * 2), 0, z); g.yaw = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    const z = n > 1 ? ((i % 3) - (Math.min(n, 3) - 1) / 2) * 1.25 : 0; g.rig.addTo(__G.scene); g.rig.reset(); Match.glads.push(g); g.pos.set(side * (34.5 + Math.floor(i / 3) * 2), 0, z); g.yaw = side > 0 ? -Math.PI / 2 : Math.PI / 2; g.rig.root.position.copy(g.pos); // (drawn there from the first picture on)
     g.entering = { side, z, wait: (i % 3) * 0.16 + Math.floor(i / 3) * 0.3, to: rand(24.6, 26.4), sp: g.big ? 5 : 7.2 }; Arena.openGate(side > 0 ? 1 : 0, g.entering.wait + (g.big ? 2.6 : 1.7)); g.brain.goT = Sim.time + 9;
   }
   function drop(g, a) { g.entering = null; g.rig.addTo(__G.scene); g.rig.reset(); Match.glads.push(g); Sim.glads.push(g); Sim.place(g, Math.sin(a) * ARENA.A * 0.9, Math.cos(a) * ARENA.B * 0.9, a + Math.PI); g.pos.y = 5.5; g.ground = false; g.vel.set(-Math.sin(a) * 7, 2.5, -Math.cos(a) * 7); g.brain.goT = Sim.time + rand(0.9, 1.4); }
@@ -12776,7 +12797,7 @@ const Gauntlet = (() => {
   // ---------- every frame of the match, before the simulation runs
   let simT = 0;
   function update(dt, M) {
-    if (!L) return; if (M.phase === 'intro') { if (Tutorial.state().offer) return; /* (the first match ever asks first whether a lesson is wanted) */ if (M.t > 0.02) { Sim.place(P, -6, 0, Math.PI / 2); /* (at the usual -9 the lens would hang right above the plate at -12) */ Match.beginCount(false); M.t = 2.4; HUD.E.tip.classList.remove('on'); } return; } if (M.phase !== 'play') return;
+    if (!L) return; if (M.phase === 'intro') { if (Tutorial.state().offer) return; /* (the first match ever asks first whether a lesson is wanted) */ if (M.t > 0) { Sim.place(P, -6, 0, Math.PI / 2); /* (at the usual -9 the lens would hang right above the plate at -12) */ Match.beginCount(false); M.t = 2.4; HUD.E.tip.classList.remove('on'); } return; } if (M.phase !== 'play') return;
     const sd = clamp(Sim.time - simT, 0, 0.1); simT = Sim.time; L.t += dt; if (JOBS.length && (L.st !== 'fight' || JOBS[0].drill)) work(); if (M.mutator == null && B && !B.done && B.bill.mut) Mutators.update(dt, M.glads);
     if (!M.view) { syncFx(sd); for (const g of BODY) if (g.used && g.alive && !g.entering && g.foe && !g.thrall) drawStatus(g, sd); drawFx(sd); shed(sd); if (B && B.bill.twins && !B.done && tick('bond', dt, 0.1)) bond(); }
     if (P.alive && (L.st === 'fight' || L.st === 'clear') && Input.pressed('taunt')) Sim.taunt(P, P.cos.emote || 'e_salute');
@@ -12931,7 +12952,7 @@ const Gauntlet = (() => {
   }
   function cards(quick, set) { L.offer = set || offer(R.bout, R.off); H.goC.classList.toggle('quick', !!quick); H.goC.innerHTML = L.offer.map(tablet).join(''); fit(); [...H.goC.children].forEach((c, i) => { c.onclick = () => pickOmen(i); }); H.goR.lastElementChild.textContent = R.rr; H.goR.disabled = !(R.rr > 0); V.snd = 0; focusOn('#goC .gcard'); }
   // what the last bout unsealed: from now on it can lie among the cards
-  function unsealed() { const D = L.due.splice(0); H.ghT.hidden = !D.length; if (D.length) { H.ghT.innerHTML = `${D.slice(0, 3).map((id) => medal(OM[id])).join('')}<span><small>${D.length > 1 ? 'Omens' : 'Omen'} unsealed</small><b>${D.map((id) => esc(OM[id].n)).join(', ')}</b></span>`; setTimeout(() => { if (UI.cur === 'omen') sfx.card(3, 1); }, 420); } }
+  function unsealed() { const D = L.due.splice(0); H.ghT.hidden = !D.length; H.ghT.style.setProperty('--gh', H.goH.getBoundingClientRect().bottom + 'px'); /* (upright: below the heading, which can take two lines) */ if (D.length) { H.ghT.innerHTML = `${D.slice(0, 3).map((id) => medal(OM[id])).join('')}<span><small>${D.length > 1 ? 'Omens' : 'Omen'} unsealed</small><b>${D.map((id) => esc(OM[id].n)).join(', ')}</b></span>`; setTimeout(() => { if (UI.cur === 'omen') sfx.card(3, 1); }, 420); } }
   function openOmens() {
     dom(); L.st = 'omen'; hold('omen', onward); if (R.st !== 'omen') R.st = 'omen'; const pre = R.order.length, m = R.min; const w = R.bout - 1, b0 = R.daily ? L.d0 : L.b0, deep = b0 > 0 && w > b0; H.goH.textContent = R.first && !pre ? 'An early sign' : m === 2 ? 'The gods are impressed' : deep ? 'Deepest yet' : 'The omens';
     H.goH.classList.toggle('nu', deep); if (deep && w === b0 + 1) { Sound.cheer(1.1); Arena.excite = 1; } // the first bout past your own best: the stands noticed, too
@@ -12958,7 +12979,7 @@ const Gauntlet = (() => {
   }
   function pickGate(i) {
     if (!FK || !FK[i] || !V || V.n !== 'fork' || V.close > 0 || V.t < 0.35) return; seal(H.gfG, i, 'taken'); V.close = REDUCED_MOTION ? 0.25 : 0.6; Sound.S.whoosh(P.pos, 0.6);
-    if (R.st === 'free') V.after = i ? () => { R.st = 'omen'; R.min = 2; keep(); openOmens(); } : () => { closeScreens(); UI.show('hud'); L.st = 'free'; L.t = 0; };
+    if (R.st === 'free') V.after = i ? () => { R.st = 'omen'; R.min = 2; keep(); openOmens(); } : () => { closeScreens(); UI.show('hud'); H.ghB.hidden = true; H.ghO.innerHTML = ''; L.st = 'free'; L.t = 0; };
     else { R.gate = i; R.st = 'bout'; prep(FK[i]); V.after = closeChoice; }
   }
   function closeScreens() { V = null; if (Match.view) Match.view = null; if (H) { H.ghS.hidden = true; HUD.E.hud.classList.remove('gcin'); document.body.classList.remove('gscene'); } }
@@ -12974,7 +12995,7 @@ const Gauntlet = (() => {
     if (!s.hit && s.t > 0.35) { s.hit = true; FX.shake(0.25); Sound.S.boom(g.pos, 0.6); FX.dust(g.pos, 12, 1.4); } Match.renderRigs(dt);
     const k = easeOutCubic(Math.min(1, s.t / d)), sd = E ? E.side : Math.sign(g.pos.x), h = g.mods.scale, tall = innerHeight > innerWidth, W = innerWidth, Hh = innerHeight, a = lerp(1.02, 0.66, k), D = (tall ? lerp(5.9, 5.2, k) : lerp(6.7, 5.9, k)) * (0.62 + 0.28 * h) * (g.K.pd || 1);
     // from the sword-arm side, low: the shield hangs on the other arm and would hide the face
-    g.yaw = -sd * Math.PI / 2 - smooth(d - 1.15, d - 0.7, s.t) * a * 0.72; c.position.set(g.pos.x - sd * Math.cos(a) * D, lerp(0.5, 0.95, k), g.pos.z - sd * Math.sin(a) * D); c.lookAt(g.pos.x, 0.98 * h, g.pos.z); c.setViewOffset(W, Hh, tall ? 0 : -0.17 * W, tall ? 0.07 * Hh : 0, W, Hh); c.__vo = -1; const fv = lerp(43, 38, k) * (tall ? 1.42 : 1); if (Math.abs(c.fov - fv) > 0.01) { c.fov = fv; c.updateProjectionMatrix(); }
+    g.yaw = -sd * Math.PI / 2 - smooth(d - 1.15, d - 0.7, s.t) * a * 0.72; c.position.set(g.pos.x - sd * Math.cos(a) * D, lerp(0.5, 0.95, k), clamp(g.pos.z - sd * Math.sin(a) * D, -3.5, 3.5)); /* (inside the gatehouse, never in its wall) */ c.lookAt(g.pos.x, 0.98 * h, g.pos.z); c.setViewOffset(W, Hh, tall ? 0 : -0.17 * W, tall ? 0.07 * Hh : 0, W, Hh); c.__vo = -1; const fv = lerp(43, 38, k) * (tall ? 1.42 : 1); if (Math.abs(c.fov - fv) > 0.01) { c.fov = fv; c.updateProjectionMatrix(); }
     if (s.t >= d || s.skip || (s.t > 0.5 && (Input.pressed('atk') || Input.pressed('jump') || Input.pressed('confirm')))) { g.pose = null; g.yaw = -sd * Math.PI / 2; if (E) E.sp = 6; L.sc = null; L.st = 'fight'; L.t = 0; closeScreens(); Cam.set('play'); Cam.yaw = Math.atan2(g.pos.x - P.pos.x, g.pos.z - P.pos.z); Cam.pitch = 0.2; Cam.snap = true; HUD.tip(B.bill.tip || '', 5); Sound.cheer(1); return false; }
     return true;
   }
@@ -13136,7 +13157,7 @@ __G.Gauntlet = Gauntlet;
       if (lodWant > lodNow && lodWant >= 2 && lull()) { lodNow = lodWant; Arena.lod(2); if (lodNow >= 3) Post.shed(); }
       if (display && display.root.visible) {
         // menu gladiator: rests in G.basePose (set by UI per screen), with an occasional flourish unless G.noFlourish
-        flourT -= dt; const G = display.fakeG; if (UI.still) { if (G.flourishing) { G.flourishing = false; G.pose = G.basePose || null; } flourT = Math.max(flourT, 1.5); } /* (while a face, a helmet or armour is chosen the shield stays at the side) */ if (flourT < 0) { const fl = !G.flourishing && !G.noFlourish; G.flourishing = fl; G.pose = fl ? pick(G.flourishes || ['flourish', 'salute', 'victory']) : (G.basePose || null); flourT = fl ? 3.2 : rand(4, 7); } else if (!G.flourishing && G.pose !== (G.basePose || null)) G.pose = G.basePose || null;
+        flourT -= dt; const G = display.fakeG; if (UI.still) { if (G.flourishing) { G.flourishing = false; G.pose = G.basePose || null; } flourT = Math.max(flourT, 1.5); } /* (while a face, a helmet or armour is chosen the shield stays at the side) */ if (flourT < 0) { const fl = !G.flourishing && !G.noFlourish; G.flourishing = fl; G.pose = fl ? pick(G.flourishes || (((G.cos && G.cos.style) || 'st_gladius') === 'st_gladius' ? ['salute', 'victory'] : ['flourish', 'salute', 'victory'])) : (G.basePose || null); /* (the big shield would hide his face) */ flourT = fl ? 3.2 : rand(4, 7); } else if (!G.flourishing && G.pose !== (G.basePose || null)) G.pose = G.basePose || null;
         display.animate(Photo.pace(dt), G);
       } else if (display && display.shadow && (display.shadow.visible || (display.cloth && display.cloth.mesh.visible))) { display.shadow.visible = false; if (display.cloth) { display.cloth.mesh.visible = false; display.cloth.on = false; } } // animate() is what keeps the blob shadow and the cape with him: they lie in the scene by themselves and go when he goes
       Arena.update(dt, now / 1000, Sim); Flood.update(dt, Sim);
