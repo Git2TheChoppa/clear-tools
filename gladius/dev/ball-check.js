@@ -1,6 +1,8 @@
 // ball-check.js — the rules of Harpastum and the replay recorder, asserted in the running page (virtual time, nothing drawn).
 //   node ball-check.js [minutes]        minutes = simulated play for the bounds test, default 30
 //   node ball-check.js bots n sBlue sOrange human      bot-match table; human = bot | idle | chase | novice, skills 0..1 or "mm" for matchmaking
+//   node ball-check.js rules | bounds minutes      one part of it
+//   node ball-check.js view n w h      what a phone shows of the gate when you strike at it, and how calm the picture is: n matches, default 6 390 844
 //   --file path                         another page than gladius/index.html
 const H = require('./harness.js'), args = process.argv.slice(2), fi = args.indexOf('--file'), file = fi >= 0 ? args.splice(fi, 2)[1] : undefined;
 const out = []; let bad = 0; const ok = (name, pass, info = '') => { if (!pass) bad++; out.push(pass); console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== '' ? '  · ' + info : '')); };
@@ -10,12 +12,26 @@ function inject() {
   const G = window.__G, In = G.Input, M = G.Match, V = window.__V, orig = { move: In.move, down: In.down, pressed: In.pressed }, mv = { x: 0, y: 0 }, T = (window.__T = { mode: 'chase', drv: { x: 0, y: 0, down: {}, pressed: {}, prev: {} }, f: 0 });
   T.on = () => { In.move = () => { mv.x = T.drv.x; mv.y = T.drv.y; return mv; }; In.down = (n) => !!T.drv.down[n]; In.pressed = (n) => !!T.drv.pressed[n]; };
   T.off = () => Object.assign(In, orig);
+  // two people with the habits of a thumb: they see the ball late, steer in rough steps and strike in a rhythm (good: a little quicker, walks round the ball more often and holds a heavy blow now and then)
+  const P = { thumb: { lag: 13, slop: 0.16, round: 0.5, read: 0.2, hv: 0.1 }, good: { lag: 9, slop: 0.09, round: 0.95, read: 0.45, hv: 0.35 } }, gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.15; let buf = [], aimT, ang, mash, circ, circT, hv, till, run;
+  T.reset = () => { buf = []; aimT = ang = mash = circT = hv = till = T.f = 0; circ = run = false; };
+  T.thumb = (me, b, d) => {
+    const K = P[T.mode], s = buf[Math.max(0, buf.length - 1 - K.lag)], sx = s[0] + s[3] * K.read, sz = s[2] + s[4] * K.read, qx = sx - me.pos.x, qz = sz - me.pos.z, q = Math.hypot(qx, qz) || 1;
+    let gx = 30 - sx, gz = -sz * 0.8; const gl = Math.hypot(gx, gz) || 1; gx /= gl; gz /= gl; const beh = (qx * gx + qz * gz) / q;
+    if (T.f >= aimT) {
+      aimT = T.f + 8; const n = gauss() * K.slop; if (T.f > circT) { circ = Math.random() < K.round; circT = T.f + 90; } let ux = qx / q, uz = qz / q;
+      if (q < 6.5 && beh < 0.35 && circ) { const sd = qx * gz - qz * gx > 0 ? 1 : -1, tx = sx - gx * 2.6 + gz * sd * 2.4 - me.pos.x, tz = sz - gz * 2.6 - gx * sd * 2.4 - me.pos.z, l = Math.hypot(tx, tz) || 1; ux = tx / l; uz = tz / l; } else if (q < 3.6 && beh > 0.1) { ux = ux * 0.35 + gx; uz = uz * 0.35 + gz; }
+      ang = Math.atan2(ux, uz) + n;
+    }
+    T.go(Math.sin(ang), Math.cos(ang)); d.boost = run = q > 9 && me.fury > (run ? 5 : 30);
+    if (hv) { d.atk = T.f < hv; if (!d.atk) hv = 0; } else if (q < 3.3 && (beh > 0 || !circ) && s[1] < 3.6 && T.f > mash) { mash = T.f + 20 + Math.round(Math.random() * 10); d.atk = true; till = T.f + 4; if (Math.random() < K.hv) hv = T.f + 26; } if (T.f < till) d.atk = true;
+  };
   T.go = (ux, uz) => { const fx = Math.sin(G.Cam.yaw), fz = Math.cos(G.Cam.yaw); T.drv.y = ux * fx + uz * fz; T.drv.x = ux * -fz + uz * fx; };
   T.think = () => {
-    const me = M.me, d = {}, b = G.Harpastum.ball, f = T.f++; T.drv.x = T.drv.y = 0;
+    const me = M.me, d = {}, b = G.Harpastum.ball, f = T.f++; T.drv.x = T.drv.y = 0; if (P[T.mode]) { buf.push([b.x, b.y, b.z, b.vx, b.vz]); if (buf.length > 20) buf.shift(); }
     if (me && me.alive && (M.phase === 'play' || M.phase === 'ot')) {
       const qx = b.x + b.vx * 0.2 - me.pos.x, qz = b.z + b.vz * 0.2 - me.pos.z, q = Math.hypot(qx, qz) || 1;
-      if (T.mode === 'novice') { T.go(qx / q, qz / q); d.boost = q > 12 && me.fury > 25; d.atk = q < 3.6 && f % 26 < 4; }
+      if (T.mode === 'run') { T.go(1, 0); d.boost = true; } else if (P[T.mode]) T.thumb(me, b, d); else if (T.mode === 'novice') { T.go(qx / q, qz / q); d.boost = q > 12 && me.fury > 25; d.atk = q < 3.6 && f % 26 < 4; }
       else if (T.mode === 'chase') {
         const bx = b.x + b.vx * 0.2, bz = b.z + b.vz * 0.2; let dx = 30 - bx, dz = -bz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const beh = (qx * dx + qz * dz) / q; let tx = bx - dx * 0.6, tz = bz - dz * 0.6;
         if (beh < 0.45 && q < 7) { const s = qx * dz - qz * dx > 0 ? 1 : -1; tx = bx - dx * 2.4 + dz * s * 2.6; tz = bz - dz * 2.4 - dx * s * 2.6; } // go round it first
@@ -53,8 +69,11 @@ async function rules() {
   await G.run(4, "M.phase === 'play'"); await G.ev(() => window.__T.shot(1, -14, 1)); await G.run(4, "M.phase === 'goal'"); await G.run(4, 'G.Replay.on'); await G.run(0.5); await G.ev(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); await G.run(0.2); s = await G.ev(() => ({ on: window.__G.Replay.on, p: window.__G.Match.paused })); await G.ev(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); window.__G.Match.resume(); }); await G.run(8, "M.phase === 'play'"); ok('a hidden tab during a replay pauses, and play goes on afterwards', !s.on && s.p && (await G.ev(() => window.__G.Match.phase)) === 'play', JSON.stringify(s));
   // ---- pause in the middle of a replay
   await G.run(4, "M.phase === 'play'"); await G.ev(() => window.__T.shot(0, 14, -2)); await G.run(4, "M.phase === 'goal'"); await G.run(4, 'G.Replay.on'); await G.run(0.5); await G.ev(() => window.__G.Match.pause()); s = await G.ev(() => ({ on: window.__G.Replay.on, p: window.__G.Match.paused, c: document.body.classList.contains('replaying') })); await G.ev(() => window.__G.Match.resume()); await G.run(8, "M.phase === 'play'"); ok('pausing ends the replay, resuming goes on', !s.on && s.p && !s.c && (await G.ev(() => window.__G.Match.phase)) === 'play');
+  // ---- who boosted has his fury trail in the replay, too, and it is gone afterwards
+  await G.run(4, "M.phase === 'play'"); await G.ev(() => { const G = window.__G, me = G.Match.me; me.cos = Object.assign({}, me.cos, { trail: 't_gold' }); me.fury = 100; G.Harpastum.put(0, 16); G.Sim.place(me, -10, -3, Math.PI / 2); }); await G.mode('run'); await G.run(0.6); await G.mode('idle'); await G.ev(() => window.__T.shot(0, 14, -1)); await G.run(4, "M.phase === 'goal'"); await G.run(4, 'G.Replay.on'); await G.run(0.45);
+  const band = () => G.ev(() => window.__G.FX.meshes()[2].visible), b0 = await band(); await G.run(8, '!G.Replay.on'); await G.run(0.2); ok('a runner has his fury trail in the replay', b0 && !(await band())); await G.run(4, "M.phase === 'play'");
   // ---- fists do not score
-  s = await G.ev(() => { const G = window.__G, M = G.Match, v = M.glads.find((g) => g.team === 1), sc = M.score.join(); G.Sim.ko(v, M.me, 'heavy'); return { sc, alive: v.alive }; }); await G.run(0.3); const sc2 = await G.ev(() => ({ sc: window.__G.Match.score.join(), ko: window.__G.Match.me.stats.ko })); ok('a KO does not score', !s.alive && s.sc === sc2.sc && sc2.ko >= 1, JSON.stringify(sc2)); await G.run(5); ok('the fallen come back', await G.ev(() => window.__G.Match.glads.every((g) => g.alive)));
+  s = await G.ev(() => { const G = window.__G, M = G.Match, v = M.glads.find((g) => g.team === 1), sc = M.score.join(); G.Sim.ko(v, M.me, 'heavy'); return { sc, alive: v.alive, id: v.id }; }); await G.run(0.3); const sc2 = await G.ev(() => ({ sc: window.__G.Match.score.join(), ko: window.__G.Match.me.stats.ko })); ok('a KO does not score', !s.alive && s.sc === sc2.sc && sc2.ko >= 1, JSON.stringify(sc2)); await G.run(6, `M.glads.find((g) => g.id === ${s.id}).alive`); ok('the fallen comes back', await G.ev((id) => window.__G.Match.glads.find((g) => g.id === id).alive, s.id)); // (only he: the others go on fighting)
   // ---- leave in the middle of a replay, then start again
   await G.ev(() => window.__T.shot(0, 14, 2)); await G.run(4, "M.phase === 'goal'"); await G.run(4, 'G.Replay.on'); await G.run(0.4); await G.ev(() => window.__G.Match.toMenu()); await G.run(1); s = await G.ev(() => { const G = window.__G; return { on: G.Replay.on, view: !!G.Match.view, cls: document.body.classList.contains('replaying'), left: G.scene.children.filter((o) => o.name === 'harpastum').length, mouth: G.Arena.goalMouth }; }); ok('leaving during a replay is clean', !s.on && !s.view && !s.cls && !s.left && !s.mouth, JSON.stringify(s));
   // ---- level at 0:00: golden goal, and it ends the match
@@ -93,6 +112,35 @@ async function bounds(minutes) {
   ok(`${minutes} minutes: ball in bounds, finite, never stuck`, !r.out && !r.nan && r.dead < 8, `goals ${r.goals} · longest within 2.5 m ${r.dead.toFixed(1)} s · longest at rest ${r.still.toFixed(1)} s · highest ${r.y.toFixed(1)} m · ${((Date.now() - T0) / 1000).toFixed(0)} s`); await errs(G, 'bounds'); await G.close();
 }
 
+// whole matches on a phone: is the far gate in the picture (or pointed at) when you strike at it, does the ball stay in the picture, is the picture calm, and do the pins keep off everything you touch or read?
+async function view(n, w, h) {
+  const G = await start({ seed: 31, w, h, touch: Math.min(w, h) < 600, dsf: 1, settings: { replays: false }, save: { level: 5, stats: { matches: 10, wins: 5 }, tut: { asked: 1, done: 1 }, mmr: { harpastum: 250 }, games: { harpastum: 6 } } }), S = { fr: 0, ball: 0, near: 0, gate: 0, sec: 0, turn: 0, rev: 0, cnt: 0, both: 0, pin: 0, on: 0, flash: 0 }, B = [], R = [], clash = {}, T0 = Date.now();
+  for (let i = 0; i < n; i++) {
+    const c = await G.ev(async (mode) => {
+      const G = window.__G, M = G.Match, h = G.Harpastum, b = h.ball, V = window.__V, T = window.__T, C = G.Cam, D = 180 / Math.PI, v = G.camera.position.clone(), c = { fr: 0, ball: 0, near: 0, gate: 0, sec: 0, turn: 0, rev: 0, cnt: 0, both: 0, pin: 0, on: 0, flash: 0, B: [], R: [], clash: {} }; let live = true, t = 0, last = null, y = 0, hi = 0, lo = 0, way = 0, was = 0, from = 0;
+      const see = (x, y, z) => { v.set(x, y, z).project(G.camera); return v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; }, gate = () => [-4, 0, 4].some((z) => see(30, 2, z)), on = (e) => !!e && e.style.display === 'block', pin = () => document.querySelector('.offarrow.gate'), box = (e) => { const r = e.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2, h: r.height / 2 } : null; };
+      // the pin is a disc of 19 px with a tip 27 px from its middle; buttons, the stick and other pins are discs, too, the score and the bars are boxes
+      const hits = (p, q, disc, r) => { const x = Math.abs(p.x - q.x), y = Math.abs(p.y - q.y); return disc ? Math.hypot(x, y) < r + disc - 1 : Math.hypot(Math.max(0, x - q.w), Math.max(0, y - q.h)) < r - 1; };
+      const look = () => { const p = box(pin()); if (!p) return; const no = (k) => { c.clash[k] = (c.clash[k] || 0) + 1; c.clash[k + ' at'] = Math.round(p.x) + ' ' + Math.round(p.y); }; c.pin++; if (p.x < 26 || p.x > innerWidth - 26 || p.y < 26 || p.y > innerHeight - 26) no('edge'); const tch = document.getElementById('touch'); if (tch && !tch.hidden) for (const e of tch.querySelectorAll('.tbtn,#stickBase')) { const q = box(e); if (q && hits(p, q, q.w, 19)) no(e.dataset.b || 'stick'); }
+        for (const k of ['scorebug', 'vitals', 'fury']) { const e = document.getElementById(k), q = e && !e.hidden && box(e); if (q && hits(p, q, 0, 19)) no(k); } for (const e of document.querySelectorAll('.offarrow')) if (!e.classList.contains('gate') && on(e)) { const q = box(e); if (hits(p, q, e.offsetWidth / 2, 19)) no(e.classList.contains('ball') ? "the ball's pin" : 'a foe\'s pin'); } };
+      G.Bus.on('ballTouch', (e) => { if (live && e.g === M.me && (M.phase === 'play' || M.phase === 'ot') && /^(l[123]|heavy|air|flip)$/.test(e.kind)) c.B.push({ on: h.plan().goal === 1 - M.me.team, gate: gate(), pin: on(pin()), ball: see(b.x, b.y, b.z), kick: t < 3.2 && Math.hypot(b.x, b.z) < 2 }); });
+      T.mode = mode; T.reset(); T.on(); M.start('harpastum');
+      for (let f = 0; f < 60 * 460 && !['end', 'celebrate', 'done'].includes(M.phase); f++) {
+        T.think(); if (M.phase === 'intro' && M.t > 0.7) T.drv.pressed.jump = true; await V.step(1000 / 60, 'none'); G.camera.updateMatrixWorld(); const me = M.me, act = M.phase === 'play' || M.phase === 'ot'; t = act ? t + 1 / 60 : 0; if (M.phase === 'count') { c.cnt++; if (gate() && see(b.x, b.y, b.z)) c.both++; } if (!act || !me.alive) { last = null; way = 0; continue; }
+        c.fr++; if (see(b.x, b.y, b.z)) c.ball++; const g = gate(); if (Math.hypot(b.x - me.pos.x, b.z - me.pos.z) < 6) { c.near++; if (g) c.gate++; } const p = on(pin()) ? 1 : 0; if (p && !was) { c.on++; from = f; } if (was && !p && f - from < 15) c.flash++; was = p; if (p && f % 4 === 0) look();
+        if (last != null) { let d = (C.viewYaw - last) * D; d = ((d + 540) % 360 + 360) % 360 - 180; c.R.push(Math.abs(d) * 60); c.turn += Math.abs(d); c.sec += 1 / 60; y += d; if (way >= 0) { hi = Math.max(hi, y); if (y < hi - 8) { if (way) c.rev++; way = -1; lo = y; } } if (way <= 0) { lo = Math.min(lo, y); if (y > lo + 8) { if (way) c.rev++; way = 1; hi = y; } } } else y = hi = lo = 0; last = C.viewYaw;
+      }
+      T.off(); live = false; c.score = M.score.join('-'); M.toMenu(); await V.step(400, 'none'); return c;
+    }, i % 2 ? 'good' : 'thumb');
+    for (const k in S) S[k] += c[k]; for (const k in c.clash) clash[k] = k.endsWith(' at') ? c.clash[k] : (clash[k] || 0) + c.clash[k]; B.push(...c.B); for (const r of c.R) R.push(r);
+  }
+  R.sort((a, b) => a - b); const on = B.filter((b) => b.on), sh = (l, f) => l.filter(f).length + '/' + l.length, pc = (a, b) => (100 * a / Math.max(1, b)).toFixed(1) + ' %', q = (p) => R[Math.floor(p * (R.length - 1))].toFixed(0), hidden = on.filter((b) => !b.gate && !b.pin).length, tag = `${w}x${h}, ${n} matches: `;
+  console.log(`     ${tag}gate in the picture at blows on target ${sh(on, (b) => b.gate)} (kick-offs ${sh(on.filter((b) => b.kick), (b) => b.gate)}, others ${sh(on.filter((b) => !b.kick), (b) => b.gate)}), at all blows ${sh(B, (b) => b.gate)} · while the ball is within 6 m ${pc(S.gate, S.near)} · ball and gate at the count ${pc(S.both, S.cnt)} · ball in the picture ${pc(S.ball, S.fr)}, at the blow ${sh(B, (b) => b.ball)}`);
+  console.log(`     view turns ${(S.turn / S.sec).toFixed(1)} deg/s on average, p90 ${q(0.9)}, p99 ${q(0.99)}, largest ${q(1)}, ${(S.rev / S.sec * 60).toFixed(1)} swings a minute · the gate's pin comes up ${(S.on / S.sec * 60).toFixed(1)} times a minute, ${S.flash} of ${S.on} for less than a quarter of a second · ${((Date.now() - T0) / 1000).toFixed(0)} s`);
+  ok(tag + 'every blow on target sees the gate or its pin', on.length > 5 && !hidden, `${on.length - hidden} of ${on.length}`); ok(tag + 'two of three see the gate itself', on.filter((b) => b.gate).length >= on.length * 2 / 3, sh(on, (b) => b.gate)); ok(tag + 'the ball stays in the picture', S.ball > S.fr * 0.95, pc(S.ball, S.fr)); ok(tag + 'the pin covers no button, stick, score or other pin', S.pin > 0 && !Object.keys(clash).length, `${S.pin} looks ${JSON.stringify(clash)}`);
+  await errs(G, 'view ' + w + 'x' + h); await G.close();
+}
+
 // a table of bot matches: the human's slot is played by a bot brain, a policy, or nobody
 async function bots(n, sb, so, human) {
   const mm = sb === 'mm', G = await start({ seed: 100 + n, settings: { replays: false } }), all = [];
@@ -108,5 +156,5 @@ async function bots(n, sb, so, human) {
 
 (async () => {
   const [cmd, ...r] = args; if (cmd === 'bots') return bots(+r[0] || 8, r[1] || '0.5', r[2] || '0.5', r[3] || 'bot');
-  await rules(); await bounds(+cmd || 30); console.log(bad ? `BALL CHECK FAILED (${bad})` : `BALL CHECK OK (${out.length})`); process.exit(bad ? 1 : 0);
+  if (cmd === 'rules') await rules(); else if (cmd === 'view') await view(+r[0] || 6, +r[1] || 390, +r[2] || 844); else if (cmd === 'bounds') await bounds(+r[0] || 30); else { await rules(); await view(3, 390, 844); await bounds(+cmd || 30); } console.log(bad ? `BALL CHECK FAILED (${bad})` : `BALL CHECK OK (${out.length})`); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

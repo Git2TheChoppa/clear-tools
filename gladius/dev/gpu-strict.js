@@ -37,6 +37,8 @@ const PARTS = {
       await wait(G, () => window.__G.Match.phase === 'play'); for (let i = 0; i < 8; i++) { await G.play(0.5, i % 4 < 2 ? 'ace' : 'fight'); if (i % 3 === 1) await G.ev(() => { const g = window.__G, me = g.Match.me; g.Flood.surge(me); g.Flood.hit(me.pos.x, me.pos.z, 1.5, -0.3, 1.2); }); await look('flood ' + p); } }
     await G.ev(() => { const M = window.__G.Match; M.score[0] = 5; M.clock = 0.2; }); for (let i = 0; i < 12; i++) { await G.step(0.8); await look('flood results'); } },
   tutorial: async (G, look) => { await G.ev(() => window.__G.Tutorial.start()).catch(() => 0); for (let i = 0; i < 24; i++) { await G.play(0.4, 'chase'); await look('tutorial'); } },
+  trails: async (G, look) => { await G.match('duel', 'play'); await G.ev(() => { for (const g of window.__G.Match.glads) if (g.brain) g.brain.update = () => {}; });
+    for (const id of ['t_embers', 't_petals', 't_gold', 't_shadow', 't_lightning', 't_iris']) for (let i = 0; i < 30; i++) { await G.ev((id) => { const M = window.__G.Match, f = M.glads.find((g) => g !== M.me); f.cos.trail = id; f.fury = 100; f.hp = 150; M.me.hp = 150; Object.assign(f.inp, { boost: true, mx: Math.sin(M.time * 1.2), mz: Math.cos(M.time * 1.2) }); }, id); await G.step(0.05, 'none'); if (i % 6 === 5) { await G.step(0.02); await look('trail ' + id); } } },
   knockout: async (G, look) => { await G.match('duel', 'play'); for (let k = 0; k < 2; k++) { await G.ev(() => { const M = window.__G.Match, v = M.glads.find((g) => g.team !== M.me.team && g.alive); if (v) { v.pos.x = M.me.pos.x + 1.6; v.pos.z = M.me.pos.z; v.hp = 1; } }); for (let i = 0; i < 14; i++) { await G.play(0.25, 'fight'); await look('knockout'); } } },
 };
 (async () => {

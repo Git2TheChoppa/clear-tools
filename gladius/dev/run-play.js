@@ -73,7 +73,7 @@ function player() {
   // a quiet stage for looking at one thing: a run at bout `n` with the given omens ({ id: level }), the player in the middle and three foes that only stand there
   // (always on a plain bout: no foes still waiting on the wall, no low gravity)
   window.__stage = async (om, n = 4, kinds = ['guard', 'raider', 'duel'], o = {}) => {
-    const A = G.Gauntlet, M = G.Match; if (M.active) { M.toMenu(); await V.step(50, 'none'); } A.start({}); Object.assign(A.R, { bout: n, seed: 5, gate: 0 }); for (; A.R.seed < 5000; A.R.seed++) { const b = A.beat(n) === 'f' ? A.gates(n)[0] : A.bill(n); if (!b.drop && !b.mut && !b.ring && !b.hold && !b.boss) break; } for (const id in om) { A.R.order.push(id); A.R.om[id] = om[id]; } for (let i = 0; i < 400 && !(A.B && M.phase === 'play'); i++) { if (M.view) A.V ? (A.V.close = 0.001) : 0; await V.step(1000 / 60, 'none'); }
+    const A = G.Gauntlet, M = G.Match; if (M.active) { M.toMenu(); await V.step(50, 'none'); } A.start({}); Object.assign(A.R, { bout: n, seed: 5, gate: 0, vet: 0, high: 0, first: 0, st: 'bout' }); for (; A.R.seed < 5000; A.R.seed++) { const b = A.beat(n) === 'f' ? A.gates(n)[0] : A.bill(n); if (!b.drop && !b.mut && !b.ring && !b.hold && !b.boss) break; } for (const id in om) { A.R.order.push(id); A.R.om[id] = om[id]; } for (let i = 0; i < 400 && !(A.B && M.phase === 'play'); i++) { if (M.view) A.V ? (A.V.close = 0.001) : 0; await V.step(1000 / 60, 'none'); }
     A.B.bill.waves = [[{ k: 'tiro' }]]; A.B.bill.flow = 0; A.B.bill.hold = 0; A.B.hold = 0; for (const g of A.BODY.slice()) if (g.used) A.shelve(g); A.B.left = kinds.length + 1; A.B.members.length = 0; const P = A.P, at = o.at || [[-2.3, 3.4], [0.2, 2.4], [2.6, 3.8]], L = [];
     G.Sim.place(P, 0, 5, Math.PI); P.hp = P.hpMax; P.fury = 100; kinds.forEach((k, i) => { const g = A.muster({ k }, n); A.enter(g, 1, i, 1); g.entering = null; G.Sim.glads.push(g); G.Sim.place(g, at[i % at.length][0], 5 - at[i % at.length][1], 0); g.hp = g.hpMax = o.hp || 400; g.brain.goT = 1e9; A.B.members.push(g); L.push(g); });
     G.Cam.lock = 0; G.Cam.set('play'); G.Cam.yaw = Math.PI; G.Cam.pitch = 0.3; G.Cam.snap = true; await V.step(300, 'none'); return L;
@@ -98,9 +98,15 @@ function player() {
     return log;
   };
 }
-async function openPlayer(o = {}) { const G = await (await require('./harness.js').open(Object.assign({ q: 0, w: 480, h: 270, quiet: true }, o))).boot(); await G.ev(player); if (!(o.save && o.save.tut)) await G.ev(() => { const S = window.__G.Prog.S; S.tut = Object.assign(S.tut || {}, { asked: true }); }); /* (nobody here wants the lesson that is offered before the first match) */ return G; }
+// the page in its own two typefaces: `fonts` (or GLADIUS_FONTS) names a folder with a fonts.css and the .woff2 files in it. Without them a system face stands in, a third wider in running text and narrower in headings
+async function faces(G, dir) {
+  const fs = require('fs'); await G.page.route('**/fonts.googleapis.com/**', (r) => r.fulfill({ path: dir + '/fonts.css', contentType: 'text/css' }));
+  await G.page.route('**/fonts.gstatic.com/**', (r) => { const f = dir + '/' + r.request().url().split('/').pop(); r.fulfill(Object.assign({ contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' } }, fs.existsSync(f) ? { path: f } : { body: '' })); });
+}
+const drawn = (G) => G.ev(async () => { for (let i = 0; i < 100 && document.fonts.size < 6; i++) await new Promise((r) => window.__V.real.raf(r)); await Promise.all(Array.from(document.fonts, (f) => f.load().catch(() => 0))); await document.fonts.ready; return Array.from(document.fonts).filter((f) => f.status === 'loaded').length; });
+async function openPlayer(o = {}) { const F = o.fonts || process.env.GLADIUS_FONTS || '', G = await require('./harness.js').open(Object.assign({ q: 0, w: 480, h: 270, quiet: true, stubFonts: !F }, o)); if (F) await faces(G, F); await G.boot(); if (F && (await drawn(G)) < 6) throw new Error('the typefaces in ' + F + ' did not load'); await G.ev(player); if (!(o.save && o.save.tut)) await G.ev(() => { const S = window.__G.Prog.S; S.tut = Object.assign(S.tut || {}, { asked: true }); }); /* (nobody here wants the lesson that is offered before the first match) */ return G; }
 const real = (l) => l.startsWith('error') && !/AudioContext encountered/.test(l); // the headless machine has no sound card
-module.exports = { openPlayer, player, real };
+module.exports = { openPlayer, player, real, faces, drawn };
 
 if (require.main === module) (async () => {
   const skill = +arg('skill', 1), runs = +arg('runs', 6), seed = +arg('seed', 1), max = +arg('max', 0), G = await openPlayer({ q: +arg('q', 0), seed, file: arg('file', undefined) }), out = [], t0 = Date.now(), budget = +arg('budget', 1e9) * 1000;
@@ -109,12 +115,14 @@ if (require.main === module) (async () => {
   if (arg('altar', false)) await G.ev(() => { const g = window.__G.Gauntlet.sv(); for (const u of window.__G.Gauntlet.ALTAR) g.up[u.id] = u.cost.length; for (const o of window.__G.Gauntlet.OMS) if (o.un) g.open[o.id] = 1; });
   for (let i = 0; i < runs && Date.now() - t0 < budget; i++) {
     if (arg('fresh', false)) await G.ev(() => Object.assign(window.__G.Gauntlet.sv(), { best: 0, runs: 0, debt: null })); // every run is somebody's first
-    const r = await G.ev((o) => window.__run(o), { skill, max, start: arg('daily', false) ? { daily: true } : {} }); out.push(r);
-    console.log(`#${i} skill ${skill} depth ${r.depth} time ${r.time}s ko ${r.ko} coins ${r.coins} winds ${r.winds} ${r.last ? 'by ' + r.last.n + '/' + r.last.m : ''} ${r.hang ? 'HANG ' + r.why : ''} ${r.nan ? 'NAN' : ''} ${r.paused ? 'PAUSED ' + r.paused : ''} ${r.om ? r.om.join(' ') : ''}`);
+    const rule = arg('daily', false) ? await G.ev((i) => { const Z = window.__G, t = (Z.Meta.today0 = Z.Meta.today0 || Z.Meta.today), d = t() + i; Z.Meta.today = () => d; return Z.Gauntlet.ruleOf(d).id; }, i + seed * 100) : ''; // every daily run is another day's
+    const r = await G.ev((o) => window.__run(o), { skill, max, start: arg('daily', false) ? { daily: true } : {} }); out.push(r); if (rule) r.rule = rule;
+    console.log(`#${i} skill ${skill}${rule ? ' ' + rule : ''} depth ${r.depth} time ${r.time}s ko ${r.ko} coins ${r.coins} winds ${r.winds} ${r.last ? 'by ' + r.last.n + '/' + r.last.m : ''} ${r.hang ? 'HANG ' + r.why : ''} ${r.nan ? 'NAN' : ''} ${r.paused ? 'PAUSED ' + r.paused : ''} ${r.om ? r.om.join(' ') : ''}`);
     if (arg('verbose', false)) console.log('   ' + r.bouts.map((b) => `${b.n}:${b.id} ${b.t}s ${b.hp0}>${b.hp1}`).join(' | ')); const bad = G.errors.concat(G.logs.filter(real)); if (bad.length) { console.log('ERR', bad[0]); break; } // the game loop catches and logs what its modules throw
   }
   const T = out.flatMap((r) => r.bouts.filter((b) => b.t > 0).map((b) => b.t)), dep = out.map((r) => r.depth).sort((a, b) => a - b), avg = (a) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
   console.log(`skill ${skill}: runs ${out.length}, depth avg ${avg(dep).toFixed(1)} median ${dep[dep.length >> 1]} [${dep.join(' ')}], bout avg ${avg(T).toFixed(1)} s max ${Math.max(0, ...T)} s, coins avg ${avg(out.map((r) => r.coins)).toFixed(0)}, hangs ${out.reduce((s, r) => s + r.hang, 0)}, NaN ${out.reduce((s, r) => s + r.nan, 0)}, errors ${G.errors.length + G.logs.filter(real).length}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  if (arg('daily', false)) console.log('bouts won ' + out.map((r) => r.rule + ' ' + r.wins).sort().join(' · ') + ' | ' + [3, 6, 10].map((n) => `${n} or more: ${Math.round((100 * out.filter((r) => r.wins >= n).length) / out.length)}%`).join(', '));
   if (arg('src', false)) console.log((await G.ev(() => Object.entries(window.__src).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([k, v]) => k + ' ' + v).join(' | '))));
   if (arg('json', false)) require('fs').writeFileSync(arg('json'), JSON.stringify(out)); await G.close();
 })();

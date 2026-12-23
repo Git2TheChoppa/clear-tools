@@ -56,6 +56,8 @@ function virtualTime(o) {
 }
 
 // the page is served under a web address that never leaves the machine: opened from disk (file://), Chromium gives a heavy page an EMPTY localStorage on about one load in three, and every test of the career becomes a lottery
+// the heights of a phone whose browser has bars that come and go: there 100vh (and lvh) is always the window without them, 100svh the one with them, and only dvh follows; here all four are the same. vh: [without, with], in px
+const barred = (html, [big, small]) => html.split('\n').map((l) => (l.length > 2e4 && l.includes('base64') ? l : l.replace(/(?<![\w.#-])(\d*\.?\d+)([ls]?)vh\b/g, (m, n, k) => `calc(${n} * ${(k === 's' ? small : big) / 100}px)`))).join('\n');
 const HOME = 'https://localhost/'; // (…/blank: an empty page of the same origin, to put something into the storage before the game sees it)
 
 async function open(o = {}) {
@@ -70,7 +72,8 @@ async function open(o = {}) {
   page.on('dialog', (d) => d.accept());
   const three = threeMin();
   await page.route('**/three@0.158.0/build/three.min.js', (r) => r.fulfill({ path: three, contentType: 'application/javascript' }));
-  await page.route(HOME + '**', (r) => r.fulfill(r.request().url() === HOME ? { path: path.resolve(o.file), contentType: 'text/html; charset=utf-8' } : { body: '<!doctype html><title>blank</title>', contentType: 'text/html' }));
+  const game = o.vh ? { body: barred(fs.readFileSync(path.resolve(o.file), 'utf8'), o.vh) } : { path: path.resolve(o.file) };
+  await page.route(HOME + '**', (r) => r.fulfill(r.request().url() === HOME ? Object.assign({ contentType: 'text/html; charset=utf-8' }, game) : { body: '<!doctype html><title>blank</title>', contentType: 'text/html' }));
   if (o.stubFonts) { await page.route('**/fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' })); await page.route('**/fonts.gstatic.com/**', (r) => r.fulfill({ body: '', contentType: 'font/woff2' })); }
   await page.addInitScript(virtualTime, { seed: o.seed, wall: o.wall, fps: o.fps });
   const save = Object.assign({}, o.save || {}); save.settings = Object.assign({ quality: o.q, dynRes: false, vol: { master: 0, music: 0, sfx: 0 } }, (o.save && o.save.settings) || {}, o.settings);

@@ -1,0 +1,31 @@
+# Tools for Gladius
+
+The game is one file, `gladius/index.html`: open it in a browser. Nothing in this folder is needed to play it.
+Every tool says at its top what it does and which options it takes. They need Node and Playwright with Chromium.
+
+## After a change
+
+| command | what it tells you |
+| --- | --- |
+| `node syntax.js` | does the script parse |
+| `node smoke.js` | every mode played to its results, no page error |
+| `node e2e.js --list`, `node e2e.js part,part` | the game through real fingers, keys, mouse and gamepad, at many screen sizes |
+| `node hud-check.js` | nothing overlaps or runs off the screen during a fight |
+| `node save-check.js`, `node prog-check.js` | the career survives; rewards neither get lost nor repeat |
+| `node run-check.js`, `node ball-check.js` | the rules of the Gauntlet and of Harpastum |
+| `node style-duel.js`, `node tactics.js`, `node run-play.js` | balance: the weapons, one-trick players, whole Gauntlet runs |
+| `node gpu-strict.js` | shaders that a phone would answer with black blocks |
+| `node hitch-check.js`, `node cost.js`, `node gpu-mem.js`, `node leak-check.js` | stutter, cost of a frame, graphics memory, leaks |
+| `node sound-check.js` | how loud every sound is, and whether it clicks or clips |
+
+`GLADIUS=<file>` in front of a command tests another copy of the page.
+
+## Looking at it
+
+`snap.js` (one scripted picture), `strip.js` (a blow as a film strip), `reel.js` (what the player sees over a whole match), `rigshot.js` (gladiators side by side),
+`codemap.js` (an index of the file: sections, functions, events).
+
+## Pictures, models and poses
+
+`assets/` holds the scripts that made everything embedded in the page; `assets/CREDITS.md` says what they were made of. `embed.js` puts a result into the page.
+The arm poses come from `poses.js` through `posefit.js`; the pictures of the playlist from `keyart.js`.

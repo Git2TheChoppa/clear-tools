@@ -8,10 +8,10 @@ const H = require('./harness.js');
     const { renderer: r, scene } = window.__G, by = new Map(), say = (o, m) => [m.name || m.type, o.name || o.type, o.parent && o.parent.name].filter(Boolean).join('/');
     scene.traverse((o) => { for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) { const p = r.properties && r.properties.get(m).currentProgram; if (p && !by.has(p)) by.set(p, say(o, m)); } });
     return r.info.programs.map((p) => p.id + ' ' + (by.get(p) || p.name || p.type || '') + ' ' + p.cacheKey.replace(/[^\w,.-]+/g, ' ').slice(0, 70));
-  }), seen = new Set(await list()); console.log('after loading:', seen.size);
+  }), seen = new Set((await list()).map((x) => parseInt(x, 10))); console.log('after loading:', seen.size); // (by number: the owner's name can change when a man leaves the scene)
   const keys = () => G.ev(() => window.__G.renderer.info.programs.map((p) => [p.id, p.cacheKey.replace(/\s+/g, ' ')])), near = async (id) => { // which settings of a late shader are new?
     const all = await keys(), me = all.find((k) => k[0] === id)[1].split(','); let best = null; for (const [i, k] of all) { if (i >= id) continue; const o = k.split(','); if (o.length !== me.length) continue; const d = me.map((v, j) => (v !== o[j] ? `${j}: ${o[j].slice(0, 40)} → ${v.slice(0, 40)}` : '')).filter(Boolean); if (!best || d.length < best[1].length) best = [i, d]; } return best ? `(like ${best[0]} but ${best[1].join('; ')})` : ''; };
-  const look = async (when) => { const l = await list(), n = l.filter((x) => !seen.has(x)); n.forEach((x) => seen.add(x)); if (o.why) for (let i = 0; i < n.length; i++) n[i] += ' ' + await near(parseInt(n[i], 10)); if (n.length) console.log(`  +${n.length} ${when}: ${n.join(' | ')}`); return n.length; };
+  const look = async (when) => { const l = await list(), n = l.filter((x) => !seen.has(parseInt(x, 10))); n.forEach((x) => seen.add(parseInt(x, 10))); if (o.why) for (let i = 0; i < n.length; i++) n[i] += ' ' + await near(parseInt(n[i], 10)); if (n.length) console.log(`  +${n.length} ${when}: ${n.join(' | ')}`); return n.length; };
   await G.step(0.5); await look('title'); let late = 0;
   for (const m of modes) {
     console.log(m); await G.match(m, null); for (let t = 0; t < 12; t++) { await G.step(0.5); await look('intro ' + (t / 2).toFixed(1) + ' s'); if (await G.ev(() => window.__G.Match.phase === 'play')) break; }
