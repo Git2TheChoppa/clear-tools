@@ -690,7 +690,9 @@ body.photo #wui{ visibility:hidden; } #scr-photo{ pointer-events:auto; } #scr-ph
 #promoScr .ps.small{ position:absolute; --ml:max(5vw, calc(var(--sal) + 2vw)); left:var(--ml); width:calc(40vw - var(--ml)); max-width:520px; bottom:calc(18px + var(--sab)); margin:0; font-size:15px; animation-delay:1.7s; }
 @media (orientation:portrait){ #promoScr{ justify-content:flex-start; align-items:center; background:linear-gradient(180deg, rgba(14,8,4,.84), rgba(14,8,4,.66) 32%, rgba(14,8,4,0) 58%); } #promoScr .pc{ width:min(90vw, 560px); margin:calc(var(--sat) + 2.5vh) 0 0; } #promoScr .pb{ width:clamp(104px, 15.500vh, 230px); } #promoScr .pt{ font-size:clamp(34px, 10.5vw, 72px); } #promoScr .ps.small{ left:0; right:0; width:auto; max-width:none; bottom:calc(10px + var(--sab)); } }
 @media (min-width:1000px) and (min-height:600px), (min-width:700px) and (orientation:portrait){ #promoScr .ps{ font-size:31px; } #promoScr .ps.dim{ font-size:22px; } #promoScr .ps.small{ font-size:18px; } }
+@media (max-height:440px){ #promoScr .pb{ width:104px; } #promoScr .ps.small{ bottom:calc(8px + var(--sab)); } } /* (the longest rank has two lines) */
 @media (max-height:360px){ #promoScr .pb{ width:96px; } #promoScr .ps{ font-size:20px; margin-top:6px; } #promoScr .ps.dim{ font-size:16px; } #promoScr .ps.small{ font-size:14px; bottom:calc(8px + var(--sab)); } }
+@media (max-height:330px){ #promoScr .pb{ width:78px; } #promoScr .pt{ margin-top:7px; } } /* (the longest rank in the mode with the longest name: seven lines) */
 #scr-results.ceremony{ background:none; -webkit-backdrop-filter:none; backdrop-filter:none; overflow:hidden; }
 #scr-results.ceremony .res{ visibility:hidden; }
 @media (prefers-reduced-motion: reduce){ .streak.fire,.next li.hot,.rematch-tag{ animation:none; } #promoScr .pc *,#promoScr .pnew::after{ animation:none; } #promoScr .pold{ display:none; } }
@@ -5350,10 +5352,10 @@ void main(){ float u = vP.x / vP.z, v = vP.y / vP.z, d = (1.0 - v) * vP.z, age =
  vec3 c = mix(vC.rgb * mix(vec3(0.42), vC.rgb, 0.6), vC.rgb * 1.05, ins * n * 1.3); c = mix(c, (vC.rgb * 0.45 + 0.55) * (1.1 + 0.9 * vC.a), edge); PUT(c, a, 0.92); }`;
 
   // ---------- signs on the sand (metres, not textures: the lines stay equally thin at every size)
-  // kinds: 0 team ring with a tick where the fighter faces, 1 charge, 2 riposte window, 3 legs locked, 4 heavy blow coming (wedge), 5 slam coming (disc), 6 demolition run coming (lane), 7 locked target, 8 own slam
+  // kinds: 0 team ring with a tick where the fighter faces, 1 charge, 2 riposte window, 3 legs locked, 4 heavy blow coming (wedge; the fraction says from where on its red pales), 5 slam coming (disc), 6 demolition run coming (lane), 7 locked target, 8 own slam
   const GVS = `attribute vec4 aP, aS, aC; attribute vec2 aE; varying vec2 vM; varying vec4 vC, vS;
 void main(){ float s = sin(aP.w), c = cos(aP.w); vec2 m = position.xy * 2.0 * aS.xy; vM = m; vC = aC; vS = vec4(aS.z, aE, aS.w);
- vec4 mv = viewMatrix * vec4(aP.x + c * m.x + s * m.y, aP.y, aP.z - s * m.x + c * m.y, 1.0), nz = projectionMatrix * (mv + vec4(0.0, 0.0, 0.05, 0.0)); gl_Position = projectionMatrix * mv; gl_Position.z = nz.z * gl_Position.w / nz.w; }`;
+ vec4 mv = viewMatrix * vec4(aP.x + c * m.x + s * m.y, aP.y, aP.z - s * m.x + c * m.y, 1.0); gl_Position = projectionMatrix * vec4(mv.xyz * 0.994, 1.0); }`; // (a hair nearer to the lens along the line of sight: in front of the sand, in the same place, and still flat when a part of a large one lies behind the lens)
   const GFS = `uniform float uT; varying vec2 vM; varying vec4 vC, vS; const float PI = 3.14159265;
 float ln(float d, float h){ float w = fwidth(d) * 0.9 + 0.0004; return 1.0 - smoothstep(h, h + w, abs(d)); }
 void main(){ float k = vS.x, p = vS.y, q = vS.z, R = vS.w, r = length(vM), an = atan(vM.x, vM.y), aa = abs(an), a = 0.0; vec3 c = vC.rgb;
@@ -5361,7 +5363,7 @@ void main(){ float k = vS.x, p = vS.y, q = vS.z, R = vS.w, r = length(vM), an = 
  else if (k < 1.5) { float on = 1.0 - smoothstep(p * PI, p * PI + 0.03, aa); a = max(ln(r - R, 0.008) * 0.4, ln(r - R, 0.024) * on); if (p >= 1.0) { a = max(a, ln(r - R - 0.10, 0.012)); c *= 1.15 + 0.35 * sin(uT * 24.0); } else c = mix(c * 0.55, c, on); }
  else if (k < 2.5) a = max(ln(r - R, 0.008) * 0.35, ln(r - R, 0.018) * (1.0 - smoothstep(p * PI, p * PI + 0.03, aa)));
  else if (k < 3.5) a = ln(r - R, 0.014) * step(0.5, fract(an / PI * 9.0)) * 0.8;
- else if (k < 4.5) { float in_ = 1.0 - smoothstep(R, R + 0.02, r), w = q - aa, s = step(0.0, w); a = in_ * s * (r < R * p ? 0.32 : 0.11); a = max(a, s * ln(r - R, 0.035)); a = max(a, in_ * step(-0.2, w) * ln(r * sin(w), 0.022)); a *= smoothstep(0.35, 0.7, r); }
+ else if (k < 4.5) { float in_ = 1.0 - smoothstep(R, R + 0.02, r), w = q - aa, s = step(0.0, w), e = R * (1.0 - (k - 4.0) * 2.5); a = in_ * s * (r < R * p ? 0.32 : 0.11) * (1.0 - 0.75 * smoothstep(e, e + 1.2, r)); a = max(a, s * ln(r - R, 0.028)); a = max(a, in_ * step(-0.2, w) * step(w, 1.57) * ln(r * sin(w), 0.022)); a *= smoothstep(0.35, 0.7, r); }
  else if (k < 5.5) { float in_ = 1.0 - smoothstep(R, R + 0.02, r); a = in_ * (r < R * p ? 0.30 : 0.09); a = max(a, ln(r - R, 0.04)); a = max(a, in_ * ln(abs(vM.x) - abs(vM.y), 0.03) * step(R * 0.62, r) * 0.8); }
  else if (k < 6.5) { float x = abs(vM.x), l = vM.y + R, ch = fract(l * 0.42 + x * 0.5 - uT * 2.4); a = (1.0 - smoothstep(q, q + 0.02, x)) * (step(ch, 0.45) * 0.42 + 0.10); a = max(a, ln(x - q, 0.03)); a *= smoothstep(0.0, 1.2, l) * smoothstep(0.0, 0.8, 2.0 * R - l); }
  else if (k < 7.5) a = ln(r - R, 0.020) * smoothstep(0.30, 0.34, fract(an / PI * 1.5 + uT * 0.10));
@@ -5372,6 +5374,7 @@ void main(){ float k = vS.x, p = vS.y, q = vS.z, R = vS.w, r = length(vM), an = 
     if (gI >= gN || a < 0.02) return; const o = gI++ * GT, A = gA; c = col(c);
     A[o] = x; A[o + 1] = 0.035 + FLY + kind * 0.002; A[o + 2] = z; A[o + 3] = yaw; A[o + 4] = hx; A[o + 5] = hz; A[o + 6] = kind; A[o + 7] = R; A[o + 8] = c.r * hot; A[o + 9] = c.g * hot; A[o + 10] = c.b * hot; A[o + 11] = a; A[o + 12] = p; A[o + 13] = q;
   }
+  const HV = new Map(), heavyOf = (arm) => HV.get(arm) || HV.set(arm, blow(arm, 'heavy')).get(arm); // the heavy blow of the weapon in his hand, worked out once (no twist touches reach or arc)
   const DANGER = '#d90f2c', RINGC = ['#4f97ff', '#ff8a2a'];
   // called once a frame by the match: rings under everybody, the player's own state, and whatever is about to hurt the player
   function signs(dt, G, me, lockT, show) {
@@ -5394,8 +5397,10 @@ void main(){ float k = vS.x, p = vS.y, q = vS.z, R = vS.w, r = length(vM), an = 
   }
   function marks(on) { if (gMesh) gMesh.visible = on && gI > 0; } // (the photo mode takes them off the sand)
   function danger(g, me, on) {
-    const dx = me.pos.x - g.pos.x, dz = me.pos.z - g.pos.z, d = Math.hypot(dx, dz) || 1, H = ATK.heavy, R = H.reach + TUNE.R * 0.6;
-    if (g.st === 'charge' || (g.st === 'atk' && g.atk && g.atk.kind === 'heavy' && g.atk.t < H.wind + H.act)) { const rel = g.st === 'atk' ? 1 : clamp(g.charge, 0, 1), near = clamp((R + 3 - d) / 1.5, 0, 1); if (near > 0 && g.pos.y < 0.6) sign(4, g.pos.x, g.pos.z, g.yaw, R + 0.1, R + 0.1, R, 0.25 + 0.75 * rel, H.arc, DANGER, g.st === 'atk' ? 2 : 1.1, near * on); }
+    const dx = me.pos.x - g.pos.x, dz = me.pos.z - g.pos.z, d = Math.hypot(dx, dz) || 1, H = heavyOf(g.arm), T = H.wind + H.act, t = g.st === 'atk' && g.atk ? Math.min(T, g.atk.t) : 0;
+    const R = (g.mods ? H.reach * g.mods.reach + g.mods.scale - 1 : H.reach) + TUNE.R * 0.6 + H.lunge * (T - t) - TUNE.FRIC / 2 * (T * T - t * t); // as far as the blow really comes, with the step he still has to take: a sword four metres, a maul all round him, a spear six in a narrow line
+    const past = lerp(1, Math.min(1, (d + 0.7) / R), clamp((R - d - 1.4) / 0.8, 0, 1)); // behind the feet of somebody who stands deep in it the red pales (it would fill an upright screen); the line he has to get behind stays
+    if (g.st === 'charge' || (g.st === 'atk' && g.atk && g.atk.kind === 'heavy' && g.atk.t < H.wind + H.act)) { const rel = g.st === 'atk' ? 1 : clamp(g.charge, 0, 1), near = clamp((R + 3 - d) / 1.5, 0, 1); if (near > 0 && g.pos.y < 0.6) sign(4 + 0.4 * (1 - past), g.pos.x, g.pos.z, g.yaw, R + 0.1, R + 0.1, R, 0.25 + 0.75 * rel, Math.min(H.arc, 3.4), DANGER, g.st === 'atk' ? 2 : 1.1, near * on); }
     if (!g.ground && (g.st === 'slam' || (g.holding && g.pos.y > 1.2)) && d < 9) sign(5, g.pos.x + g.vel.x * 0.18, g.pos.z + g.vel.z * 0.18, 0, 3.95, 3.95, 3.8, g.st === 'slam' ? 1 : clamp(g.holdT / TUNE.HOLD, 0, 1), 0, DANGER, g.st === 'slam' ? 1.7 : 1.1, 0.9 * on);
     if (g.ss && d < 24 && (g.vel.x * dx + g.vel.z * dz) / d > 10 && g.pos.y < 1.5) sign(6, (g.pos.x + me.pos.x) / 2, (g.pos.z + me.pos.z) / 2, Math.atan2(dx, dz), 0.8, d / 2, d / 2, 0, 0.62, DANGER, 1.2, 0.85 * clamp((24 - d) / 6, 0, 1) * on);
   }
@@ -5687,7 +5692,7 @@ void main(){ float k = vS.x, p = vS.y, q = vS.z, R = vS.w, r = length(vM), an = 
 
 // ---------------------------------------------------------------- simulation: movement, combat, pickups
 const Game = { settings: { shake: 1, sens: 1, invY: false, lock: true, dmgNums: true, quality: -1, arena: 'random', vol: { master: 0.8, music: 0.4, sfx: 0.9 } } };
-const TUNE = { R: 0.55, RUN: 10.5, ACC: 42, BMAX: 19, BLO: 30, BHI: 13, DRAIN: 30, SS: 16.5, SSO: 15.5, OVER: 5, FRIC: 22, GLO: 3.5, GHI: 14, G: 30, JUMP: 10.5, DJUMP: 9, DODGE: 11, DWIN: 1.4, DT: 0.5, IFR: 0.22, AIR: 14, AIRB: 20, ICARUS: 42, REST: 0.35, SPLAT: 11, HP: 150, RESPAWN: 3.5, FURY0: 33, INV: 1.8, HOLD: 0.28, CAP: 26, PARRY: 0.15, RAM: 55, CLASH: 30, METEOR: 1, PIN: 1 }; // METEOR, PIN: factors on the damage of a slam and of a wall
+const TUNE = { R: 0.55, RUN: 10.5, ACC: 42, BMAX: 19, BLO: 30, BHI: 13, DRAIN: 30, SS: 16.5, SSO: 15.5, OVER: 5, FRIC: 22, GLO: 3.5, GHI: 14, G: 30, JUMP: 10.5, DJUMP: 9, DODGE: 11, DWIN: 1.4, DT: 0.5, IFR: 0.22, AIR: 14, AIRB: 20, ICARUS: 42, REST: 0.35, SPLAT: 11, HP: 150, RESPAWN: 3.5, FURY0: 33, INV: 1.8, HOLD: 0.28, CAP: 26, PARRY: 0.15, RAM: 55, CLASH: 30, METEOR: 1, PIN: 1, BACK: 1.9 }; // METEOR, PIN: factors on the damage of a slam and of a wall
 const ATK = {
   l1: { wind: 0.11, act: 0.09, rec: 0.24, dmg: 9, reach: 2.5, arc: 1.31, kb: 3.5, up: 0.5, lunge: 3.2, next: 'l2', stun: 0.24 },
   l2: { wind: 0.1, act: 0.09, rec: 0.24, dmg: 9, reach: 2.5, arc: 1.31, kb: 3.5, up: 0.5, lunge: 3.2, next: 'l3', stun: 0.24 },
@@ -5726,7 +5731,7 @@ class Glad {
     this.st = 'idle'; this.stT = 0; this.stunDur = 0; this.atk = null; this.queued = false; this.holding = false; this.holdT = 0; this.charge = 0; this.comboNext = null; this.comboT = -9;
     this.blockPT = -9; this.prevBlockPT = -9; this.boosting = false; this.shieldCharge = false; this.ss = false; this.gildT = 0; this.slamLand = false;
     this.lastHitBy = null; this.lastHitT = -99; this.dmgBy = new Map(); this.bashT = new Map(); this.dodge = null; this.dodgeHit = null; this.target = null;
-    this.chainN = 0; this.chainT = -9; this.launchT = []; this.blockRelT = -9; this.softBlockT = 0; this.boostLockT = 0; this.riposteT = 0; this.riposteV = null; this.pincerT = -9; this.dodged = false; this.beat = this.beatT = 0; this.grit = false; this.jumpLockT = 0; this.jumpBuf = 0; this.dodgeHurtT = -9;
+    this.chainN = 0; this.chainT = -9; this.launchT = []; this.blockRelT = -9; this.softBlockT = 0; this.boostLockT = 0; this.riposteT = 0; this.riposteV = null; this.pincerT = this.backT = -9; this.dodged = false; this.beat = this.beatT = 0; this.grit = false; this.jumpLockT = 0; this.jumpBuf = 0; this.dodgeHurtT = -9;
     this.inp = { mx: 0, mz: 0, jump: false, jumpP: false, boost: false, atk: false, atkP: false, atkR: false, block: false, blockP: false };
     this.stats = { score: 0, ko: 0, as: 0, de: 0, demo: 0, par: 0, dmg: 0, pads: 0, bless: 0, slam: 0, splat: 0, dh: 0, blk: 0, ram: 0 };
     this.rig = null; this.brain = null; this.lastKiller = null; this.koTimes = [];
@@ -5750,7 +5755,7 @@ const Sim = {
   // bugs-5: nothing transient survives a kickoff / respawn / celebration placement (boost roar, speedlines, held strike, dodge, riposte window...)
   clearTransient(g) {
     g.boosting = g.shieldCharge = g.ss = g.holding = false; g.hs = g.hsD = 0; g.holdT = 0; g.charge = 0; g.iframeT = 0; g.wallKicked = false; g.jumpT = 9; g.dodge = null; g.dodgeHit = null;
-    g.lastHitBy = null; g.lastHitT = -99; g.blockRelT = -9; g.softBlockT = 0; g.boostLockT = 0; g.riposteT = 0; g.riposteV = null; g.chainN = 0; g.chainT = -9; g.pincerT = -9; g.launchT = []; g.dodged = false; g.jumpLockT = 0; g.jumpBuf = 0; g.dodgeHurtT = -9;
+    g.lastHitBy = null; g.lastHitT = -99; g.blockRelT = -9; g.softBlockT = 0; g.boostLockT = 0; g.riposteT = 0; g.riposteV = null; g.chainN = 0; g.chainT = -9; g.pincerT = g.backT = -9; g.launchT = []; g.dodged = false; g.jumpLockT = 0; g.jumpBuf = 0; g.dodgeHurtT = -9;
   },
   respawn(g) {
     // bots-11: own gate or one of two flank spots (inside the k < 0.86 wall band), whichever is farthest from the nearest living enemy
@@ -6112,13 +6117,15 @@ const Sim = {
       Bus.emit('block', { a, v, pos, k: at.kind }); if (v.arm.chip) this.damage(v, a, dmg * v.arm.chip, 'hit'); return;
     }
     if (riposte) { a.riposteT = 0; dmg *= 1.6; kb *= 1.4; Bus.emit('riposte', { a, v, pos, heavy: !!d.heavy }); }
+    const back = this.brace && Math.abs(angDiff(v.yaw, Math.atan2(-ux, -uz))) > TUNE.BACK; // in the back: a third more, so two who take one between them, or a step round the shield, are worth something
+    if (back) { dmg *= 1.33; if (this.time - v.backT > 1.5) { v.backT = this.time; Bus.emit('backStab', { a, v, pos }); } } // (told once a chain)
     const held = !riposte && this.holds(v, d.heavy), launched = (kb >= 9 || riposte) && !held, L = launched && !(v.mods && v.mods.poise) && this.canLaunch(v), m = launched && !L ? 0.6 : 1;
     v.vel.x += ux * kb * m; v.vel.z += uz * kb * m;
     const up = Math.max(d.up, riposte && d.heavy ? 6 : 0) * (d.heavy ? 1 + heavyP * 0.5 : 1) * (0.8 + 0.4 * sb) * m;
     if (up > 0 && !(v.mods && v.mods.poise)) { v.vel.y = Math.max(v.vel.y, up); if (up > 2) v.ground = false; }
     if (counter) Bus.emit('counter', { a, v, pos });
     if (ssHit) Bus.emit('ssStrike', { a, v, pos });
-    if (this.damage(v, a, dmg, at.kind === 'air' ? 'air' : 'hit', d.heavy, counter || sb >= 1.5) && v.alive) {
+    if (this.damage(v, a, dmg, at.kind === 'air' ? 'air' : 'hit', d.heavy, back || counter || sb >= 1.5) && v.alive) {
       if (held) return; if (L) this.setSt(v, 'tumble'); else if (launched) this.setSt(v, 'stagger', 0.3); else if (v.st !== 'block' && !(v.arm.poise && v.st === 'atk' && !v.atk.kept && !d.heavy) && !(v.grit && !d.heavy && !riposte && this.brace && (v.st === 'charge' || (v.st === 'atk' && v.brain.drums(a))))) this.setSt(v, 'stagger', d.stun + (counter ? 0.15 : 0) + (ssHit ? 0.1 : 0));
     }
   },
@@ -6716,7 +6723,7 @@ const Input = (() => {
 // goal: a second point worth seeing with it, the gate to shoot at: on an upright screen the lens takes the shoulder that shows it and leans to it);
 // Cam.cine(...) lays a cut-scene shot over whatever the camera is doing, Cam.hero(yaw, n) turns the end shot into a low portrait of n winners.
 const Cam = (() => {
-  const C = { snap: true, mode: 'menu', yaw: 0, viewYaw: 0, pitch: 0.2, fov: 62, idle: 0, t: 0, pos: V3(0, 12, 26), look: V3(), lookS: V3(), piv: V3(), focus: V3(), sweep: 0, orbit: 0, kickP: V3(), kickV: V3(), fovK: 0, lock: 0, orbitR: 7.5, killer: null, deadT: 0, focusHint: null, vOffW: 0, heroN: 0, heroYaw: 0, heroT: 0 };
+  const C = { snap: true, mode: 'menu', yaw: 0, viewYaw: 0, pitch: 0.2, fov: 62, idle: 0, t: 0, pos: V3(0, 12, 26), look: V3(), lookS: V3(), piv: V3(), focus: V3(), sweep: 0, orbit: 0, kickP: V3(), kickV: V3(), fovK: 0, lock: 0, orbitR: 7.5, killer: null, deadT: 0, focusHint: null, vOffW: 0, heroN: 0, heroYaw: 0, heroUp: 0, heroT: 0 };
   const MENU = V3(-8, 0, 9), OUT = MENU.clone().normalize(), MENU_YAW = Math.atan2(OUT.x, OUT.z), MF0 = { sx: 0.2, sy: 0, hf: 0.6, yc: 1.02, span: 2.15, fov: 50, el: 0.08, ax: 0, az: 0 }, LOOK0 = { x: 0, y: 0 };
   // d: lens distance (m), fov: vertical (deg), feet: where the player's feet stand (0 top, 1 bottom), low: the lowest they may sink to make room for a high target,
   // top: how high a target may climb, gap: angle wanted between player and target, cap: how far the lens may swing round for it, slip: sideways step in free view (m)
@@ -6739,7 +6746,7 @@ const Cam = (() => {
     if ((mode === 'play' && was === 'intro') || (mode === 'dead' && was === 'play') || (mode === 'play' && was === 'dead' && C.pos.distanceTo(C.piv) < 3)) { fromW = 1; fromD = 0.35; fromP.copy(C.pos); fromL.copy(C.lookS); }
     C.mode = mode;
   }
-  function hero(yaw, n, wedge) { cineStop(true); C.heroYaw = yaw; C.wedge = !!wedge; C.heroN = Math.max(1, n); C.heroT = 0; C.tilt = 0; C.snap = true; }
+  function hero(yaw, n, wedge, up = 0) { cineStop(true); C.heroYaw = yaw; C.heroUp = up; /* (how high the winner stands: on the ball of Harpastum) */ C.wedge = !!wedge; C.heroN = Math.max(1, n); C.heroT = 0; C.tilt = 0; C.snap = true; }
   // impulses: kick() pushes a damped spring on the lens position (14.8 rad/s, one overshoot), fovPunch() nudges the lens angle, dip() drops the lens and lets it ride back up
   function kick(dir, amt) { C.kickV.addScaledVector(dir, amt * motionK()); }
   function dip(amt) { C.kickV.y -= amt * motionK(); }
@@ -6915,8 +6922,9 @@ const Cam = (() => {
       C.heroT += dt; const n = C.heroN, f = C.focus, fv = tall ? 54 : 42, half = (n - 1) * (tall ? 0.75 : 1.15) + 1, d = clamp(half / (Math.tan(fv * RAD / 2) * (cam ? cam.aspect : 1.78)), tall ? 4.6 : 4.4, 11), u = REDUCED_MOTION ? 0.5 : smooth(0, 5, C.heroT), a = C.heroYaw + lerp(-0.62, 0.34, u);
       wantPos.set(f.x + Math.sin(a) * (d + 0.9 - u * 0.9), 0.55 + u * 0.35, f.z + Math.cos(a) * (d + 0.9 - u * 0.9)); wantLook.set(f.x, tall ? 1.3 : 1.42, f.z); fov = fv; rigid = true;
       if (C.wedge && tall) { const D = 5.5 - u * 0.7, A = C.heroYaw + lerp(-0.34, 0.2, u); wantPos.set(f.x + Math.sin(A) * D, 0.5 + u * 0.3, f.z + Math.cos(A) * D); wantLook.set(f.x, 1.62, f.z); }
+      if (C.heroUp) { const D = tall ? 8.1 - u * 0.6 : 7.1 - u * 0.3, A = C.heroYaw + lerp(-0.3, 0.2, u); wantPos.set(f.x + Math.sin(A) * D, tall ? 1 + u * 0.3 : 0.75 + u * 0.15, f.z + Math.cos(A) * D); wantLook.set(f.x, C.heroUp * 0.5 + (tall ? 1.2 : 1.6), f.z); } // (far enough back for him, what he stands on, and the score above him)
       { // words over the winner's head (C.under: how far down the picture they reach): the camera looks up until he stands below them, as long as his feet stay in sight
-        const D = Math.max(1, Math.hypot(wantPos.x - f.x, wantPos.z - f.z)), hv = fov * RAD / 2, p0 = Math.atan2(wantLook.y - wantPos.y, D), up = C.under > 0 ? Math.min(Math.atan2(2.25 - wantPos.y, D) - Math.atan((1 - 2 * C.under) * Math.tan(hv)), Math.atan2(-wantPos.y, D) + hv * 0.94) - p0 : 0;
+        const D = Math.max(1, Math.hypot(wantPos.x - f.x, wantPos.z - f.z)), hv = fov * RAD / 2, p0 = Math.atan2(wantLook.y - wantPos.y, D), up = C.under > 0 ? Math.min(Math.atan2(C.heroUp + 2.25 - wantPos.y, D) - Math.atan((1 - 2 * C.under) * Math.tan(hv)), Math.atan2(C.heroUp * 0.5 - wantPos.y, D) + hv * 0.94) - p0 : 0;
         C.tilt = REDUCED_MOTION ? Math.max(0, up) : damp(C.tilt || 0, Math.max(0, up), 5, dt); if (C.tilt > 1e-4) wantLook.y = wantPos.y + Math.tan(p0 + C.tilt) * D;
       }
     } else if (C.mode === 'end') {
@@ -6947,7 +6955,7 @@ const Cam = (() => {
 // Four places and nothing else: a column under the top edge (score, health, fury, crowd, short lines, one banner), a second one for tips and the card when you fall, small labels on the fighters (#wui),
 // and the rim of the screen (who is out of sight, who hit me, how badly I am hurt). What a player must know while striking stands at the feet of the fighters: FX.signs draws it.
 const HUD = (() => {
-  const E = {}, _v = V3(), P = [0, 0, false]; let camRef, W = 1, H = 1, board = false, tipT = 0, tall = false;
+  const E = {}, _v = V3(), P = [0, 0, false]; let camRef, W = 1, H = 1, board = false, tipT = 0, tipAge = 0, tipMin = 0, tipIs = '', tipQ = null, tall = false;
   // cached DOM writes: a value that did not change costs one comparison
   const tx = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } };
   const sty = (e, k, v) => { const c = e._s || (e._s = {}); if (c[k] !== v) { c[k] = v; e.style[k] = v; } };
@@ -6974,7 +6982,7 @@ const HUD = (() => {
     E.hud.classList.toggle('on', on); E.wui.style.display = on ? '' : 'none';
     if (!on) { for (const p of PL.values()) p.el.remove(); PL.clear(); E.feed.innerHTML = ''; E.intro.innerHTML = ''; mode(null); favor(null); objective(null); rounds(null); finale(false); stage(''); respawn(null); slain(null); }
     for (const n of NUM) if (n.on) { n.on = false; sty(n.el, 'display', 'none'); } for (const a of ARR) sty(a.el, 'display', 'none'); sty(E.chip, 'display', 'none'); CH.t = 0; sty(E.hurt, 'opacity', '0'); hurtA = 0; sty(E.vignette, 'opacity', '0'); sty(E.speedlines, 'opacity', '0');
-    annClear(); AN.q = null; RW.t = 0; hid(E.acc, true); tipT = 0; E.tip.classList.remove('on'); hid(E.radar, true); RA.acc = 1; HN.t = 0; HN.dev = ''; HN.on = false; cls(E.hints, 'on', false); hid(E.hints, true);
+    annClear(); AN.q = null; RW.t = 0; hid(E.acc, true); tipT = 0; tipQ = null; E.tip.classList.remove('on'); hid(E.radar, true); RA.acc = 1; HN.t = 0; HN.dev = ''; HN.on = false; cls(E.hints, 'on', false); hid(E.hints, true);
     V.hp = -1; V.ghost = 1; V.hold = 0; V.fury = -1; V.low = false; boardKey = ''; LAY.t = 0;
     if (on && TC.root) TC.root.classList.toggle('known', !!(Prog.S && Prog.S.stats && (Prog.S.stats.matches || 0) >= 5)); // after five matches the icons are enough
   }
@@ -7047,7 +7055,11 @@ const HUD = (() => {
   }
 
   // ---- tips, key hints, the card when you fall
-  function tip(text, dur = 4) { tx(E.tip, (text || '').replace(/ · /g, '\u00a0· ')); /* (a dot never starts a line) */ tipT = text ? dur : 0; E.tip.classList.toggle('on', !!text); LAY.t = 0; } // (not through the cache: a mode may take the class away itself)
+  // a line that nobody can have read yet is not thrown off: the new one waits its turn (one at a time, and not for long), unless it answers a press (now)
+  function tip(text, dur = 4, now = false) {
+    text = (text || '').replace(/ · /g, '\u00a0· '); /* (a dot never starts a line) */ if (!now && text && text !== tipIs && tipT > 0 && tipAge < tipMin && E.tip.classList.contains('on')) { tipQ = [text, dur, 0]; return; }
+    tipQ = null; tipIs = text; tipAge = 0; tipMin = Math.min(dur, text.length / 17); tx(E.tip, text); tipT = text ? dur : 0; E.tip.classList.toggle('on', !!text); LAY.t = 0;
+  } // (not through the cache: a mode may take the class away itself)
   // the first matches: a strip of controls for the device in hand for about 20 s of play (on a phone one line at a time, in turn with the tip)
   const HN = { t: 0, on: false, dev: '', i: -1 };
   function hintChip(a, w) { const K = { kb: { move: 'WASD', jump: 'Space', boost: 'Shift', atk: 'LMB', block: 'RMB', lock: 'Q' }, pad: { move: 'L-stick', jump: 'A', boost: 'B', atk: 'X', block: 'LB', lock: 'Y' } }; let g = ''; if (Input.glyph) { try { g = Input.glyph(a) || ''; } catch (e) { g = ''; } } return `<span class="hn h-${a}">${g || `<b>${(K[Input.device] || K.kb)[a] || a}</b>`} ${w}</span>`; }
@@ -7063,7 +7075,7 @@ const HUD = (() => {
   function hints(dt) {
     const S = Prog.S, ok = S && S.stats && (S.stats.matches || 0) < 3 && !(S.tut && S.tut.done) && Match.mode !== 'training' && (Match.phase === 'play' || Match.phase === 'count');
     if (!ok) { if (HN.on) { HN.on = false; cls(E.hints, 'on', false); hid(E.hints, true); LAY.t = 0; } return; }
-    if (Match.phase === 'play') HN.t += dt; const touch = Input.device === 'touch', guard = !touch && GD.s > 0, all = HN.t > 0.6 && HN.t < 20 && tipT <= 0, want = all || guard; cls(E.hints, 'now', guard); cls(E.hints, 'solo', guard && !all); cls(E.hints, 'lit', guard && GD.t > 0);
+    if (Match.phase === 'play' && tipT <= 0) HN.t += dt; /* (a line that covers the strip stops its clock: each hint gets its time) */ const touch = Input.device === 'touch', guard = !touch && GD.s > 0, all = HN.t > 0.6 && HN.t < 20 && tipT <= 0, want = all || guard; cls(E.hints, 'now', guard); cls(E.hints, 'solo', guard && !all); cls(E.hints, 'lit', guard && GD.t > 0);
     if (touch && want) { const i = ((HN.t / 5.5) | 0) % 3; if (i !== HN.i) { HN.i = i; E.hints.dataset.i = i; } }
     if (want && HN.dev !== Input.device) { HN.dev = Input.device; cls(E.hints, 'one', touch); HN.i = -1; E.hints.innerHTML = touch ? '<span class="hn"><b>Strike</b> tap to strike · hold for a heavy blow</span><span class="hn"><b>Block</b> hold it against blows, tap as one lands to parry</span><span class="hn"><b>Boost</b> to go supersonic and demolish</span>' : hintChip('move', 'move') + hintChip('atk', 'strike · hold heavy') + hintChip('block', 'block<span class="hx">: hold it against blows, tap as one lands to parry</span><span class="hy"> · parry</span>') + hintChip('boost', 'boost') + hintChip('jump', 'jump') + hintChip('lock', 'target cam'); }
     if (want !== HN.on) { HN.on = want; hid(E.hints, !want); cls(E.hints, 'on', want); LAY.t = 0; }
@@ -7283,7 +7295,7 @@ const HUD = (() => {
   function stage(s) { cls(document.body, 'introon', s === 'intro'); cls(document.body, 'over', s === 'over'); }
   function update(dt, glads, me, lockT, lockOn) {
     W = innerWidth; H = innerHeight; V.dt = dt; V.me = me; const ph = Match.phase; stage(ph === 'intro' ? 'intro' : ph === 'end' || ph === 'celebrate' ? 'over' : '');
-    annTick(dt); if (tipT > 0 && !(tall && AN.el && AN.h)) { tipT -= dt; if (tipT <= 0) { E.tip.classList.remove('on'); LAY.t = 0.2; } } // (on an upright phone the tip waits while a banner has the lane)
+    annTick(dt); if (tipT > 0 && !(tall && AN.el && AN.h)) { tipT -= dt; tipAge += dt; if (tipT <= 0) { E.tip.classList.remove('on'); LAY.t = 0.2; } } if (tipQ) { if (tipT <= 0 || tipAge >= tipMin) tip(tipQ[0], tipQ[1]); else if ((tipQ[2] += dt) > 7) tipQ = null; } // (on an upright phone the tip waits while a banner has the lane)
     if (RW.t > 0) { RW.t -= dt; if (RW.t <= 0.25) cls(E.acc, 'out', true); if (RW.t <= 0) hid(E.acc, true); }
     layout(dt); LAY.lim = (LAY.col || 130) + (AN.el ? AN.h : 0); if (tall && LAY.low) LAY.lim = Math.max(LAY.lim, LAY.col + LAY.low);
     nB = 0; for (const r of KB) keep((r.left + r.right) / 2, r.top, r.width, r.height); if (!E.radar.hidden && RA.w) keep(E.radar.offsetLeft + RA.w / 2, E.radar.offsetTop, RA.w, RA.h); if (AN.el && !AN.h) keep(W / 2, LAY.col + AN.el.offsetTop, AN.el.offsetWidth, AN.el.offsetHeight); // (the count hangs below the lane)
@@ -7321,7 +7333,7 @@ const HUD = (() => {
       c.fillStyle = '#fff6dc'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = '#1c0d04'; c.stroke();
     }
   }
-  return { init, show, score, clock, sub, feed, line, chat, acc, ann, tip, intro, vitals, respawn, scoreboard, num, blow, chip, update, hurtDir, slain, edgeArrow, furyPad, favor, objective, rounds, finale, mode, applyScale, get slot() { return E.hudSlot; }, get board() { return board; }, E };
+  return { init, show, score, clock, sub, feed, line, chat, acc, ann, tip, intro, vitals, respawn, scoreboard, num, blow, chip, update, hurtDir, slain, edgeArrow, furyPad, favor, objective, rounds, finale, mode, applyScale, get slot() { return E.hudSlot; }, get board() { return board; }, get talk() { return tipT > 0 || !!tipQ; }, E }; // (talk: the strip has something to say, whoever can wait does)
 })();
 
 // ---------------------------------------------------------------- item pictures (the real models, photographed for the menus)
@@ -7508,7 +7520,7 @@ const Prog = (() => {
   // ---------- save v3: whatever was stored (v3, else v2) is deep-merged onto fresh() and then repaired, so a damaged or older save can never break a menu.
   // merge(): keys that fresh() knows keep their type (a wrong-typed or non-finite value falls back to the default); keys it does not know (fields other
   // modules add lazily) are carried over untouched.
-  const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o), fin = (v) => typeof v === 'number' && isFinite(v);
+  const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o), fin = (v) => typeof v === 'number' && isFinite(v), EASE = 0.15; // (EASE: the most that rivals ease off or step up, see skillFor)
   function merge(base, src) {
     if (!isObj(src)) return base;
     for (const k of Object.keys(src)) {
@@ -7537,7 +7549,7 @@ const Prog = (() => {
     for (const k of KEYS) { const id = s.equip[k], it = BY[id]; if (!it || it.k !== k || (!(id in own) && id !== trial(own))) s.equip[k] = DEFAULT_COS[k]; } s.equip.gilt = giltMask(s.equip, s.gilt);
     const seen = new Set(), known = new Set(CH.map((c) => c[0]));
     s.chal = (Array.isArray(s.chal) ? s.chal : []).filter((c) => isObj(c) && known.has(c.k) && !seen.has(c.k) && typeof c.t === 'string' && c.t && fin(c.n) && c.n > 0 && fin(c.p) && c.p >= 0 && c.p < c.n && seen.add(c.k)).slice(0, 3);
-    for (const k of ['spoils', 'shield', 'fastTrack', 'meta']) if (k in s && !isObj(s[k])) delete s[k]; if ('twists' in s) s.twists = (Array.isArray(s.twists) ? s.twists : []).filter((x) => typeof x === 'string').slice(-12); if ('twist' in s && typeof s.twist !== 'string') delete s.twist;
+    for (const k of ['spoils', 'shield', 'fastTrack', 'meta', 'ease']) if (k in s && !isObj(s[k])) delete s[k]; if (s.ease) for (const k of Object.keys(s.ease)) s.ease[k] = fin(s.ease[k]) ? clamp(s.ease[k], -EASE, EASE) : 0; if ('twists' in s) s.twists = (Array.isArray(s.twists) ? s.twists : []).filter((x) => typeof x === 'string').slice(-12); if ('twist' in s && typeof s.twist !== 'string') delete s.twist;
     { const o = {}; for (const k in s.rate) if (fin(s.rate[k]) && s.rate[k] >= 0) o[k] = s.rate[k]; s.rate = o; const l = {}; for (const k in s.led) { const e = s.led[k]; if (Array.isArray(e) && fin(e[0]) && fin(e[1])) l[k] = [e[0], e[1]]; } s.led = l; if ('swap' in s && !fin(s.swap)) delete s.swap; }
     const st = s.settings;
     for (const k of Object.keys(SET_DEF)) if (k in st && (typeof st[k] !== typeof SET_DEF[k] || (typeof st[k] === 'number' && !fin(st[k])))) delete st[k];
@@ -7600,13 +7612,14 @@ const Prog = (() => {
   // loop-3: pity timers live in S.spoils (lazy; S5 adds the deep-merge migration): pity counts spoils since the last Import+, pityX since the last Exotic+
   const PITY = 12, PITY_X = 25;
   const spoils = () => S.spoils || (S.spoils = { pity: 0, pityX: 0, gold: 0, total: 0 });
+  let eve = 1e9; // the fights he had behind him before the last one: what the third pays after it is counted (contracts, feats, their levels) still belongs to it
   function rollDrop(minR = 1) {
     const sp = spoils();
     const x = Math.random(); let r = x < 0.004 ? 6 : x < 0.02 ? 5 : x < 0.07 ? 4 : x < 0.2 ? 3 : x < 0.5 ? 2 : 1;
     r = Math.max(r, minR, (sp.pity || 0) >= PITY ? 4 : 0, (sp.pityX || 0) >= PITY_X ? 5 : 0);
     let id = null;
-    const low = Math.max(minR, (sp.pity || 0) >= PITY ? 4 : 0, (sp.pityX || 0) >= PITY_X ? 5 : 0), early = (S.stats.matches || 0) + (S.stats.runs || 0) < 3, of = (rr, seen) => { const c = ITEMS.filter((i) => i.r === rr && !(i.id in S.own) && !onRoad.has(i.id) && canUse(i) && (!seen || GILD.includes(i.slot) || i.slot === 'cape')); if (c.length) id = pick(c).id; };
-    if (early) for (let rr = r; rr >= low && !id; rr--) of(rr, 1); if (early) for (let rr = r + 1; rr <= Math.min(6, Math.max(low, r + 1, 3)) && !id; rr++) of(rr, 1); // (the first fights pay in things one can see on the man, before any title)
+    const low = Math.max(minR, (sp.pity || 0) >= PITY ? 4 : 0, (sp.pityX || 0) >= PITY_X ? 5 : 0), early = Math.min(eve, S.stats.matches || 0) < 3, of = (rr, seen) => { const c = ITEMS.filter((i) => i.r === rr && !(i.id in S.own) && !onRoad.has(i.id) && canUse(i) && (!seen || GILD.includes(i.slot) || i.slot === 'cape')); if (c.length) id = pick(c).id; };
+    if (early) for (let rr = r; rr >= low && !id; rr--) of(rr, 1); if (early) for (let rr = r + 1; rr <= Math.min(6, Math.max(low, r + 1, 4)) && !id; rr++) of(rr, 1); // (the first fights pay in things one can see on the man, before any title)
     for (let rr = r; rr >= low && !id; rr--) of(rr); for (let rr = r + 1; rr <= Math.min(6, Math.max(low, r + 1)) && !id; rr++) of(rr); for (let rr = low - 1; rr >= 1 && !id; rr--) of(rr); // (when the promised rarity is all owned: the next better one, then something lesser. No further up, or a common chest would soon hand out what one chest in 250 holds)
     if (!id) { sp.pity = (sp.pity || 0) + 1; sp.pityX = (sp.pityX || 0) + 1; return null; }
     const got = BY[id].r; sp.total = (sp.total || 0) + 1; sp.pity = got >= 4 ? 0 : (sp.pity || 0) + 1; sp.pityX = got >= 5 ? 0 : (sp.pityX || 0) + 1;
@@ -7666,7 +7679,19 @@ const Prog = (() => {
     const pl = pityLeft(); if (S.spoils && pl < 6 && promise()) out.push({ id: 'pity', left: pl, m: pl + 2, far: 0, t: `${RAR[4].n} spoils`, s: pl ? `guaranteed in ${pl} chest${pl > 1 ? 's' : ''}` : 'guaranteed in the next chest', q: pl <= 2 ? `${RAR[4].n} spoils are close` : `${RAR[4].n} spoils guaranteed in ${pl} chests`, ic: 'chest' });
     out.forEach((l, i) => { l.o = l.m - (l.up || 0) + i * 0.01 + (stale(l) ? 500 : 0); }); out.sort((a, b) => a.o - b.o); for (let i = out.length; i--;) if (out[i].k && out.findIndex((x) => x.k === out[i].k) < i) out.splice(i, 1); /* (a contract, a challenge and a feat may ask for the same deed: the nearest one speaks) */ out.forEach((l) => { l.hot = l.m <= 1 && l.one !== false && !l.warn; }); return out.slice(0, 3);
   }
-  function skillFor(mode) { const m = S.mmr[mode] != null ? S.mmr[mode] : (S.mmr.standard + S.mmr.doubles + S.mmr.duel) / 3 || 250; return clamp(0.1 + (m / 2200) * 0.85, 0.08, (S.stats.matches || 0) < 3 ? 0.2 : 0.95); } // (the first three matches are fought in Bronze, whatever the first win was worth)
+  // fights that fit: S.ease[mode] = how much weaker (skill, 0.116 = one rank tier) the rivals of a mode come after defeats; below zero: how much stronger, for somebody who wins hands down while the points still climb. A defeat
+  // adds to it (a clear one and a second in a row add more), a win takes some of it away, so that everybody ends up with fights that can go either way. From Platinum up it fades: the top of the ladder is the real thing.
+  // Mates keep their strength (mates = true), and the Gauntlet has a ramp of its own
+  const strength = (m) => 0.1 + (m / 2200) * 0.85;
+  function easeFor(mode) { const e = S.ease || {}, f = (k) => { const c = EASE * (1 - clamp((S.mmr[k] - 900) / 900, 0, 1)); return clamp(+e[k] || 0, -c, c); }; return MODES[mode] && MODES[mode].solo ? 0 : S.mmr[mode] != null ? f(mode) : (f('duel') + f('doubles') + f('standard')) / 3; }
+  function skillFor(mode, mates) { const m = S.mmr[mode] != null ? S.mmr[mode] : (S.mmr.standard + S.mmr.doubles + S.mmr.duel) / 3 || 250; const e = easeFor(mode); return clamp(strength(m) - (mates ? 0 : e), 0.06, (S.stats.matches || 0) < 3 ? 0.2 + (mates ? 0 : Math.max(0, -e)) : 0.95); } // (the first three matches are fought in Bronze, whatever the first win was worth)
+  function easeOff(r) {
+    const E = S.ease || (S.ease = {}), k = r.mode, d = Math.abs(r.margin || 0), w = d / Math.max(1, r.total || d), clear = d >= 4 && w >= 0.3, easy = d >= 5 && w >= 0.6; let e = E[k] || 0; // (seven to two is clear, seven to one was no fight)
+    if (r.win) e = e > 0 ? Math.max(0, e - (clear ? 0.06 : 0.035)) : e - (easy ? 0.03 : 0); else e = (e < 0 ? e / 2 : e) + 0.03 + (S.streak <= -1 ? 0.015 : 0) + (easy ? 0.03 : clear ? 0.015 : 0);
+    if (!r.forfeit) E[k] = clamp(e, -EASE, EASE);
+  }
+  // after the first three matches (whatever they were), easy by design, the fights go on from where they stood instead of jumping a class
+  function easeIn() { const E = S.ease || (S.ease = {}); for (const q in S.mmr) E[q] = clamp((E[q] || 0) + Math.max(0, strength(S.mmr[q]) - 0.2), -EASE, EASE); }
   function botLoadout(skill) {
     const mine = S ? S.equip.helmet : '', pickSlot = (k) => { const pool = ITEMS.filter((i) => i.k === k && i.id !== mine && i.r <= Math.round(1 + skill * 6 + rand(-1, 1.5))); return pick(pool.length ? pool : ITEMS.filter((i) => i.k === k && i.r === 0)).id; };
     const c = {}; for (const k of KEYS) c[k] = pickSlot(k); if (chance(0.5)) c.cape = 'c_none'; c.style = (S && S.stats.matches) && chance(skill < 0.2 ? 0.3 : 0.5) ? pick(ARMS) : DEFAULT_COS.style; return c;
@@ -7675,7 +7700,7 @@ const Prog = (() => {
   function applyMatch(r) {
     const st = r.me.stats, training = r.mode === 'training', real = !training, ranked = real && S.mmr[r.mode] != null, res = { xpLines: [], mode: r.mode, mmrNotes: [] };
     const add = (n, v) => { if (v > 0) res.xpLines.push([n, v]); };
-    const T = S.stats, welcome = real && !r.forfeit && (T.matches || 0) < 3;
+    const T = S.stats, welcome = real && !r.forfeit && (T.matches || 0) < 3; eve = T.matches || 0;
     // bugs-2: training only pays a time-scaled 'Match played' (no Victory, streak, challenge or win credit)
     add('Match played', r.forfeit ? 50 : training ? clamp(Math.round((r.time || 0) / 180 * 150), 25, 150) : 150); if (r.win && !training) add('Victory', 100);
     if (st.favorPeak > 0) add('Crowd favor · ' + Favor.NAMES[st.favorPeak], Favor.XP[st.favorPeak]);
@@ -7715,7 +7740,7 @@ const Prog = (() => {
       if (!placing && ft.run >= 3 && !ft.used) { ft.used = 1; d += 40; res.fast = true; res.mmrNotes.push('Fast track +40'); }
       // loop-8: a fresh tier promotion carries a 3-match shield that absorbs a demotion
       if (!placing && !r.win && (sh[r.mode] || 0) > 0 && rankOf(Math.max(0, m0 + d)).tier < rankOf(m0).tier) { d = 0; res.shielded = true; }
-      const m1 = Math.max(0, m0 + d); S.mmr[r.mode] = m1; S.games[r.mode] = g + 1; S.best[r.mode] = g < 3 ? m1 : Math.max(S.best[r.mode] || 0, m1);
+      const m1 = Math.max(0, m0 + d); S.mmr[r.mode] = m1; S.games[r.mode] = g + 1; S.best[r.mode] = g < 3 ? m1 : Math.max(S.best[r.mode] || 0, m1); easeOff(r);
       Object.assign(res, { m0, m1, d, placing, placeN: g + 1, r0: rankOf(m0), r1: rankOf(m1) });
       res.tierUp = !placing && m1 > m0 && rankOf(m1).tier > rankOf(m0).tier; res.first = g + 1 === 3;
       if (res.tierUp) sh[r.mode] = 3; else if ((sh[r.mode] || 0) > 0) sh[r.mode]--;
@@ -7726,12 +7751,12 @@ const Prog = (() => {
     }
     if (ranked) { S.streak = r.win ? Math.max(1, S.streak + 1) : Math.min(-1, S.streak - 1); S.bestStreak = Math.max(S.bestStreak, S.streak); }
     res.streak = training ? 0 : S.streak;
-    if (!training) { T.matches++; if (MODES[r.mode].solo) T.runs = (T.runs || 0) + 1; else if (r.win) T.wins++; T.ko += st.ko; T.de += st.de; T.as += st.as + (st.gas || 0); T.demo += st.demo; T.par += st.par; T.bless += st.bless; T.dmg += st.dmg; if (r.mvp) T.mvp++; } // practice on the dummies is not a career match
+    if (!training) { if ((T.matches || 0) === 2) easeIn(); T.matches++; if (MODES[r.mode].solo) T.runs = (T.runs || 0) + 1; else if (r.win) T.wins++; T.ko += st.ko; T.de += st.de; T.as += st.as + (st.gas || 0); T.demo += st.demo; T.par += st.par; T.bless += st.bless; T.dmg += st.dmg; if (r.mvp) T.mvp++; } // practice on the dummies is not a career match
     T.time += r.time || 0;
     res.drops = S.pending.slice(); res.next = nextUp(r.mode); res.pityLeft = pityLeft();
     save(); return res;
   }
-  return { MARKS, mastery, markPay, byMark, setGilt, rollGilt, ROAD, END, LAST, LAP, lapAt, roadAt, near, lead, est, learn, canDo, canSwap, swap, roadNext, roadLevel, trial, checkTrial, glyph, RAR, SLOTS, ITEMS, BY, MODES, NAMES, TIERS, rankOf, rankSVG, icon, xpFor, load, save, sell, fresh, applyMatch, rollDrop, grant, skillFor, botLoadout, winsTo, nextDiv, nextUp, pityLeft, promise, addXp, chalText, exportCode, readCode, importCode, parse, ahead, adopt, KEY, get S() { return S; }, reset() { const keep = S.settings, n = (S.epoch | 0) + 1; S = fresh(); S.settings = keep; S.epoch = n; S.at = 0; refill(); save(); try { if (Store.get(KEY_V2)) Store.set(KEY_V2, ''); } catch (e) { /* ignore */ } tellMeta('reset'); } }; // a reset also blanks the old v2 save, so it can never come back as the fallback
+  return { MARKS, mastery, markPay, byMark, setGilt, rollGilt, ROAD, END, LAST, LAP, lapAt, roadAt, near, lead, est, learn, canDo, canSwap, swap, roadNext, roadLevel, trial, checkTrial, glyph, RAR, SLOTS, ITEMS, BY, MODES, NAMES, TIERS, rankOf, rankSVG, icon, xpFor, load, save, sell, fresh, applyMatch, rollDrop, grant, skillFor, easeFor, botLoadout, winsTo, nextDiv, nextUp, pityLeft, promise, addXp, chalText, exportCode, readCode, importCode, parse, ahead, adopt, KEY, get S() { return S; }, reset() { const keep = S.settings, n = (S.epoch | 0) + 1; S = fresh(); S.settings = keep; S.epoch = n; S.at = 0; refill(); save(); try { if (Store.get(KEY_V2)) Store.set(KEY_V2, ''); } catch (e) { /* ignore */ } tellMeta('reset'); } }; // a reset also blanks the old v2 save, so it can never come back as the fallback
 })();
 
 // ---------------------------------------------------------------- meta: reasons to come back (save tools, rivals, daily contracts, records, feats, the bounty)
@@ -7814,7 +7839,7 @@ const Meta = (() => {
   // ---------- rivals: a fixed cast with looks, temperaments and a head-to-head record against you; whoever KOs you most becomes your Nemesis
   // how(): how to beat this man, said at the first count of a duel (what he does: AI.Brain.manner) · up: skill that makes up for what his manner costs him · B(b): how a temperament bends the bot's band row (AI.BANDS) · swag: how often they showboat after a KO · hi / hit (they KO you) / hurt (you KO them): chat
   const TEMPER = {
-    brute: { n: 'Brawler', how: () => 'Opens with a heavy blow: step back, then strike.', up: -0.05, swag: 0.3, B: (b) => ({ demo: Math.min(0.45, Math.max(b.demo, 0.06) + 0.1), fury: Math.max(25, Math.min(b.fury, 50) - 5), hvb: Math.min(0.9, b.hvb + 0.2) }), hi: ['No tricks. Just iron.', 'I am going to enjoy this.', 'Try to stay on your feet.'], hit: ['Stay down.', 'Too slow!', 'Is that all?'], hurt: ['Lucky.', 'That one I felt.', 'Again. Harder.'] },
+    brute: { n: 'Brawler', how: () => 'Opens with a heavy blow: step back, then strike.', up: -0.05, swag: 0.3, B: (b) => ({ demo: b.demo ? Math.min(0.45, b.demo + 0.1) : 0, fury: b.demo ? Math.max(25, b.fury - 5) : b.fury, hvb: Math.min(0.9, b.hvb + 0.2) }), hi: ['No tricks. Just iron.', 'I am going to enjoy this.', 'Try to stay on your feet.'], hit: ['Stay down.', 'Too slow!', 'Is that all?'], hurt: ['Lucky.', 'That one I felt.', 'Again. Harder.'] },
     showman: { n: 'Showman', how: () => 'Shows off after a good hit: strike then.', up: 0.03, swag: 0.7, B: (b) => ({ combo: 3, hvb: Math.min(0.9, b.hvb + 0.1) }), hi: ['Smile. They are all watching.', 'Do try to make it look close.', 'Listen to them. That is for me.'], hit: ['Did everyone see that?', 'For the cheap seats!', 'Encore?'], hurt: ['Careful, the face!', 'A little applause for the challenger.', 'Rude.'] },
     stoic: { n: 'Stoic', how: () => `Waits behind the shield: hold ${Input.keyName('atk')} to break it.`, up: 0.04, swag: 0, B: (b) => ({ par: Math.min(0.6, b.par + 0.2), wall: Math.min(0.95, b.wall + 0.2) }), hi: ['Begin.', 'We shall see.', 'The sand decides.'], hit: ['As expected.', 'Hm.', 'Breathe. Try again.'], hurt: ['Well struck.', 'Good.', 'Noted.'] },
     duelist: { n: 'Duelist', how: () => 'Keeps away and punishes a miss: strike only in reach.', up: 0.07, swag: 0.2, B: (b) => ({ par: Math.min(0.6, b.par + 0.1), jit: Math.max(0.03, b.jit * 0.7), hc: Math.min(0.95, b.hc + 0.2) }), hi: ['Show me your guard.', 'I have studied you.', 'Three exchanges. Then it ends.'], hit: ['Your guard drops when you rush.', 'Sloppy.', 'Read like a scroll.'], hurt: ['Clean. I will allow it.', 'So you can fight.', 'Interesting.'] },
@@ -7845,15 +7870,15 @@ const Meta = (() => {
   const rec = (id) => { const d = D(); return d.riv[id] || (d.riv[id] = { w: 0, l: 0, ko: 0, de: 0, met: 0, run: 0, g: 0, t: 0, last: '' }); };
   const myName = () => String(Prog.S.name || '').toLowerCase();
   // Match.NAMESHUF() hands its shuffled names here. Bots take names with pop(): team-mates first, then the other side — so rivals go just before the tail.
-  let force = null, lastMet = []; const green = () => (Prog.S.stats.matches || 0) < 3, FIRST = ['flamma', 'tetraites', 'priscus', 'tigris', 'scylax']; // somebody's first three matches: whom a duel is drawn from (short blades only: spears and mauls were a lottery for a beginner)
+  let force = null, lastMet = []; const green = () => (Prog.S.stats.matches || 0) < 3, FIRST = ['flamma', 'tetraites', 'priscus', 'tigris', 'scylax'], SHORT = FIRST.concat('achillia', 'spiculus'); // somebody's first three matches: whom a duel is drawn from (short blades only: spears and mauls were a lottery for a beginner). Later they stay away until the fights have reached the strength of Silver (SHORT)
   function seat(a, M) {
     try {
       const mode = M && M.mode, def = Prog.MODES[mode]; if (!M || M.attract || !def || mode === 'training') return a;
-      const d = D(), me = myName(), size = def.size, plain = a.filter((n) => !RIV_NAME[n] && n.toLowerCase() !== me), first = size === 1 && green(), pool = CAST.filter((r) => r.n.toLowerCase() !== me), picks = [];
+      const d = D(), me = myName(), size = def.size, plain = a.filter((n) => !RIV_NAME[n] && n.toLowerCase() !== me), first = size === 1 && (green() || Prog.skillFor(mode) < 0.24), pool = CAST.filter((r) => r.n.toLowerCase() !== me), picks = [];
       let n = Math.min(size, pool.length, size === 1 ? (first || chance(0.85) ? 1 : 0) : size === 2 ? 1 + (chance(0.4) ? 1 : 0) : 1 + (chance(0.65) ? 1 : 0) + (chance(0.2) ? 1 : 0));
       if (force && RIV[force] && pool.includes(RIV[force]) && mode === 'duel') { picks.push(RIV[force]); n = 1; }
       while (picks.length < n) { // weighted: the Nemesis three times as often, the unmet a little more, last match's faces rarely
-        const opts = pool.filter((r) => !picks.includes(r) && (!first || FIRST.includes(r.id))), w = opts.map((r) => { const c = d.riv[r.id]; return (r.id === d.nem ? 3 : 1) * (!c || !c.met ? 1.6 : 1) * (lastMet.includes(r.id) ? 0.25 : 1); });
+        const opts = pool.filter((r) => !picks.includes(r) && (!first || (green() ? FIRST : SHORT).includes(r.id))), w = opts.map((r) => { const c = d.riv[r.id]; return (r.id === d.nem ? 3 : 1) * (!c || !c.met ? 1.6 : 1) * (lastMet.includes(r.id) ? 0.25 : 1); });
         let x = Math.random() * w.reduce((p, q) => p + q, 0), i = 0; while (i < opts.length - 1 && (x -= w[i]) > 0) i++;
         picks.push(opts[i]);
       }
@@ -7867,7 +7892,7 @@ const Meta = (() => {
     const d = D(), c = d.riv[r.id], ease = clamp(((Prog.S.stats.matches || 0) - 3) / 8, 0, 1), T = TEMPER[r.tm];
     g.rival = r; g.nemesis = d.nem === r.id;
     const off = r.off + (green() ? 0 : T.up); g.skill = clamp(Prog.skillFor(M.mode) + (off > 0 ? off * ease : off) + (green() ? 0 : clamp(c ? c.run : 0, -3, 3) * 0.012), 0.05, 0.97); // a rival you keep beating trains; one who keeps beating you eases off
-    g.brain = new AI.Brain(g); if (!green()) { g.brain.B = Object.assign({}, g.brain.B, T.B(g.brain.B)); g.brain.tm = r.tm; g.grit = r.tm === 'brute'; } g.swagger = T.swag; // (no temper and no training in somebody's first three matches)
+    g.brain = new AI.Brain(g); if (!green()) { g.brain.B = Object.assign({}, g.brain.B, T.B(g.brain.B)); g.brain.tm = r.tm; g.grit = r.tm === 'brute' && g.brain.band > 0; } g.swagger = T.swag; // (no temper and no training in somebody's first three matches)
     g.lvl = Math.max(2, Math.round(5 + g.skill * 60 + r.off * 40)); g.bandName = AI.bandName(g.skill);
     g.cos = Object.assign({}, DEFAULT_COS, r.cos, r.cos.style ? null : { style: pick(Object.keys(STYLES)) }); g.arm = STYLES[g.cos.style]; g.skin = Rig.SKIN[r.skin] || g.skin; if (g.rig) g.rig.setLook({ cos: g.cos, skin: g.skin });
     g.baseTitle = g.titleName = g.nemesis ? 'Your Nemesis' : r.ep;
@@ -8429,7 +8454,7 @@ void main() {
 __G.Spoils = Spoils;
 
 // ---------------------------------------------------------------- menus & screens
-const TIPS = ['Tap Block just as a blow lands to PARRY and stagger your foe.', 'At supersonic speed, hit a foe from behind or off balance to DEMOLISH them. Head-on they only fly.', 'A raised shield stops a supersonic charge dead.', 'Rivals learn. Use the same trick too often and they will wait for it.', 'Hold Strike to charge a heavy blow. It breaks guards.', 'Jump, then jump again with a direction to dodge-strike.', 'Hold Strike in the air to Meteor Slam the sand.', 'Launch a foe into the wall for a WALL SPLAT.', 'Amphorae refill all your fury. Small pads give a little.', "Grab the Emperor's Blessing for full fury and gilded damage.", 'Block + Boost is a bash behind your guard. Fast enough, it demolishes.', 'Boost in the air and hold Jump to fly.', 'Faster strikes hit harder. Momentum is damage.', 'Jump at the wall in mid-air to wall-kick.'];
+const TIPS = ['Tap Block just as a blow lands to PARRY and stagger your foe.', 'At supersonic speed, hit a foe from behind or off balance to DEMOLISH them. Head-on they only fly.', 'A raised shield stops a supersonic charge dead.', 'Rivals learn. Use the same trick too often and they will wait for it.', 'Hold Strike to charge a heavy blow. It breaks guards.', 'Jump, then jump again with a direction to dodge-strike.', 'Hold Strike in the air to Meteor Slam the sand.', 'Launch a foe into the wall for a WALL SPLAT.', 'Amphorae refill all your fury. Small pads give a little.', "Grab the Emperor's Blessing for full fury and gilded damage.", 'Block + Boost is a bash behind your guard. Fast enough, it demolishes.', 'Boost in the air and hold Jump to fly.', 'Faster strikes hit harder. Momentum is damage.', 'Jump at the wall in mid-air to wall-kick.', 'A blow in the back does a third more.', 'In the last thirty seconds of a team fight every KO counts double.'];
 const UI = (() => {
   { const lt = document.getElementById('loadTip'); if (lt) { let i = Math.floor(Math.random() * TIPS.length); const nx = () => { if (!lt.isConnected) { clearInterval(iv); return; } lt.textContent = TIPS[i++ % TIPS.length]; }; const iv = setInterval(nx, 2600); nx(); } }
   let openT = -1e4, downT = 0, tapT = -1e4, tapX = 0, tapY = 0; // when this screen came, when the finger went down, the last click
@@ -8686,7 +8711,7 @@ const UI = (() => {
   let xpDone = null, promoOn = false, promoRaf = 0, promoDue = null, spent = 0; const ANY = ['confirm', 'back', 'atk', 'lock', 'block', 'taunt', 'pause', 'board', 'up', 'down', 'left', 'right'];
   // how close it was, in one sentence: a match decided by one, a record missed by a hair, one win from the next division
   function closeCall(res, M, win) {
-    const t = M.me.team, d = M.score[t] - M.score[1 - t], one = M.mode === 'harpastum' ? 'goal' : 'KO', rec = Meta.nearRecord(M.me.stats);
+    const t = M.me.team, by = M.score[t] - M.score[1 - t], d = M.twice && !M.ot && Math.abs(by) === 2 ? by / 2 : by, /* (one of the last thirty seconds is worth two) */ one = M.mode === 'harpastum' ? 'goal' : 'KO', rec = Meta.nearRecord(M.me.stats);
     return d === -1 ? `One ${one} short.` : d === -2 ? `Two ${one}s short.` : win && d === 1 ? `By a single ${one}.` : rec ? rec + '.' : res.winsTo === 1 && res.nextDiv ? `One win from ${res.nextDiv}.` : '';
   }
   // a goal within reach: its picture, its name, the small print, and how far away it is at your pace
@@ -8755,7 +8780,7 @@ const UI = (() => {
   }
   function autoReveal() { if (cur !== 'results' || promoOn || !Prog.S.pending.length) return; reveal('results'); }
   function animXp(res) {
-    let lvl = res.lvl0, steps = res.levelUps; const bar = () => $('#xpBar'), f1 = ((res.xp1 / Prog.xpFor(res.lvl1)) * 100).toFixed(0) + '%';
+    let lvl = res.lvl0, steps = res.levelUps; for (let L = lvl + 1; L <= res.lvl1; L++) Shots.chest(Prog.roadAt(L) === '*'); /* (photographed before it has to fly) */ const bar = () => $('#xpBar'), f1 = ((res.xp1 / Prog.xpFor(res.lvl1)) * 100).toFixed(0) + '%';
     const snap = (b, w) => { b.style.transition = 'none'; b.style.width = w; void b.offsetWidth; b.style.transition = ''; };
     xpDone = (silent) => { Tm.clear('xp'); const b = bar(); if (!b) return; if (steps > 0) { steps = 0; lvl = res.lvl1; $('#xpLvl').textContent = lvl; if (!silent) Sound.S.levelUp(); } snap(b, f1); $('#xpTo').textContent = xpLeft(res.lvl1, res.xp1); xpDone = null; };
     const go = () => {
@@ -8784,7 +8809,7 @@ const UI = (() => {
     if (cur === 'photo') { promoDue = res; return; } /* (he looks at his picture: told when he comes back) */ if (cur !== 'results' || promoOn) return; promoDue = null;
     const sec = $('#scr-results'), ov = $('#promoScr'); promoOn = true; sec.scrollTop = 0;
     ov.innerHTML = `<div class="pc" style="--pc:${res.r1.c}"><div class="pb"><i class="pr"></i><span class="pold">${Prog.rankSVG(res.m0, 160, !res.first)}</span><i class="pfl"></i><i class="pw"></i><span class="pnew">${Prog.rankSVG(res.m1, 160)}</span></div><div class="pt" style="color:${res.r1.c}">${esc(res.r1.name)}</div><div class="ps">${res.first ? 'Your first rank' : 'Promoted'} · ${esc(Prog.MODES[res.mode].n)}</div><div class="ps dim">${res.first ? `From here every win counts: +18 to +28, a defeat −10` : "Promotion shield: the next 3 matches can't demote you"}</div></div><div class="ps dim small">${IS_TOUCH ? 'Tap' : 'Press any key'} to continue</div>`;
-    ov.hidden = false; sec.classList.add('ceremony'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    ov.hidden = false; sec.classList.add('ceremony'); Match.honour(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     Arena.gesture = 1;
     let last = performance.now(), seen = 0, hit = false; // counts what is shown: it waits for a player who was called away
     const tick = (now) => { if (!promoOn) return; const dt = (now - last) / 1000; last = now; seen += clamp(dt, 0, 0.1); Cam.under = innerHeight > innerWidth ? (ov.firstElementChild.getBoundingClientRect().bottom + 10) / innerHeight : 0; if (seen > 4.4) { endCeremony(); return; } if (!hit && seen > (REDUCED_MOTION ? 0 : 0.72)) { hit = true; /* the new badge lands */ Sound.S.rankUp(); Sound.cheer(1.4); FX.rumble(0.7, 0.4, 160); if (FX.ready) { FX.shake(0.45); FX.confetti(0.5, 90); } } if (hit && seen < 3.9 && FX.ready) FX.confetti(Math.min(0.05, dt), 90); promoRaf = requestAnimationFrame(tick); };
@@ -8793,7 +8818,7 @@ const UI = (() => {
   function endCeremony() {
     Tm.clear('promo'); promoDue = null; if (!promoOn) return;
     promoOn = false; Cam.under = 0; openT = performance.now(); cancelAnimationFrame(promoRaf); $('#promoScr').hidden = true; $('#scr-results').classList.remove('ceremony'); Arena.gesture = 0;
-    if (cur === 'results') { const b = $('#btnAgain'); if (b && Input.device !== 'touch') b.focus({ preventScroll: true }); Tm.set('auto', autoReveal, 400); }
+    if (cur === 'results') { const b = $('#btnAgain'); if (b && Input.device !== 'touch') b.focus({ preventScroll: true }); Tm.set('auto', autoReveal, 1100); } // (long enough to go on by hand)
   }
   // ---------- reveal
   let revealCur = null, revealN = 0, revealGo = null;
@@ -8866,7 +8891,7 @@ const UI = (() => {
   }
   // ---------- navigation
   function navigate(dir) {
-    const s = cur === 'hud' ? null : scr(cur); if (!s) return;
+    const s = cur === 'hud' ? null : scr(cur); if (!s) return; if (cur === 'results') Tm.clear('auto'); // whoever walks through the results by keys or pad is reading them, as somebody who scrolls: the chest waits for its button
     const els = Array.from(s.querySelectorAll('button:not([hidden]), input, select, summary')).filter((e) => e.offsetParent !== null && !e.disabled && e.tabIndex >= 0 && getComputedStyle(e).visibility !== 'hidden'); // a disabled control never takes the focus: the walk would end in front of it
     if (!els.length) return; let i = els.indexOf(document.activeElement); i = i < 0 ? 0 : (i + dir + els.length) % els.length; els[i].focus({ preventScroll: true }); els[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); // (focus alone leaves a card of which three pixels show where it is)
   }
@@ -8935,7 +8960,7 @@ const UI = (() => {
     }, true);
     addEventListener('keydown', (e) => {
       if (e.repeat && cur !== 'hud' && (e.code === 'Enter' || e.code === 'Space') && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); return; } // one press is one button, however long the key is held
-      if (promoOn && cur === 'results') { e.preventDefault(); spent = 2; endCeremony(); return; }
+      if (promoOn && cur === 'results') { e.preventDefault(); spent = 2; endCeremony(); return; } if (cur === 'results' && e.code === 'Tab') Tm.clear('auto');
       if (e.code === 'Enter' && cur === 'results' && document.activeElement === document.body) $('#btnAgain').click();
       if ((e.code === 'Enter' || e.code === 'Space') && cur === 'reveal' && revealCur && !revealCur.open) { e.preventDefault(); openCrate(); }
     });
@@ -9098,6 +9123,8 @@ body.touch .ld-hint{ text-align:left; }
   body.touch .ld-gfoot{ width:min(440px, calc(100vw - 20px)); } body.touch .ld-rew{ gap:8px 18px; } body.touch .ld-rew span{ display:none; }
   body.touch .ld-btns{ gap:10px; } body.touch .ld-b{ padding:0 14px; font-size:16px; }
 }
+/* the smallest phones, sideways: two chests make longer words on the buttons, and everything still has to stand above the edge */
+@media (orientation:landscape) and (max-height:350px){ body.touch .ld-grad{ gap:6px; padding-top:calc(44px + var(--sat)); padding-bottom:calc(6px + var(--sab)); } body.touch .ld-laurel{ width:40px; height:35px; } body.touch .ld-ghead h2{ font-size:26px; } body.touch .ld-ghead p{ margin-top:2px; font-size:13.5px; text-wrap:balance; } body.touch .ld-rew{ gap:4px 16px; } body.touch .ld-rew span{ display:none; } body.touch .ld-btns .ld-b{ padding:0 10px; font-size:14px; line-height:1.12; text-wrap:balance; } }
 @media (prefers-reduced-motion: reduce){ .ld-card.in,.ld-hint,.ld-pips i.pop,.ld-card.done .ld-stamp span,.ld-pin,.ld-yard,.ld-offer,.ld-ghead,.ld-gfoot,.ld-badge,.ld-prog i.cur{ animation:none; } }
 `;
   const CHEST = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 18 Q5 8 14 8 H26 Q35 8 35 18 V20 H5 Z" fill="#b9773b" stroke="#2a1606" stroke-width="1.5"/><rect x="5" y="20" width="30" height="13" fill="#8a5426" stroke="#2a1606" stroke-width="1.5"/><path d="M11 8.6 V33 M29 8.6 V33" stroke="#f5c045" stroke-width="2.2"/><rect x="17" y="16" width="6" height="9" rx="1" fill="#f5c045" stroke="#2a1606" stroke-width="1.2"/></svg>';
@@ -9420,8 +9447,8 @@ body.touch .ld-hint{ text-align:left; }
     else if (cmd === 'mode') {
       const k = (YMODES.findIndex((m) => m[0] === Y.mode) + 1) % YMODES.length; Y.mode = YMODES[k][0];
       [dum, spare].forEach((d, i) => { if (d && d.brain instanceof Drill) d.brain.set(Y.mode, { wait: 1.2 + i * 1.3 }); });
-      Sound.S.ui('click'); if (!Match.paused) HUD.tip(YMODES[k][2], 3.5); renderYard(); pauseSync();
-    } else if (cmd === 'fury') { Y.fury = !Y.fury; Sound.S.ui('click'); if (!Match.paused) HUD.tip(Y.fury ? 'Endless fury: boost, fly and charge without limit.' : 'Fury drains again. Amphorae refill it.', 3); renderYard(); pauseSync(); }
+      Sound.S.ui('click'); if (!Match.paused) HUD.tip(YMODES[k][2], 3.5, true); renderYard(); pauseSync();
+    } else if (cmd === 'fury') { Y.fury = !Y.fury; Sound.S.ui('click'); if (!Match.paused) HUD.tip(Y.fury ? 'Endless fury: boost, fly and charge without limit.' : 'Fury drains again. Amphorae refill it.', 3, true); renderYard(); pauseSync(); }
     else if (cmd === 'reset') { if (Match.paused) Match.resume(); yardPlace(true); Sound.S.ui('equip'); }
   }
   function hud(cmd) {
@@ -9873,7 +9900,7 @@ const Favor = (() => {
     if (live && me.alive && !Sim.frozen && !(M.roundT > 0)) { idle += dt; if (idle > 6 && F.f > 0) lose(14 * (1 + 0.12 * F.tier) * dt); }
     if (live && !Sim.frozen && !(M.roundT > 0) && M.mode !== 'training') {
       if (call) { call.t -= dt; if (call.t <= 0) { call = null; callT = rand(14, 22); } }
-      else if ((callT -= dt) <= 0) { const L = M.rules.calls || CALLS, fresh = L.filter((c) => !did[c[0]]), c = pick(fresh.length ? fresh : L); call = { key: c[0], label: c[1], t: 24 }; HUD.tip('The crowd calls for ' + c[1] + (c[2] && (Prog.S.stats.matches || 0) < 8 ? ': ' + c[2] : ' · big favor'), 4.5); Sound.ooh(); Arena.excite = Math.min(1, Arena.excite + 0.1); }
+      else if ((callT -= dt) <= 0 && !HUD.talk) { const L = M.rules.calls || CALLS, fresh = L.filter((c) => !did[c[0]]), c = pick(fresh.length ? fresh : L); call = { key: c[0], label: c[1], t: 24 }; HUD.tip('The crowd calls for ' + c[1] + (c[2] && (Prog.S.stats.matches || 0) < 8 ? ': ' + c[2] : ' · big favor'), 4.5); Sound.ooh(); Arena.excite = Math.min(1, Arena.excite + 0.1); }
     }
     hudT -= dt; if (hudT <= 0) { hudT = 0.1; push(); }
   }
@@ -9921,7 +9948,7 @@ const Grade = (() => {
   function rate(M) {
     const me = M.me, st = me.stats, all = M.glads, avg = all.reduce((a, g) => a + (g.stats.score || 0), 0) / Math.max(1, all.length) || 1;
     const win = M.winner === me.team, mvp = M.mvpId === me.id, share = (st.score || 0) / avg, flawless = win && st.de === 0;
-    const lost = M.score[1 - me.team] - M.score[me.team], parts = [win ? 35 : lost === 1 ? 15 : lost === 2 ? 8 : 0, 30 * clamp((share - 0.5) / 1.5, 0, 1), clamp((st.ko - st.de) * 3 + (st.as || 0), -15, 20), Math.min(5, st.favorPeak || 0) * 3, mvp ? 10 : 0, flawless ? 10 : 0];
+    const lost = M.score[1 - me.team] - M.score[me.team], parts = [win ? 35 : lost === 1 || (lost === 2 && M.twice && !M.ot) ? 15 : lost === 2 ? 8 : 0, 30 * clamp((share - 0.5) / 1.5, 0, 1), clamp((st.ko - st.de) * 3 + (st.as || 0), -15, 20), Math.min(5, st.favorPeak || 0) * 3, mvp ? 10 : 0, flawless ? 10 : 0];
     const pts = Math.round(parts.reduce((a, b) => a + b, 0)); let idx = 0; while (idx < 4 && pts >= CUT[idx]) idx++;
     const gap = idx < 4 ? CUT[idx] - pts : 99; return { pts, idx, letter: LET[idx], note: gap <= 8 ? `${gap} point${gap > 1 ? 's' : ''} from ${idx > 1 ? 'an' : 'a'} ${LET[idx + 1]}` : NOTE[idx], parts };
   }
@@ -10008,23 +10035,23 @@ const Match = (() => {
     MT.set('queue', () => { if (UI.cur === 'queue') start(mode); }, mode === 'training' ? 300 : rand(400, 800));
   }
   // loop-1: the roster is everything start() rolled for the bots, so a rematch replays the same names, skills, looks and arena
-  function snapshotRoster(mode) { return { mode, preset: Arena.preset, bots: M.glads.filter((g) => !g.human).map((g) => ({ team: g.team, name: g.name, skill: g.skill, passive: g.passive, cos: Object.assign({}, g.cos), skin: g.skin, lvl: g.lvl, grudge: false })) }; }
-  function restoreRoster(roster) { roster.bots.forEach((b, i) => { const g = makeGlad({ id: i + 1, team: b.team, name: b.name, skill: b.skill, passive: b.passive, cos: b.cos, skin: b.skin }); if (b.lvl != null) g.lvl = b.lvl; g.grudge = !!b.grudge; }); return roster.bots.length + 1; }
+  function snapshotRoster(mode) { return { mode, ease: Prog.easeFor(mode), preset: Arena.preset, bots: M.glads.filter((g) => !g.human).map((g) => ({ team: g.team, name: g.name, skill: g.skill, passive: g.passive, cos: Object.assign({}, g.cos), skin: g.skin, lvl: g.lvl, grudge: false })) }; }
+  function restoreRoster(roster) { roster.bots.forEach((b, i) => { const g = makeGlad({ id: i + 1, team: b.team, name: b.name, skill: b.team && !b.passive && roster.ease != null ? clamp(b.skill + roster.ease - Prog.easeFor(roster.mode), 0.05, 0.97) : b.skill, /* (a rematch after a defeat fits, too) */ passive: b.passive, cos: b.cos, skin: b.skin }); if (b.lvl != null) g.lvl = b.lvl; g.grudge = !!b.grudge; }); return roster.bots.length + 1; }
   function rematch() { if (!M.roster) { queue(M.mode); return; } start(M.roster.mode, M.roster); }
   const GRUDGE = ['You got lucky.', 'Not this time.', 'Again? Fine.', 'The sand remembers.'];
   function start(mode, roster) {
     stopRules(); stopAttract(); clearGlads(); Sim.reset(); MT.clearAll(); Mutators.restore(); const R = (M.rules = RULES[mode] || {});
-    Object.assign(M, { active: true, attract: false, mode, phase: 'intro', t: roster ? 1.5 : 0, clock: mode === 'training' ? 0 : R.clock != null ? R.clock : 180, noClock: mode === 'training' || R.clock === 0, ot: false, score: [0, 0], freeze: 0, slowT: 0, winner: -1, mvpId: -1, forfeited: false, firstBlood: false, time: 0, paused: false, lockOn: Game.settings.lock, lockT: null, isRematch: !!roster, skipReq: false, round: 1, roundT: 0, target: 7, finale: false, lastStand: false, first: false, race: false, snap: 0 }); __G.Photo.drop();
+    Object.assign(M, { active: true, attract: false, mode, phase: 'intro', t: roster ? 1.5 : 0, clock: mode === 'training' ? 0 : R.clock != null ? R.clock : 180, noClock: mode === 'training' || R.clock === 0, ot: false, score: [0, 0], freeze: 0, slowT: 0, winner: -1, mvpId: -1, forfeited: false, firstBlood: false, time: 0, paused: false, lockOn: Game.settings.lock, lockT: null, isRematch: !!roster, skipReq: false, round: 1, roundT: 0, target: 7, finale: false, twice: false, plus: 0, lastStand: false, first: false, race: false, snap: 0, hurry: false }); __G.Photo.drop();
     // Spectacle: roll the rule twist before anyone is created (it changes HP/fury/sizes); a rematch keeps the same twist
     M.mutator = Prog.MODES[mode].twist ? Mutators.apply(roster && roster.mut) : null;
     Arena.setPreset(roster && PRESETS[roster.preset] ? roster.preset : M.mutator && PRESETS[M.mutator.preset] ? M.mutator.preset : pickPreset());
-    if (!roster) Prog.checkTrial(); const S = Prog.S, size = Prog.MODES[mode].size, sk = Prog.skillFor(mode), names = NAMESHUF(), first = (S.stats.matches || 0) < 3;
+    if (!roster) Prog.checkTrial(); const S = Prog.S, size = Prog.MODES[mode].size, sk = Prog.skillFor(mode), sm = Prog.skillFor(mode, true), names = NAMESHUF(), first = (S.stats.matches || 0) < 3;
     M.me = makeGlad({ id: 0, team: 0, name: S.name, human: true, cos: S.equip, look: S.look });
-    let id = 1; const H = { makeGlad, names, skill: sk, size, nextId: () => id++ }; if (R.spawn && R.spawn(M, H, roster)) { /* the mode made its own bots */ } else if (roster) id = restoreRoster(roster); else
+    let id = 1; const H = { makeGlad, names, skill: sm, ease: sm - sk, size, nextId: () => id++ }; if (R.spawn && R.spawn(M, H, roster)) { /* the mode made its own bots */ } else if (roster) id = restoreRoster(roster); else
     if (mode === 'training') for (let i = 0; i < 2; i++) makeGlad({ id: id++, team: 1, name: 'Dummy ' + ROMAN[i + 1], skill: 0.05, passive: true, cos: { helmet: 'h_secutor', title: 'ti_recruit' }, skin: pick(Rig.SKIN) });
     else {
-      for (let i = 1; i < size; i++) { const s = clamp(sk + rand(-0.06, 0.08), 0.05, 0.97); makeGlad({ id: id++, team: 0, name: names.pop(), skill: s, cos: Prog.botLoadout(s), skin: pick(Rig.SKIN) }); }
-      for (let i = 0; i < size; i++) { const s = clamp(sk + rand(-0.06, 0.08), 0.05, first ? 0.2 : 0.97); makeGlad({ id: id++, team: 1, name: names.pop(), skill: s, cos: Prog.botLoadout(s), skin: pick(Rig.SKIN) }); }
+      for (let i = 1; i < size; i++) { const s = clamp(sm + rand(-0.06, 0.08), 0.05, 0.97); makeGlad({ id: id++, team: 0, name: names.pop(), skill: s, cos: Prog.botLoadout(s), skin: pick(Rig.SKIN) }); }
+      for (let i = 0; i < size; i++) { const s = clamp(sk + rand(-0.06, 0.08), 0.05, first ? Math.max(0.2, sk) : 0.97); makeGlad({ id: id++, team: 1, name: names.pop(), skill: s, cos: Prog.botLoadout(s), skin: pick(Rig.SKIN) }); }
     }
     M.roster = snapshotRoster(mode); if (M.mutator) { M.roster.mut = M.mutator.id; Mutators.muster(M.glads); }
     Sim.rules = R; if (R.setup) R.setup(M, H);
@@ -10043,10 +10070,10 @@ const Match = (() => {
     }
     Bus.emit('matchStart', { M }); M.first = first && !R.spawn && mode !== 'training'; pace(); Post.rehearse();
   }
-  // The first five duels are close ones, whoever is better: a foe two rounds up cuts once instead of twice and takes his time, one three rounds down goes for the full three. On a copy of his row (AI.BANDS is shared), at every kickoff.
+  // The first five duels (and those of somebody who keeps losing) are close ones, whoever is better: a foe two rounds up cuts once instead of twice and takes his time, one three rounds down goes for the full three. On a copy of his row (AI.BANDS is shared), at every kickoff.
   // In somebody's first three matches the bots also leave the wreath to those who run for it
   function pace() {
-    const close = M.mode === 'duel' && (Prog.S.games.duel || 0) < 5;
+    const close = M.mode === 'duel' && ((Prog.S.games.duel || 0) < 5 || Prog.easeFor('duel') >= 0.05);
     for (const g of M.glads) {
       const b = g.brain; if (!b || g.passive) continue; const foe = g.team !== M.me.team, up = close && foe ? M.score[g.team] - M.score[M.me.team] : 0; b.late = M.first ? 2.5 : 0;
       if (close && foe) { b.B0 = b.B0 || b.B; const w = /spear|maul/.test(g.cos.style) ? 1.6 : 1; /* (one blow of those is worth two) */ b.B = Object.assign({}, b.B0, up >= 2 ? { combo: 1, rest: (up > 2 ? 1.6 : 1.25) * w } : up <= -3 ? { combo: 3, rest: 0.7 * w } : { rest: w }); }
@@ -10069,7 +10096,7 @@ const Match = (() => {
   function beginCount(ot, quick) {
     M.phase = 'count'; M.t = quick ? 0.8 : 0; M.quick = !!quick; prevCount = -1; if (Input.clearLook) Input.clearLook(); HUD.E.intro.innerHTML = ''; Cam.set('play'); Cam.yaw = M.me.team ? -Math.PI / 2 : Math.PI / 2; Cam.pitch = 0.2; Arena.gesture = 0;
     M.race = !!M.first && Sim.blessOn && !ot && (M.mode !== 'duel' || M.round % 2 === 1 || M.finale); // (a wreath will be there, and he may not know what it is for: his Boost button beats until it is gone)
-    if (!quick) HUD.tip(M.rules.tip && !ot ? M.rules.tip : M.mutator && !ot ? M.mutator.name + ': ' + M.mutator.desc : M.race && !ot ? 'First to the golden wreath strikes harder. Hold ' + Input.keyName('boost') + ' and run!' : M.mode === 'duel' && !ot ? Meta.advice(M.glads.find((g) => g.team !== M.me.team)) || rule() + ', or the most when the clock runs out. Every KO is a fresh kickoff.' : pick(TIPS), M.race || M.mode === 'duel' && !ot ? 4.5 : 3.2);
+    if (!quick) HUD.tip(M.rules.tip && !ot ? M.rules.tip : M.mutator && !ot ? M.mutator.name + ': ' + M.mutator.desc : M.race && !ot ? 'First to the golden wreath strikes harder. Hold ' + Input.keyName('boost') + ' and run!' : M.mode === 'duel' && !ot ? Meta.advice(M.glads.find((g) => g.team !== M.me.team)) || rule() + ', or the most when the clock runs out. Every KO is a fresh kickoff.' : Sim.brace && !ot && Prog.MODES[M.mode].size > 1 && (Prog.S.games[M.mode] || 0) < 5 ? 'A blow in the back does a third more: one holds him, the other stabs.' : pick(TIPS), M.race || M.mode === 'duel' && !ot ? 4.5 : 3.2);
     if (M.mode === 'duel' && !ot) HUD.sub('ROUND ' + M.round);
     if (ot) { HUD.sub(M.lastStand ? 'LAST STAND' : 'NEXT KO'); HUD.tip(M.lastStand ? 'Nobody comes back now. The last team standing wins.' : 'The next KO wins.', 2.6); } // (the banner has just said it)
     if (quick && M.first && M.round === 2) { HUD.tip(rule() + '. Every KO is a fresh start.', 2.6); M.lesson = ''; } // (said when it means something: after the first one)
@@ -10108,8 +10135,9 @@ const Match = (() => {
   }
   function startFinale() {
     M.finale = true; if (HUD.finale) HUD.finale(true);
-    const d = Math.abs(M.score[0] - M.score[1]);
-    HUD.ann('Final thirty', 'red', d === 0 ? 'All square' : d === 1 ? 'One KO in it' : '', 1.4, 60); Sound.cheer(1.1); Sound.S.blessingSpawn();
+    const d = Math.abs(M.score[0] - M.score[1]), s = d === 0 ? 'All square' : d === 1 ? 'One KO in it' : '';
+    M.twice = Prog.MODES[M.mode].size > 1 && !M.mutator && M.rules.koScore !== false; if (M.twice) HUD.sub('KO +2'); // whoever is behind can still win: in a team fight every knockout counts double now, for both sides (a twist has a double of its own, a duel has its rounds)
+    HUD.ann('Final thirty', 'red', M.twice ? 'Every KO counts double' : s, M.twice ? 2 : 1.4, 60); Sound.cheer(1.1); Sound.S.blessingSpawn();
     if (!Sim.bless.active) { Sim.bless.active = true; Sim.bless.warn = 0; Sim.bless.next = Sim.bless.every; Bus.emit('blessSpawn', {}); }
   }
   function initFlow() {
@@ -10170,7 +10198,7 @@ const Match = (() => {
   function release() { if (!FB.wait) return; FB.wait = false; if (M.phase === 'end') { M.t = 0.4; verdict(FB.win); } } // (whatever the beat was asked for: of two who fell each other the second may have ended the match)
   function verdict(win) { HUD.ann(win ? 'Victory' : 'Defeat', win ? 'gold' : 'red', '', 1.9, 92); Sound.S.fanfare(win); if (win) Sound.cheer(1.5); else { Sound.gasp(1.3); Sound.cheer(0.7); } Arena.waveT = 6; Arena.wave = 0; }
   function endMatch(winner) {
-    M.phase = 'end'; M.t = 0; M.winner = winner; Sim.play = false; Sim.respawns = false; if (HUD.finale) HUD.finale(false);
+    M.phase = 'end'; M.t = 0; M.winner = winner; Sim.play = false; Sim.respawns = false; Sim.bless.active = false; Sim.bless.warn = 0; /* (nobody is gilded after the last whistle, and no beam stands over the winners) */ if (HUD.finale) HUD.finale(false);
     const w = M.glads.filter((g) => g.team === winner).sort((a, b) => b.stats.score - a.stats.score); M.mvpId = w.length ? w[0].id : -1;
     const win = winner === M.me.team; Arena.excite = 1; Arena.cheer[winner] = 1.2; HUD.slain(null); slainShown = false;
     if (FB.on || FB.wait) { FB.win = win; FB.kind = 'match'; } // (a trade may decide a duel after the scene has begun) the verdict waits until the final blow has been seen
@@ -10189,13 +10217,20 @@ const Match = (() => {
     Cam.focus.set(0, 0, wedge ? 3.6 : 2); Cam.set('end'); Cam.hero(0, w.length, wedge); Arena.gesture = M.winner === M.me.team ? 1 : -1; if (Arena.gesture > 0) Sound.applause(0.9, 3.2); else Sound.boo(0.8); HUD.ann(''); $('#touch').hidden = true;
     M.skipReq = false; skipBtn(true);
   }
+  // a new rank: it is the player's, so he is the one who is seen, whoever won and however the match ended
+  function honour() {
+    const me = M.me; if (M.active || !me || !M.glads.includes(me)) return;
+    if (!M.forfeited && M.winner === me.team && Cam.heroN) { if (innerWidth > innerHeight && me.pos.x) { Cam.focus.x = me.pos.x; Cam.snap = true; } } // (sideways the words take the left of the picture: he stands in the middle, not a teammate)
+    else { let n = 0; for (const g of M.glads) if (g !== me) { Sim.place(g, [-1.6, 1.7, -3.5, 3.6, 0.2][n % 5], -3 - (n % 2) * 0.6, 0); n++; g.alive = true; g.hp = Math.max(g.hp, 1); g.pose = null; } Sim.place(me, 0, 2, 0); me.alive = true; me.hp = Math.max(me.hp, 1); Cam.focus.set(0, 0, 2); Cam.set('end'); Cam.hero(0, 1); }
+    me.pose = 'present';
+  }
   function finish() {
-    M.phase = 'done'; const R = M.rules; stopRules(); HUD.show(false); Input.enable(false); skipBtn(false); MT.clearAll(); Mutators.restore(); Decree.reset(false);
+    const held = M.phase === 'celebrate'; M.phase = 'done'; const R = M.rules; stopRules(); HUD.show(false); Input.enable(false); skipBtn(false); MT.clearAll(); Mutators.restore(); Decree.reset(false);
     Sim.play = false; Sim.frozen = true; Sim.respawns = false; // a forfeit arrives here without endMatch/celebrate: nothing may keep fighting behind the results
-    for (const g of M.glads) { g.pose = null; g.showTry = 0; const I = g.inp; if (I) { I.mx = I.mz = 0; I.jump = I.jumpP = I.boost = I.atk = I.atkP = I.atkR = I.block = I.blockP = false; } }
-    const me = M.me, training = M.mode === 'training';
+    for (const g of M.glads) { g.pose = held ? (g.team === M.winner ? 'present' : 'kneel') : null; /* (behind the results, and in front of a new rank: the winner shows himself, he does not hide behind his shield) */ g.showTry = 0; const I = g.inp; if (I) { I.mx = I.mz = 0; I.jump = I.jumpP = I.boost = I.atk = I.atkP = I.atkR = I.block = I.blockP = false; } }
+    const me = M.me, training = M.mode === 'training', lead = M.score[me.team] - M.score[1 - me.team]; if (Cam.mode !== 'end') { Cam.focus.set(me.pos.x, 0, me.pos.z); Cam.set('end'); Cam.orbitR = 6.5; } /* (given up: no celebration has turned the camera, and its place of last resort is inside the statue over the emperor's box) */ // (a clear win is one by knockouts, not by the double ones at the end)
     if (M.roster) { const bots = M.glads.filter((g) => !g.human); M.roster.bots.forEach((b, i) => { b.grudge = !!(bots[i] && bots[i].lastKiller === me && bots[i].team !== me.team); }); }
-    const res = Prog.applyMatch({ mode: M.mode, win: !training && M.winner === me.team && !M.forfeited, forfeit: M.forfeited, me, mvp: M.mvpId === me.id, time: M.time, margin: training ? 0 : M.score[me.team] - M.score[1 - me.team], rematch: M.isRematch });
+    const res = Prog.applyMatch({ mode: M.mode, win: !training && M.winner === me.team && !M.forfeited, forfeit: M.forfeited, me, mvp: M.mvpId === me.id, time: M.time, total: M.score[0] + M.score[1], margin: training ? 0 : lead > 0 ? Math.max(1, Math.min(lead, lead - M.plus)) : lead, rematch: M.isRematch });
     Bus.emit('matchEnd', { M, res });
     Sound.music('menu'); if (!(R.results && R.results(M, res))) UI.results(res, M); M.active = false;
     Arena.gesture = 0; Arena.excite = 0.25;
@@ -10293,7 +10328,7 @@ const Match = (() => {
     }
     let sdt = dt;
     if (M.active && !M.paused) {
-      if (M.snap < 1 && FB.on && FB.kind === 'match' && FB.win && FB.t > SNAP) { M.snap = 1; __G.Photo.still(FB.at); } else if (M.snap < 1 && M.phase === 'celebrate' && M.winner === me.team && M.t > 0.7) { M.snap = 1; __G.Photo.still(_ft.copy(Cam.focus).setY(1.2)); }
+      if (M.snap < 1 && FB.on && FB.kind === 'match' && FB.win && FB.t > SNAP) { if (__G.Photo.still(FB.at)) M.snap = 1; } else if (M.snap < 1 && M.phase === 'celebrate' && M.winner === me.team && M.t > (M.hurry ? 0.5 : 0.7)) { if (__G.Photo.still(_ft.copy(Cam.focus).setY(1.2))) M.snap = 1; }
       if (FB.on || FB.wait) { if (FB.on && !guard && skipWanted() && FB.t > 0.6) finalEnd(true); else if (FB.wait && (FB.held += dt) > 15) release(); if (M.phase === 'end' && (FB.on || FB.wait)) M.t = 0; } else M.t += dt;
       if (M.phase === 'intro' && (M.t > 2.9 || (M.t > 0.6 && !guard && (Input.pressed('jump') || Input.pressed('confirm') || Input.pressed('atk'))))) beginCount(false);
       else if (M.phase === 'count') { const c = 3 - Math.floor(M.t / 0.8); if (c !== prevCount && c > 0) { prevCount = c; HUD.ann(String(c), 'count', M.quick && c === 2 ? 'Round ' + M.round : '', 0.7); Sound.S.count(c); } if (M.t >= 2.4) go(); }
@@ -10315,8 +10350,8 @@ const Match = (() => {
         }
       } else if (M.phase === 'ot') { M.clock += dt; M.time += dt; }
       else if (M.phase === 'otc' && M.t > 2) { kickoff(); if (M.mutator) Mutators.giants(M.glads); for (const g of M.glads) { g.alive = true; g.hp = g.hpMax; } Sim.frozen = true; Sim.play = false; beginCount(true); }
-      else if (M.phase === 'end') { if (M.t > 1.2) skipBtn(true); if (M.t > 2.2) celebrate(); else if (M.t > 1.2 && !guard && skipWanted()) { if (M.snap < 1 && M.winner === me.team && me.alive) { M.snap = 1; __G.Photo.still(_ft.copy(me.pos).setY(1.15)); } celebrate(); finish(); } }
-      else if (M.phase === 'celebrate') { FX.confetti(dt, 70); for (const g of M.glads) { const c = g.cel; if (c) g.pose = M.t >= c.at && M.t < c.at + c.dur ? c.pose : 'victory'; } if (M.t > 4.8 || (M.t > 1.0 && skipWanted())) finish(); }
+      else if (M.phase === 'end') { if (Cam.mode === 'end' && me.alive) { Cam.focus.x = damp(Cam.focus.x, me.pos.x, 9, dt); Cam.focus.z = damp(Cam.focus.z, me.pos.z, 9, dt); } /* (he may still be running or flying: the camera goes along) */ if (M.t > 1.2) skipBtn(true); if (M.t > 2.2) celebrate(); else if (M.t > 1.2 && !guard && skipWanted()) { celebrate(); if (M.snap >= 1 || M.winner !== me.team) finish(); else M.hurry = true; } } /* (won on the clock and tapped on: the winners are seen for half a second all the same, for the picture with the raised sword) */
+      else if (M.phase === 'celebrate') { FX.confetti(dt, 70); for (const g of M.glads) { const c = g.cel; if (c) g.pose = M.t >= c.at && M.t < c.at + c.dur ? c.pose : 'victory'; } if (M.t > 4.8 || (M.t > 1.0 && skipWanted()) || (M.hurry && M.snap >= 1)) finish(); }
       HUD.clock(M.clock, M.ot, M.noClock);
       if (M.rules.update) M.rules.update(dt, M);
       if (M.mutator) Mutators.update(dt, M.glads);
@@ -10325,7 +10360,7 @@ const Match = (() => {
       if (M.phase !== 'done') playerCtl();
       if (Input.down('board') !== HUD.board) HUD.scoreboard(Input.down('board'), M.glads, M.mvpId);
       // music/crowd intensity
-      const close = Math.abs(M.score[0] - M.score[1]) <= (M.mutator ? 2 : 1); // (with twos about, two are as close as one)
+      const close = Math.abs(M.score[0] - M.score[1]) <= (M.mutator || M.twice ? 2 : 1); // (with twos about, two are as close as one)
       const point = M.mode === 'duel' && Math.max(M.score[0], M.score[1]) >= M.target - 1; // (the next KO may be the last one)
       Sound.setIntensity(M.rules.heat ? M.rules.heat(M) : M.ot || M.finale || point ? 2 : Favor.tier >= 3 || (M.mode === 'duel' ? M.score[0] + M.score[1] > 1 : !M.noClock && M.clock < 105) ? 1 : 0, M.ot || (point && M.score[0] === M.score[1]) ? 99 : M.phase === 'play' && !M.noClock && M.clock <= 10 && close ? M.clock : 0);
       Arena.excite = Math.max(M.phase === 'end' || M.phase === 'celebrate' ? 1 : clamp(0.28 + (M.ot ? 0.35 : 0) + (M.finale ? (close ? 0.3 : 0.15) : 0) + Favor.tier * 0.09, 0, 1), Arena.excite - dt * 0.25);
@@ -10348,7 +10383,7 @@ const Match = (() => {
     // camera & hud
     if (M.active && me) {
       const spec = !me.alive && M.lastStand && M.phase === 'ot' ? M.glads.find((g) => g.team === me.team && g.alive) || null : null;
-      if (spec !== M.spec) { M.spec = spec; if (spec) HUD.tip('Spectating ' + spec.name, 3); }
+      if (spec !== M.spec) { M.spec = spec; if (spec) HUD.tip('Spectating ' + spec.name, 3, true); }
       if (M.phase === 'play' || M.phase === 'ot' || M.phase === 'count' || M.phase === 'otc' || M.phase === 'end') Cam.set(me.alive || spec ? 'play' : 'dead');
       Cam.update(dt, spec || me, M.lockT, M.lockOn);
       if (M.phase !== 'done' && M.phase !== 'celebrate') { HUD.vitals(me, M.lockOn); HUD.respawn(!me.alive && Sim.respawns && !(M.roundT > 0) ? me.deadT : null, me.underdog ? 'Underdog · fast respawn' : ''); }
@@ -10479,7 +10514,7 @@ const Match = (() => {
       if (e.a.brain && chance(0.5)) AI.chat(e.a, 'parried'); Arena.excite = Math.min(1, Arena.excite + 0.1);
       if (isMe(e.v) || isMe(e.a)) { Cam.fovPunch(-4); FX.rumble(0.3, 1, 130); Sound.duck(0.6, 0.3); }
     });
-    Bus.on('guardBreak', (e) => { e.v._gb = Sim.time; Sound.S.split(e.pos); FX.breakGuard(e); award(e.a, 'Guard Break', 20); if (isMe(e.v)) HUD.ann('Guard broken', 'red', '', 0.8, 40); if (isMe(e.v) && !tippedGB) { tippedGB = true; HUD.tip('A heavy blow breaks a held guard. Tap Block as it lands to parry.', 3); } });
+    Bus.on('guardBreak', (e) => { e.v._gb = Sim.time; Sound.S.split(e.pos); FX.breakGuard(e); award(e.a, 'Guard Break', 20); if (isMe(e.v)) HUD.ann('Guard broken', 'red', '', 0.8, 40); if (isMe(e.v) && !tippedGB) { tippedGB = true; HUD.tip('A heavy blow breaks a held guard. Tap Block as it lands to parry.', 4); } });
     Bus.on('swing', (e) => { if (e.kind === 'heavy' || e.kind === 'slam') Sound.S.heavySwing(e.g.pos, e.kind === 'slam' ? 1 : e.power || 0, e.g.cos); else { const late = e.g.atk ? sweepAt(e.g.atk.def) - 0.05 : 0; Sound.S.swing(e.g.pos, e.kind === 'air' ? 1.2 : 1, e.kind, e.g.cos, late > 0.1 ? late : 0); /* (a blow that is drawn back for long is heard when it comes) */ } if (e.kind === 'heavy') Sound.S.chargeEnd(e.g); });
     Bus.on('jump', (e) => { Sound.S.jump(e.g.pos, e.double ? 1.3 : 1); if (!e.double) FX.dust(e.g.pos, 3, 0.5); else FX.djump(e.g.pos); });
     Bus.on('land', (e) => { Sound.S.land(e.g.pos, clamp(e.v / 12, 0.3, 1)); FX.land(e.g.pos, Math.min(12, e.v)); landFeel(e); });
@@ -10495,11 +10530,11 @@ const Match = (() => {
     // somebody who saw it coming: a hit like a horse, and he flies, but he lives
     Bus.on('ram', (e) => {
       const me = isMe(e.a), hurt = isMe(e.v); FX.demo(V3(e.pos.x, e.v.pos.y, e.pos.z), TEAM[e.a.team].lite); Sound.S.demo(e.pos); Sound.ooh(); award(e.a, 'Ram', 40); Arena.excite = Math.min(1, Arena.excite + 0.15); if (e.v.brain && chance(0.2)) AI.chat(e.v, 'demoed');
-      if (!me && !hurt) return; HUD.ann(me ? 'Ram' : 'Rammed', me ? 'fire' : 'red', me && ramTip() ? 'Seen coming. From behind: demolished' : '', me ? 0.9 : 0.8, 43); hitstop(0.08); FX.shake(0.4); Cam.fovPunch(me ? 5 : -4); FX.rumble(0.8, 1, 200);
+      if (!me && !hurt) return; const why = me && ramTip() ? 'Seen coming. From behind: demolished' : ''; HUD.ann(me ? 'Ram' : 'Rammed', me ? 'fire' : 'red', why, why ? 2 : me ? 0.9 : 0.8, 43); hitstop(0.08); FX.shake(0.4); Cam.fovPunch(me ? 5 : -4); FX.rumble(0.8, 1, 200);
     });
     // a rival has learned a trick: once a match, somebody who keeps repeating it is told
     const LEARNT = { ram: 'has seen that charge before', dodge: 'is ready for your dodge-strikes', slam: 'waits for your slams', heavy: 'stays clear of your heavy blows', light: 'waits behind the shield' };
-    Bus.on('read', (e) => { if (!M.active || !isMe(e.v) || readTip || (Prog.S.stats.matches || 0) > 40) return; readTip = true; HUD.tip(e.g.name + ' ' + LEARNT[e.k] + (e.k === 'light' ? '. Hold ' + Input.keyName('atk') + ': a heavy blow breaks it.' : '. Try something else.'), 3); });
+    Bus.on('read', (e) => { if (!M.active || !isMe(e.v) || readTip || (Prog.S.stats.matches || 0) > 40) return; readTip = true; HUD.tip(e.g.name + ' ' + LEARNT[e.k] + (e.k === 'light' ? '. Hold ' + Input.keyName('atk') + ': a heavy blow breaks it.' : '. Try something else.'), 4.2); });
     Bus.on('clash', (e) => {
       Sound.S.trade(e.pos); Sound.S.demo(e.pos); Sound.ooh(); FX.demo(V3(e.pos.x, 0, e.pos.z), '#fff2da'); FX.block(e.pos, true); award(e.a, 'Clash', 20); award(e.b, 'Clash', 20); Arena.excite = Math.min(1, Arena.excite + 0.2);
       if (isMe(e.a) || isMe(e.b)) { HUD.ann('Clash', '', '', 0.8, 43); hitstop(0.1); FX.shake(0.45); Cam.fovPunch(6); FX.rumble(1, 1, 220); }
@@ -10512,7 +10547,7 @@ const Match = (() => {
     Bus.on('matchStart', () => { M.slowK = 0.3; M.freezeDur = 0; tippedGB = false; readTip = false; ramTips = 0; M.lesson = ''; Cam.killer = null; Cam.lock = 0; HUD.slain(null); slainShown = false; });
     Bus.on('matchEnd', () => { Cam.lock = 0; });
     Bus.on('pad', (e) => { FX.pad(e.p, e.p.big); Sound.S.pad(V3(e.p.x, 0.5, e.p.z), e.p.big); });
-    Bus.on('bless', (e) => { M.race = false; FX.bless(e.g.pos); Sound.S.blessing(e.g.pos); award(e.g, "Emperor's Blessing", 50); Sound.cheer(0.8); Arena.gesture = 2; MT.set('blessWave', () => { if (Arena.gesture === 2) Arena.gesture = 0; }, 2500); if (M.active) HUD.ann("Emperor's Blessing", isMe(e.g) ? '' : 'b' + e.g.team, (Prog.S.stats.matches || 0) < 3 ? (isMe(e.g) ? 'Full fury, harder blows for 8 s' : esc(e.g.name) + ' hits harder for 8 s') : isMe(e.g) ? 'You are gilded' : esc(e.g.name) + ' is gilded', 1.2, 50); if (e.g.brain && chance(0.3)) AI.chat(e.g, 'kickoff'); });
+    Bus.on('bless', (e) => { M.race = false; FX.bless(e.g.pos); Sound.S.blessing(e.g.pos); award(e.g, "Emperor's Blessing", 50); Sound.cheer(0.8); Arena.gesture = 2; MT.set('blessWave', () => { if (Arena.gesture === 2) Arena.gesture = 0; }, 2500); if (M.active) HUD.ann("Emperor's Blessing", isMe(e.g) ? '' : 'b' + e.g.team, (Prog.S.stats.matches || 0) < 3 ? (isMe(e.g) ? 'Full fury, harder blows for 8 s' : esc(e.g.name) + ' hits harder for 8 s') : isMe(e.g) ? 'You are gilded' : esc(e.g.name) + ' is gilded', (Prog.S.stats.matches || 0) < 3 ? 1.7 : 1.2, 50); if (e.g.brain && chance(0.3)) AI.chat(e.g, 'kickoff'); });
     Bus.on('blessSpawn', () => { if (M.active) { Sound.S.blessingSpawn(); HUD.tip("The Emperor's Blessing waits at the center.", 2.6); } });
     Bus.on('koBurst', (e) => Sound.S.burst(e, clamp(e.S, 0.8, 1.25)));
     Bus.on('respawn', (e) => { FX.spawn(e.g.pos, TEAM[e.g.team].lite); e.g._hitLog = null; e.g.hitDir = null; if (isMe(e.g)) { HUD.slain(null); slainShown = false; Cam.killer = null; if (M.active) Sound.S.back(); } });
@@ -10526,8 +10561,9 @@ const Match = (() => {
       koFeel(e);
       if (!M.active) return;
       const leaderBefore = Math.sign(M.score[0] - M.score[1]), two = M.phase === 'play' && M.mutator ? Mutators.two(Object.assign({ heavy: e.kind === 'hit' && !!by && !!by.atk && by.atk.kind === 'heavy' }, e)) : ''; // (overtime counts who is left standing, not points)
-      if ((M.phase === 'play' || M.phase === 'ot') && M.rules.koScore !== false) M.score[1 - v.team] += two ? 2 : 1;
-      HUD.score(M.score[0], M.score[1]); HUD.feed(by, v, e.kind, two); M.two = two; if (HUD.rounds && M.mode === 'duel') HUD.rounds(M.score[0], M.score[1], M.target);
+      const twice = !two && M.twice && M.phase === 'play'; if (twice) M.plus += v.team === M.me.team ? -1 : 1;
+      if ((M.phase === 'play' || M.phase === 'ot') && M.rules.koScore !== false) M.score[1 - v.team] += two || twice ? 2 : 1;
+      HUD.score(M.score[0], M.score[1]); HUD.feed(by, v, e.kind, two || twice); M.two = two || twice; if (HUD.rounds && M.mode === 'duel') HUD.rounds(M.score[0], M.score[1], M.target);
       if (by) {
         const t = Sim.time; by.koTimes = by.koTimes.filter((x) => t - x < 6); by.koTimes.push(t);
         award(by, e.kind === 'demo' ? 'Demolition' : 'KO', e.kind === 'demo' ? 150 : 100); if (two) { award(by, two, 100); Sound.cheer(1.2); Arena.excite = Math.min(1, Arena.excite + 0.2); }
@@ -10537,7 +10573,7 @@ const Match = (() => {
         if (by.stats.ko === 3) award(by, 'Hat Trick', 100);
         if (M.glads.some((a) => a !== by && a.team === by.team && a.alive && a.hp < 45 && a.lastHitBy === v && t - a.lastHitT < 2)) award(by, 'Savior', 50);
         if (isMe(by) && M.lockT === v && v.rig && v.rig.koPos && !FB.on) { const n = nearestEnemy(30, 0), d = n ? Math.hypot(n.pos.x - by.pos.x, n.pos.z - by.pos.z) : 99; Cam.hang(v.rig.koPos, d < 5 ? 0.46 : d < 9 ? 0.56 : 0.74); } // (see him burst before turning to the next; no longer than the next one allows)
-        if (isMe(by)) { HUD.ann(two ? esc(two) : e.kind === 'demo' ? 'Demolition' : 'KO', two || e.kind === 'demo' ? 'fire' : 'gold', (two ? 'Counts double \u00b7 ' : '') + esc(v.name), two ? 1.3 : 1.1, two ? 72 : e.kind === 'demo' ? 71 : 70); }
+        if (isMe(by)) { HUD.ann(two ? esc(two) : e.kind === 'demo' ? 'Demolition' : 'KO', two || e.kind === 'demo' ? 'fire' : 'gold', (two || twice ? 'Counts double \u00b7 ' : '') + esc(v.name), two ? 1.3 : 1.1, two ? 72 : e.kind === 'demo' ? 71 : 70); }
         if (by.brain && chance(0.25)) AI.chat(by, 'ko');
         for (const a of M.glads) if (a.brain && a !== by && a.team === by.team && chance(0.2)) AI.chat(a, 'ko');
       }
@@ -10551,13 +10587,14 @@ const Match = (() => {
     // hud (pass 3): feedback for the combat events that had none (riposte, counter, pincer, tech, trade, supersonic strike)
     Bus.on('riposte', (e) => { award(e.a, 'Riposte', 60); FX.riposte(e); if (isMe(e.a)) { Sound.S.glint(e.pos); HUD.ann('Riposte', '', '', 0.8, 41); Cam.fovPunch(-3); FX.rumble(0.4, 0.9, 120); } });
     Bus.on('counter', (e) => { award(e.a, 'Counter Hit', 25); });
+    Bus.on('backStab', (e) => { award(e.a, 'Back Stab', 25); if (isMe(e.a)) { HUD.chip('Back stab'); FX.rumble(0.4, 0.9, 120); } else if (isMe(e.v)) HUD.chip('From behind', true); });
     Bus.on('pincer', (e) => { award(e.a, 'Pincer', 30); award(e.b, 'Pincer', 30); });
     Bus.on('tech', (e) => { award(e.g, 'Tech', 10); if (isMe(e.g)) Sound.S.tech(); });
     Bus.on('trade', (e) => { Sound.S.trade(e.pos); award(e.a, 'Trade', 25); award(e.b, 'Trade', 25); if (isMe(e.a) || isMe(e.b)) { HUD.ann('Trade', '', '', 0.7, 40); hitstop(0.06); } });
     Bus.on('ssStrike', (e) => { award(e.a, 'Supersonic Strike', 40); });
   }
   function NAMESHUF() { const a = Prog.NAMES.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return Meta.seat(a, M); } // Meta seats rivals where the enemy team pops its names
-  return Object.assign(M, { RULES, award, hitstop, endMatch, kickoff, beginCount, MT, renderRigs, celebrate, finish, init, queue, start, rematch, update, pause, resume, forfeit, toMenu, startAttract, stopAttract });
+  return Object.assign(M, { RULES, award, hitstop, endMatch, kickoff, beginCount, MT, renderRigs, celebrate, finish, honour, init, queue, start, rematch, update, pause, resume, forfeit, toMenu, startAttract, stopAttract });
 })();
 
 // ---------------------------------------------------------------- replay: the last seconds as poses in a ring buffer, played back by a director camera
@@ -11321,7 +11358,7 @@ void main(){ if (cameraPosition.y > 4.1 && abs(cameraPosition.x) > 28.2) discard
     const me = M.me, I = me.inp; idleT = Math.abs(I.mx) + Math.abs(I.mz) > 0.1 || I.atk || I.jump || I.block || I.boost ? 0 : idleT + dt;
     if (M.phase === 'count' || M.phase === 'intro') for (const g of M.glads) if (g.fury < 50) g.fury = 50;
     if (M.phase === 'play' || M.phase === 'ot') {
-      tipClock += dt; if (tips < 3 && newcomer && !M.ot && tipClock > TIPS_[tips][0]) HUD.tip(TIPS_[tips++][1](), 4.5);
+      tipClock += dt; if (tips < 3 && newcomer && !M.ot && tipClock > TIPS_[tips][0] && !HUD.talk) HUD.tip(TIPS_[tips++][1](), 4.5);
       if (!M.ot && !M.finale && M.clock <= 30 && M.clock > 0) { M.finale = true; HUD.finale(true); const d = Math.abs(M.score[0] - M.score[1]); HUD.ann('FINAL THIRTY', 'red', d === 0 ? 'All square' : d === 1 ? 'One goal in it' : '', 1.5); Sound.cheer(1.1); Sound.S.blessingSpawn(); }
     } else if (M.phase === 'goal') {
       const G = goalInfo; if (!G) restart(); else if (!G.shown && M.t > 1.55) { G.shown = true; if (!replayGoal()) G.wait = M.t + (G.last ? 0.6 : 0.9); } else if (G.wait ? M.t > G.wait : G.shown && !Replay.on) restart(); // also when a replay was cut off from outside
@@ -11329,7 +11366,7 @@ void main(){ if (cameraPosition.y > 4.1 && abs(cameraPosition.x) > 28.2) discard
       if (goalInfo && !G.cel && M.t > 0.55 && G.by === me) { G.cel = true; S.taunt(me, me.cos.emote || 'e_salute'); }
     } else if (M.phase === 'golden' && M.t > 2.1) { recount(M, 0); HUD.ann('GOLDEN GOAL', 'red', 'The next goal wins', 1.6); }
     if (M.phase !== faced && (M.phase === 'intro' || M.phase === 'count')) face(M);
-    if (M.phase === 'celebrate' && !podium) { podium = true; put(0, 2.1); let c = null; for (const g of M.glads) if (g.team === M.winner && (!c || Math.abs(g.pos.x) < Math.abs(c.pos.x))) c = g; if (c) c.pos.y = R * 2 - 0.06; Cam.orbit = -0.75; Cam.orbitR = 8; Cam.snap = true; } // the champion on top of the ball, the others at his sides
+    if (M.phase === 'celebrate' && !podium) { podium = true; const w = M.glads.filter((g) => g.team === M.winner).sort((a, b) => Math.abs(a.pos.x) - Math.abs(b.pos.x)), c = w[0], tall = innerHeight > innerWidth; if (c) { put(c.pos.x, c.pos.z); c.pos.y = R * 2 - 0.06; } if (tall) w.forEach((g, i) => { if (i) Sim.place(g, c.pos.x + (i > 1 ? -1.3 : 1.3), c.pos.z + 0.5, 0); }); /* (behind it nobody would see them) */ Cam.focus.x = c ? c.pos.x : 0; Cam.hero(0, w.length, tall, R * 2 - 0.06); } // the champion on top of the ball, the others at his sides
   }
   // what the human's body turns to: the ball when it is close or he is hitting it, a foe in front of him when the ball is far, else simply where he runs
   function aim(g, act, wy, foe) {
@@ -11355,10 +11392,14 @@ void main(){ if (cameraPosition.y > 4.1 && abs(cameraPosition.x) > 28.2) discard
   // a human leaves his own gate alone more often than a bot does: at the lower ranks his teammates are a shade better, and the first few matches are kinder still
   function spawn(M, H, roster) {
     if (roster) return false; const n = Prog.S.games.harpastum || 0, k = 1 - smooth(0.15, 0.55, H.skill), up = 0.1 * k + 0.05 * Math.max(0, 3 - n), dn = 0.03 * k + 0.025 * Math.max(0, 3 - n);
-    for (const t of [0, 1]) for (let i = t ? 0 : 1; i < 3; i++) { const s = clamp(H.skill + rand(-0.05, 0.06) + (t ? -dn : up), 0.03, 0.97); H.makeGlad({ id: H.nextId(), team: t, name: H.names.pop(), skill: s, cos: Prog.botLoadout(s), skin: pick(Rig.SKIN) }); }
+    for (const t of [0, 1]) for (let i = t ? 0 : 1; i < 3; i++) { const s = clamp(H.skill + rand(-0.05, 0.06) + (t ? -dn - H.ease : up), 0.03, 0.97); H.makeGlad({ id: H.nextId(), team: t, name: H.names.pop(), skill: s, cos: Prog.botLoadout(s), skin: pick(Rig.SKIN) }); }
     return true;
   }
-  function stop() { on = live = false; Arena.goalMouth = Cam.mouth = false; clean(); goalInfo = null; }
+  function stop(M) {
+    on = live = false; Arena.goalMouth = Cam.mouth = false; clean(); goalInfo = null;
+    if (podium && M && M.phase === 'done') { const w = M.glads.filter((g) => g.team === M.winner), tall = Cam.wedge; w.forEach((g) => { const top = g.pos.y > 1; Sim.place(g, tall && !top ? Math.sign(g.pos.x) : g.pos.x, tall && !top ? 1.9 : g.pos.z, 0); }); Cam.hero(0, w.length, tall); } // (the ball is gone behind the results: nobody stands on air)
+    podium = false;
+  }
   // after the gladiators are posed: the live ball, its marker, and what the edge of the screen points at
   function drawLive(dt) {
     if (!group) return; view.x = ball.x; view.y = ball.y; view.z = ball.z; view.vx = ball.vx; view.vy = ball.vy; view.vz = ball.vz; view.q.copy(ball.q); view.team = owner ? owner.team + 1 : 0; draw(dt, false);
@@ -11646,11 +11687,12 @@ const Photo = (() => {
   // ---- the picture nobody had a hand free for: the blow that won the match, or the raised sword. Kept until the next match, shown on the results screen; a tap there brings it up framed, to be saved
   let kept = null;
   function still(at) {
-    const cv = __G.renderer.domElement;
+    const cv = __G.renderer.domElement, cam = __G.camera; cam.updateMatrixWorld(); _r.copy(at).project(cam); if (!(_r.z < 1 && Math.abs(_r.x) < 0.8 && Math.abs(_r.y) < 0.85)) return false; // (whom it is about is not in sight: no picture, the next chance counts)
     try {
       Post.render(0); const k = Math.min(1, 1080 / Math.min(cv.width, cv.height)), c = document.createElement('canvas'); c.width = Math.round(cv.width * k); c.height = Math.round(cv.height * k); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
       _r.copy(at).project(__G.camera); kept = { c, x: clamp(_r.x * 0.5 + 0.5, 0, 1), y: clamp(0.5 - _r.y * 0.5, 0, 1) };
     } catch (e) { kept = null; console.warn('no picture', e); }
+    return true;
   }
   // a small one of w x h: what lies round the point that counts
   function lay(w, h) {
@@ -12972,7 +13014,7 @@ const Gauntlet = (() => {
     rest = performance.now(); actions(); $('#scr-results').classList.add('gaunt'); UI.show('results'); $('#scr-results').scrollTop = 0; Bus.emit('results', { res, M });
     { const hs = [...$('#scr-results .res').querySelectorAll('.mt-head')].slice(0, 3), add = (li) => { let u0 = H.gSum.querySelector('.gnear'); if (!u0) { u0 = el('ul', 'gnear'); H.gSum.querySelector('.gxp').before(u0); } u0.prepend(li); while (u0.children.length > 5) u0.lastElementChild.remove(); }; for (const h of hs.reverse()) add(el('li', 'hot feat', `<i class="gm gw">${h.querySelector('svg') ? h.querySelector('svg').outerHTML : ''}</i><span>${h.querySelector('b').outerHTML} ${h.querySelector('span').innerHTML.replace(/ · ([^·<]+)$/, ' <b class="gn-xp">$1</b>')}</span>`)); if (next >= 0) { const q = LAUREL[next], li = el('li', '', `${laurel(next + 1)}<span><b>${q.n}</b>: ${many(q.w - day, 'bout', 'bouts')} to go</span>`); li.style.setProperty('--p', Math.round(day / q.w * 100) + '%'); add(li); } } if (tb) { const b = $('#gShare'), who = l.last && l.over && !won ? l.last.n : ''; if (b) b.onclick = () => share(b, `Gladius daily: ${w < day ? many(day, 'bout', 'bouts') + ' won' : 'bout ' + roman(l.fought)}, ${ord(tb.p)} of ${tb.of}${w < day ? '' : won ? ', walked out free' : who ? ', felled by ' + who : ''}`); } fitSum(); // feats and streaks sit in this list, so the toasts that would cover the stone stay away (see the stylesheet)
     const c = r.coins, t0 = performance.now(); let last = 0; const cnt = () => { const e = $('#gSc'); if (!e || UI.cur !== 'results') { if (e) e.textContent = c; return; } const f = REDUCED_MOTION ? 1 : clamp((performance.now() - t0 - 450) / 700, 0, 1), v = Math.round(c * easeOutCubic(f)); if (v !== last) { last = v; e.textContent = v; if (v % 3 === 0) sfx.coin(1); } if (f < 1) requestAnimationFrame(cnt); }; requestAnimationFrame(cnt); setTimeout(() => {
-      const b = $('#gXb'), w1 = (x1 * 100).toFixed(0) + '%'; if (!b) return; b.style.width = up ? '100%' : w1; if (!up) return;
+      const b = $('#gXb'), w1 = (x1 * 100).toFixed(0) + '%'; if (!b) return; b.style.width = up ? '100%' : w1; if (!up) return; Shots.chest(Prog.roadAt(res.lvl1) === '*');
       setTimeout(() => { if (!b.isConnected) return; const row = b.closest('.gxp'); row.querySelector('b').textContent = 'Level ' + res.lvl1; b.style.transition = 'none'; b.style.width = '0%'; void b.offsetWidth; b.style.transition = ''; b.style.width = w1; if (UI.cur === 'results') { UI.popLevel(res.lvl1, row, $('#gSp')); Sound.S.levelUp(); } }, REDUCED_MOTION ? 0 : 1050);
     }, 420); if (best) setTimeout(() => { if (UI.cur === 'results') Sound.S.fanfare(true); }, 500); return true;
   }
