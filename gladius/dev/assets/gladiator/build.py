@@ -41,6 +41,14 @@ def refine(v, t, attrs, levels, soft=2):  # split every triangle in four, levels
 def edge_distance(v, t):  # distance of every vertex to the rim of an open mesh
     from scipy.spatial import cKDTree; e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); r = np.unique(u[c == 1]); return cKDTree(v[r]).query(v)[0]
 def starts(f): return np.r_[0, np.cumsum([len(q) for q in f])]
+def outward(m, ref, radial=False):  # turns every connected piece of a part so that its front faces away from the body; ref = (tree over skin points, their normals)
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    n = len(m.v); e = np.concatenate([np.array([(q[i], q[(i + 1) % len(q)]) for q in m.f]) for i in range(3)]); _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False)
+    F_ = np.array([q[:3] for q in m.f]); c = lab[F_[:, 0]]; N = np.cross(m.v[F_[:, 1]] - m.v[F_[:, 0]], m.v[F_[:, 2]] - m.v[F_[:, 0]]); C = m.v[F_].mean(1); bad = set()
+    for q in np.unique(c):
+        i = np.nonzero(c == q)[0]; i = i[np.linspace(0, len(i) - 1, min(len(i), 400)).astype(int)]; o = nrm(C[i] * [1, 0, 1]) if radial else ref[1][ref[0].query(C[i])[1]]
+        if np.einsum('ij,ij->', N[i], o) < 0: bad.add(q)
+    m.f = [f[::-1] if c[i] in bad else f for i, f in enumerate(m.f)]; return m
 def half(v, f, u):  # the faces of the right half (x < 0), vertices renumbered
     st = starts(f); ks = [i for i, q in enumerate(f) if v[list(q)][:, 0].mean() < 0]; ids = np.unique(np.concatenate([f[i] for i in ks])); mp = {a: b for b, a in enumerate(ids)}
     return ids, [tuple(mp[a] for a in f[i]) for i in ks], np.concatenate([u[st[i]:st[i + 1]] for i in ks])
@@ -82,7 +90,7 @@ def tufts(P, seed, n, size, dirf):  # overlapping locks: each point belongs to t
 
 def cuirass_field(k, p):  # > 0 where the cuirass covers the body: waist, neck opening, round armholes
     J, E = k.J('shR'), k.J('elR'); d = nrm(E - J); q = np.stack([-np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - J; t = np.maximum(q @ d, -.030); arm = np.linalg.norm(q - t[:, None] * d, axis=1) - .092
-    return np.minimum(np.minimum(p[:, 1] - 1.03, arm), np.minimum(np.linalg.norm(p - [0, 1.560, .015], axis=1) - .130, 1.505 - p[:, 1]))
+    return np.minimum(np.minimum(np.minimum(p[:, 1] - 1.03, .33 - np.abs(p[:, 0])), arm), np.minimum(np.linalg.norm(p - [0, 1.560, .015], axis=1) - .130, 1.505 - p[:, 1]))
 HALVES = ('skin', 'eyes', 'cuirass', 'hair', 'beard', 'straps')  # built for one side, always shown on both
 # ---------------------------------------------------------------- everything, twice: dense for baking, light for the game
 def build():
@@ -106,23 +114,31 @@ def build():
             d = nrm(P[i] - o)
             if hs.b.ray_cast(Vector(P[i] + d * .004), Vector(d), .2)[0] is not None: g[i] = -1.
         return g
-    def cut(g, rise, off, relief, soft=0):
-        hh, t, (nn, dd), gg = O.clip(hv, ht, solid(g, hv), [hn, det])
+    def snap(g, P, it=4):  # moves points along the skin until g = 0: a clean edge however coarse the mesh is
+        for _ in range(it):
+            e = 1e-3; G = np.stack([(g(P + d) - g(P - d)) / (2 * e) for d in np.eye(3) * e], 1); P = P - G * (g(P) / np.maximum((G ** 2).sum(1), .05))[:, None]; P = np.einsum('ij,ijk->ik', *(lambda t, b: (b, hs.v[hs.t[t]]))(*hs.near(P)))
+        return P
+    def cut(g, rise, off, relief, soft=0, metric=False):  # metric: g is a distance in metres, so the rim can be drawn and cut exactly
+        hh, t, (nn, dd), gg = O.clip(hv, ht, (g(hv) + .004) if metric else solid(g, hv), [hn, det])
         if soft: hh, dd = O.smooth_attr(hh, t, soft), O.smooth_attr(dd, t, soft)
-        hh, t, (nn, dd, gg) = refine(hh, t, [nn, dd, gg], 2); nn = nrm(O.smooth_attr(K.normals(hh, t), t, 4)); r = relief(hh, gg, dd, edge_distance(hh, t)); q = hh + nn * (off(hh, gg) + r.e)[:, None]; hi = Mesh(q, t, np.zeros((len(q), 2)), w.heights(r, -.004, .010))
-        pp, tt, (n2, u2), g2 = O.clip(skin_lo.v[sv], st, solid(g, skin_lo.v[sv]), [ln[sv], su]); return Mesh(pp + n2 * (off(pp, g2) + rise(g2))[:, None], tt, u2), hi
+        hh, t, (nn, dd, gg) = refine(hh, t, [nn, dd, gg], 2); nn = nrm(O.smooth_attr(K.normals(hh, t), t, 4)); r = relief(hh, gg, dd, np.maximum(g(hh), 0) if metric else edge_distance(hh, t)); q = hh + nn * (off(hh, gg) + r.e)[:, None]; hi = Mesh(q, t, np.zeros((len(q), 2)), w.heights(r, -.004, .010))
+        pp, tt, (n2, u2), g2 = O.clip(skin_lo.v[sv], st, solid(g, skin_lo.v[sv]), [ln[sv], su]);
+        if metric: rim_ = np.nonzero(np.abs(g2) < 1e-9)[0]; q_ = pp[rim_]; mid_ = np.abs(q_[:, 0]) < 1e-6; q_ = snap(g, q_); q_[mid_, 0] = 0; pp[rim_] = q_
+        return Mesh(pp + n2 * (off(pp, g2) + rise(g2))[:, None], tt, u2), hi
     mir = lambda p: np.stack([-np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1); g_cuir = lambda p: cuirass_field(k, p)
     def r_cuir(p, g, dd, rim):
-        r = w.Relief(g); r.add(dd * 1.5); r.add(.0034 * sstep(.0165, .0140, rim), 1); r.add(.0020 * bump(rim, .0235, .0018), 1); y = p[:, 1] - 1.385; d = np.hypot(p[:, 0], y) / .034; q = O.sun(w.Relief(g), d, np.arctan2(p[:, 0], y), 8, .8); return r.add(q.e * (p[:, 2] > 0) * (d < 1), 1)
-    lo, hi = cut(g_cuir, lambda g: .001 + 0 * g, lambda p, g: .0095 + 0 * g, r_cuir, 8); P.append(dict(name='cuirass', lo=lo, hi=hi, mat='plate', trim='gold', cage=.012, scale=.9))
+        r = w.Relief(g); up = sstep(1.075, 1.10, p[:, 1]); r.add(dd * 1.5 * (.3 + .7 * up)); r.add(.0034 * sstep(.0165, .0140, rim) * up, 1); r.add(.0020 * bump(rim, .0235, .0018) * up, 1); y = p[:, 1] - 1.385; d = np.hypot(p[:, 0], y) / .034; q = O.sun(w.Relief(g), d, np.arctan2(p[:, 0], y), 8, .8); return r.add(q.e * (p[:, 2] > 0) * (d < 1), 1)
+    lo, hi = cut(g_cuir, lambda g: .001 + 0 * g, lambda p, g: .0095 - .0070 * sstep(1.105, 1.075, p[:, 1]), r_cuir, 8, True); P.append(dict(name='cuirass', lo=lo, hi=hi, mat='plate', trim='gold', cage=.012, scale=.9))
     crown = np.array([0, 1.735, .02]); lo, hi = cut(hairline, lambda g: .0045 * sstep(0, 9, g), lambda p, g: .0015 + .0035 * sstep(0, 10, g), lambda p, g, dd, rim: w.Relief(g).add(.0085 * tufts(mir(p), 5, 330, .0125, lambda c: nrm(c - crown)) * sstep(0, 6, g))); P.append(dict(name='hair', lo=lo, hi=hi, mat='hair', cage=.014, scale=1.1))
     lo, hi = cut(beardline, lambda g: .003 * sstep(0, 7, g), lambda p, g: .001 + .005 * sstep(0, 9, g), lambda p, g, dd, rim: w.Relief(g).add(.0075 * tufts(mir(p), 9, 210, .0085, lambda c: nrm(np.array([0, -1., .25]) + 0 * c)) * sstep(0, 5, g))); P.append(dict(name='beard', lo=lo, hi=hi, mat='hair', cage=.012, scale=1.1)); say('cut pieces', {p['name']: len(p['lo'].f) for p in P[2:]})
-    def add(name, fn, mat, scale=1., cage=.012, occ=(), trim='gold'):
-        lo, hi = fn(False), fn(True); lo, hi = (lo, hi) if isinstance(lo, Mesh) else (w.join(lo), w.join(hi)); P.append(dict(name=name, lo=lo, hi=hi, mat=mat, scale=scale, cage=cage, trim=trim, occ=('skin',) + tuple(occ)))
+    def add(name, fn, mat, scale=1., cage=.012, occ=(), trim='gold', under=('skin',)):
+        lo, hi = fn(False), fn(True); lo, hi = (lo, hi) if isinstance(lo, Mesh) else (w.join(lo), w.join(hi)); P.append(dict(name=name, lo=lo, hi=hi, mat=mat, scale=scale, cage=cage, trim=trim, occ=tuple(under) + tuple(occ)))
     add('greaveT', lambda h: O.greave(k, h), 'plate', 1.1); add('greaveS', lambda h: O.greave(k, h, False), 'plate'); add('wrap', lambda h: O.wraps(k, h), 'linen', .7); add('fwrap', lambda h: O.wraps(k, h, 'fore', .30, .96, 9), 'linen', .8); add('bracer', lambda h: O.bracer(k, h), 'leather', 1.1); add('armilla', lambda h: O.armilla(k, h), 'gold')
-    add('manU', lambda h: O.manica(k, h)[0], 'plate', 1., .008); add('manF', lambda h: O.manica(k, h)[1], 'plate', 1., .008); add('pauldron', lambda h: O.pauldron(k, h), 'plate', 1.25)
+    add('manU', lambda h: O.manica(k, h)[0], 'plate', 1., .008); add('manF', lambda h: O.manica(k, h)[1], 'plate', 1., .008); add('pauldron', lambda h: O.pauldron(k, h), 'plate', 1.25, .016, under=())
     add('belt', lambda h: O.belt(k, h)[0], 'leather', 1., occ=('buckle',)); add('buckle', lambda h: O.belt(k, h)[1], 'gold', 1.4); add('cloth', lambda h: O.cloth(k, h), 'cloth', .6, .03, ('belt',), 'thread'); add('strip', lambda h: O.strip(k, h, 4), 'leather', 1.5, .010, ('cloth', 'belt')); add('flap', lambda h: O.flap(k, h), 'cloth', 1.25, .02, ('belt', 'buckle'), 'thread')
     add('straps', lambda h: O.harness(k, h)[0], 'leather', .9); add('disc', lambda h: O.harness(k, h)[1], 'plate', 1.5); add('discB', lambda h: O.harness(k, h)[2], 'plate', 1.1); add('sole', lambda h: O.sandal(k, h)[0], 'darkleather', .5); add('sstraps', lambda h: O.sandal(k, h)[1], 'leather', .9, .008)
+    from scipy.spatial import cKDTree
+    ref = (cKDTree(hv), hn); [outward(p[q], ref, p['name'] in ('cloth', 'strip', 'flap')) for p in P if p['name'] not in ('skin', 'eyes', 'cuirass', 'hair', 'beard') for q in ('lo', 'hi')]
     for p in P:  # own normals, straight across the middle of mirrored halves; the bake and the game use the same ones
         L = p['lo']; L.n = K.welded(L.v, L.f); m = (np.abs(L.v[:, 0]) < 1e-5) & (p['name'] in HALVES); L.n[m, 0] = 0; L.n = nrm(L.n)
     return fig, k, P, hs
@@ -171,10 +187,20 @@ def weights(k, base, name, v, n):  # bone weights of a part, by what it is worn 
 def zones(k, v):  # which gear hides a point of the skin: name -> mask
     J = k.J; t = lambda a, b: ((v - J(a)) @ (J(b) - J(a))) / ((J(b) - J(a)) @ (J(b) - J(a))); W = base_.take(FIGW, v); up, lo, leg = W[:, GI['shR']] > .5, W[:, [GI['elR'], GI['fistR']]].sum(1) > .5, W[:, [GI['knR'], GI['thR']]].sum(1) > .5
     tu, tl, ts = t('shR', 'elR'), t('elR', 'hR'), t('knR', 'ftR'); r = np.linalg.norm(v - J('shR'), axis=1)
-    return dict(ua=(up & (tu > .44)) | (lo & (tl < .06) & (tl > -.2) & False), fa=lo & (tl > .16) & (tl <= .44), fb=lo & (tl > .44) & (tl < .89), sh=leg & (ts > .16) & (ts < .90), to=G_CUIR(v) > .022, wa=(v[:, 1] > .995) & (v[:, 1] < 1.065) & (np.abs(v[:, 0]) < .26), hi=(v[:, 1] > .80) & (v[:, 1] <= .995) & (np.abs(v[:, 0]) < .26) & False, sc=hairline(v) > 9)
+    return dict(ua=(up & (tu > .44)) | (lo & (tl < .06) & (tl > -.2) & False), fa=lo & (tl > .16) & (tl <= .44), fb=lo & (tl > .44) & (tl < .89), sh=leg & (ts > .16) & (ts < .90), to=(G_CUIR(v) > .013) & (np.linalg.norm((v - J('shR')) - np.maximum((v - J('shR')) @ nrm(J('elR') - J('shR')), -.03)[:, None] * nrm(J('elR') - J('shR')), axis=1) > .092 + .030), wa=(v[:, 1] > .995) & (v[:, 1] < 1.065) & (np.abs(v[:, 0]) < .26), hi=(v[:, 1] > .80) & (v[:, 1] <= .995) & (np.abs(v[:, 0]) < .26) & False, sc=hairline(v) > 9)
 def reduce(g, lab, core):  # fewer triangles for the core zone (mostly fingers and toes); zones keep their borders
     import subprocess; ks = range(lab.max() + 1); n = [int((lab == i).sum()) for i in ks]; r = json.loads(subprocess.run(['node', os.path.join(HERE, '..', 'simplify.mjs')], input=json.dumps(dict(pos=g['v'].ravel().round(6).tolist(), attr=np.c_[g['n'], g['uv']].ravel().round(5).tolist(), jobs=[dict(idx=g['tri'][lab == i].ravel().tolist(), target=core if i == 0 else n[i], err=.01) for i in ks])), capture_output=True, text=True, check=True).stdout)
     tri = np.concatenate([np.array(x, int).reshape(-1, 3) for x in r]); lab = np.concatenate([np.full(len(x) // 3, i) for i, x in enumerate(r)]); used = np.unique(tri); m = np.zeros(len(g['v']), int); m[used] = np.arange(len(used)); g['W'] = tuple(x[used] for x in g['W']); [g.__setitem__(c, g[c][used]) for c in ('v', 'n', 'uv', 'mask')]; return m[tri], lab
+def lods(out, ratio=.34):  # a second, coarser index list per mesh for distant views (same vertices); the skin keeps its zone borders
+    import subprocess
+    for g in out:
+        n = len(g['tri']); z = g.get('info', {}).get('zones'); cuts = np.r_[0, np.cumsum(z[1]) // 3] if z else np.array([0, n])
+        if n < 40: continue
+        jobs = [dict(idx=g['tri'][a:b].ravel().tolist(), target=int((b - a) * ratio), err=.007 if z else .0035, abs=True, open=not z) for a, b in zip(cuts[:-1], cuts[1:])]
+        r = json.loads(subprocess.run(['node', os.path.join(HERE, '..', 'simplify.mjs')], input=json.dumps(dict(pos=g['v'].ravel().round(6).tolist(), attr=np.c_[g['n'] * .012, g['uv'] * .06].ravel().round(5).tolist(), jobs=jobs)), capture_output=True, text=True, check=True).stdout)
+        g['lod'] = np.concatenate([np.array(x, int).reshape(-1, 3) for x in r])
+        if z: z.append([len(x) for x in r])
+    return out
 def game_mesh(name, m, uvl, W, mask):
     vi, uv, tri = K.split_loops(m.v, m.f, uvl); i, wt = F.top4(W); return dict(name=name, v=m.v[vi], n=m.n[vi], uv=np.stack([uv[:, 0], uv[:, 1]], 1), tri=tri, W=(i[vi], wt[vi]), mask=np.tile(mask, (len(vi), 1)).astype(float))
 if STAGE == 'finish':
@@ -191,6 +217,7 @@ if STAGE == 'finish':
             for i, z in enumerate(names): lab[(lab == 0) & Z[z][g['tri']].all(1)] = i + 1
             g['tri'], lab = reduce(g, lab, 2700); cnt = np.bincount(lab, minlength=len(names) + 1); g['info'] = dict(zones=[['core'] + names, [int(c) * 3 for c in cnt]]); out.append(g); say('skin zones', dict(zip(['core'] + names, cnt.tolist())))
         elif nm == 'strip':
-            for i in O.STRIPS: S_ = O.strip(k, False, i); S_.n = K.welded(S_.v, S_.f); out.append(game_mesh('strip%d' % i, S_, u, weights(k, base_, nm, S_.v, S_.n), mk))
+            for i in O.STRIPS: S_ = outward(O.strip(k, False, i), None, True); S_.n = K.welded(S_.v, S_.f); out.append(game_mesh('strip%d' % i, S_, u, weights(k, base_, nm, S_.v, S_.n), mk))
         else: out.append(game_mesh(nm, L, u, weights(k, base_, nm, L.v, L.n), mk))
+    lods(out); say('lod triangles', sum(len(g.get('lod', g['tri'])) for g in out))
     n = K.write(OUT + '/gladiator.bin', out, dict(bones=[[x, y] for x, y in F.GB], bind=[round(float(x), 5) for x in fig['bind'].transpose(0, 2, 1).ravel()], off=[round(float(x), 5) for x in fig['off'].ravel()])); say('mesh file', n, 'bytes', sum(len(g['v']) for g in out), 'verts', sum(len(g['tri']) for g in out), 'tris'); pickle.dump(dict(out=out, fig={k_: fig[k_] for k_ in ('bind', 'off')}), open(OUT + '/game.pkl', 'wb'))
