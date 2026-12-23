@@ -3386,6 +3386,88 @@ vec3 gOrm; float gMetal;
   }
   // tint = the wanted colour over the neutral base the atlas was painted with (both sRGB)
   const tint = (u, c, base) => { u.value.set(c); _c0.set(base); u.value.r /= _c0.r; u.value.g /= _c0.g; u.value.b /= _c0.b; }, _c0 = new THREE.Color();
+  // ---- cloaks: a coarse sheet of points swings in world space. Two rows are pinned (round the neck, and the line over the shoulders it falls from), the rest
+  // is kept off the body; the drawn mesh is a smooth patch over it with folds. Cloth is drawn on a canvas per design (weave, hem, embroidery, fur)
+  const CX = 5, CY = 9, GX = 17, GY = 19, CLOAK_L = 1.06, CT = 32, _cm = M4(), _bm = M4(), _cl = [M4(), M4()];
+  const CPIN = [[[0.132, 1.466, 0.066], [0.084, 1.512, -0.022], [0, 1.490, -0.074]], [[0.210, 1.488, -0.018], [0.122, 1.478, -0.098], [0, 1.455, -0.122]]]; // bind pose, shoulder .. neck
+  const ROLL = [-0.004, 0.012, 0.016, 0.010]; // outward bulge of the first drawn rows: the thick edge round the neck
+  const cloakW = (() => { // Catmull-Rom weights of the drawn grid over the simulated one: [index, weight] x 4 per drawn row / column
+    const one = (n, m) => Array.from({ length: m }, (_, i) => { const x = i / (m - 1) * (n - 1), k = Math.min(n - 2, Math.floor(x)), t = x - k, t2 = t * t, t3 = t2 * t, w = [-0.5 * t3 + t2 - 0.5 * t, 1.5 * t3 - 2.5 * t2 + 1, -1.5 * t3 + 2 * t2 + 0.5 * t, 0.5 * t3 - 0.5 * t2]; return w.map((v, q) => [clamp(k - 1 + q, 0, n - 1), v]); });
+    return { x: one(CX, GX), y: one(CY, GY) };
+  })();
+  const CAPE_TX = {};
+  function capeTex(id, team) {
+    const key = id === 'c_team' ? id + team : id; if (CAPE_TX[key]) return CAPE_TX[key];
+    const W = 256, H = 384, gd = [CT / 2, H + CT / 2], c = document.createElement('canvas'), x = c.getContext('2d'), r = rng(311 + id.length * 7 + id.charCodeAt(2)), cp = CAPES[id]; c.width = W; c.height = H + CT;
+    const base = cp.team ? CLOTH[team] : cp.c, gold = '#dcae4c', fur = id === 'c_wolf';
+    x.fillStyle = base; if (!fur) x.fillRect(0, 0, W, H);
+    if (fur) { // overlapping strokes from the hem up; the outline stays ragged (alpha test)
+      const tone = ['#4a433c', '#5d554b', '#726859', '#857a69', '#3a342f']; x.lineCap = 'round';
+      for (let i = 0; i < 5200; i++) { const v = 1 - i / 5200, u = r(), px = 8 + u * (W - 16), py = v * (H - 26), sp = Math.abs(u - 0.5), len = 16 + r() * 16; x.strokeStyle = sp < 0.07 + r() * 0.07 ? tone[4] : tone[(r() * 4) | 0]; x.globalAlpha = 0.75 + r() * 0.25; x.lineWidth = 1.4 + r() * 1.6; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + (u - 0.5) * 6, py + len * 0.5, px + (u - 0.5) * 22 + (r() - 0.5) * 7, py + len); x.stroke(); }
+      x.globalAlpha = 1;
+    } else {
+      for (let i = 0; i < H; i += 2) { x.fillStyle = `rgba(0,0,0,${0.035 + r() * 0.04})`; x.fillRect(0, i, W, 1); } for (let i = 0; i < W; i += 2) { x.fillStyle = `rgba(255,255,255,${0.012 + r() * 0.03})`; x.fillRect(i, 0, 1, H); }
+      for (let i = 0; i < 26; i++) { const px = r() * W, g = x.createLinearGradient(px - 14, 0, px + 14, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, `rgba(0,0,0,${0.03 + r() * 0.05})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - 14, 0, 28, H); }
+      const key4 = (y, s, col) => { x.strokeStyle = col; x.lineWidth = s * 0.17; x.beginPath(); for (let px = 0; px < W + s; px += s) { x.moveTo(px, y + s); x.lineTo(px, y); x.lineTo(px + s * 0.8, y); x.lineTo(px + s * 0.8, y + s * 0.72); x.lineTo(px + s * 0.36, y + s * 0.72); x.lineTo(px + s * 0.36, y + s * 0.38); x.moveTo(px, y + s); x.lineTo(px + s, y + s); } x.stroke(); };
+      const band = (y, h, col) => { x.fillStyle = col; x.fillRect(0, y, W, h); }, star = (px, py, s) => { x.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, q = k % 2 ? s * 0.3 : s; x[k ? 'lineTo' : 'moveTo'](px + Math.cos(a) * q, py + Math.sin(a) * q); } x.closePath(); x.fill(); };
+      if (id === 'c_red') { band(H - 26, 8, gold); band(H - 12, 3, gold); }
+      if (id === 'c_team') { band(H - 58, 4, '#efe3c4'); key4(H - 48, 22, '#efe3c4'); band(H - 18, 5, '#efe3c4'); }
+      if (id === 'c_purple') { band(H - 74, 4, gold); band(H - 14, 6, gold); x.strokeStyle = gold; x.fillStyle = gold; x.lineWidth = 3; x.beginPath(); for (let px = 0; px <= W; px += 4) x[px ? 'lineTo' : 'moveTo'](px, H - 42 + Math.sin(px / W * TAU * 4) * 9); x.stroke(); for (let i = 0; i < 24; i++) { const px = (i + 0.5) / 24 * W, py = H - 42 + Math.sin(px / W * TAU * 4) * 9, s = i % 2 ? 1 : -1; x.beginPath(); x.ellipse(px, py + s * 9, 3.4, 8, 0.6 * s, 0, TAU); x.fill(); } x.globalAlpha = 0.5; for (let j = 0; j < 7; j++) for (let i = 0; i < 6; i++) star((i + (j % 2 ? 0.75 : 0.25)) / 6 * W, 26 + j * 40, 5); x.globalAlpha = 1; }
+      if (id === 'c_gold') { x.strokeStyle = 'rgba(92,54,10,.5)'; x.lineWidth = 2; for (let j = -1; j < 13; j++) for (let i = -1; i < 9; i++) { const px = (i + (j % 2 ? 0.5 : 0)) * 32, py = j * 32; x.beginPath(); x.ellipse(px, py, 15, 21, 0, 0, TAU); x.stroke(); x.fillStyle = 'rgba(255,240,190,.45)'; star(px, py, 7); } band(H - 34, 5, '#fff0c0'); key4(H - 26, 18, '#7a4a12'); }
+      if (id === 'c_night') { x.fillStyle = '#d5def5'; for (let i = 0; i < 70; i++) { x.globalAlpha = 0.35 + r() * 0.65; star(r() * W, r() * (H - 60), 1.6 + r() * r() * 6); } x.globalAlpha = 1; band(H - 40, 3, '#b9c6ea'); for (let i = 0; i < 8; i++) { x.beginPath(); x.arc((i + 0.5) * 32, H - 20, 9, 0, TAU); x.fill(); x.fillStyle = base; x.beginPath(); x.arc((i + 0.5) * 32 + 4, H - 22, 8, 0, TAU); x.fill(); x.fillStyle = '#d5def5'; } }
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(0.16, 'rgba(0,0,0,0)'); g.addColorStop(0.8, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(60,40,20,.28)'); x.fillStyle = g; x.fillRect(0, 0, W, H); // shade under the shoulders, dust at the hem
+    }
+    { const g = x.createRadialGradient(gd[0] - 4, gd[1] - 5, 1, gd[0], gd[1], 17); g.addColorStop(0, '#fff3c0'); g.addColorStop(0.35, '#e0b04a'); g.addColorStop(0.75, '#8a5a1c'); g.addColorStop(1, '#d9a83e'); x.fillStyle = g; x.fillRect(0, H, CT, CT); } // the brooches
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (CAPE_TX[key] = t);
+  }
+  class Cloak {
+    constructor(id, team, U) {
+      const cp = CAPES[id], n = CX * CY, nv = GX * GY + 18, g = (this.g = new THREE.BufferGeometry()), uv = new Float32Array(nv * 2), ix = [], hv = 384 / (384 + CT);
+      this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 3); this.out = new Float32Array(nv * 3); this.nor = new Float32Array(nv * 3); this.on = false; this.t = rand(0, 9); this.a0 = V3();
+      for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { const k = j * GX + i; uv[k * 2] = i / (GX - 1); uv[k * 2 + 1] = 1 - j / (GY - 1) * hv; if (i && j) ix.push(k - GX - 1, k - 1, k - GX, k - GX, k - 1, k); }
+      for (let b = 0; b < 2; b++) for (let i = 0, o = GX * GY + b * 9; i < 9; i++) { const a = i / 8 * TAU, r = i ? 14 : 0; uv[(o + i) * 2] = (16 + Math.cos(a) * r) / 256; uv[(o + i) * 2 + 1] = (16 + Math.sin(a) * r) / (384 + CT); if (i) ix.push(o, o + i, o + i % 8 + 1); }
+      g.setAttribute('position', new THREE.BufferAttribute(this.out, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); rimK(g, 0.6); g.boundingSphere = new THREE.Sphere(V3(), 1.5);
+      this.mat = rimMat(new THREE.MeshStandardMaterial({ map: capeTex(id, team), roughness: cp.metal ? 0.42 : 0.86, metalness: cp.metal ? 0.65 : 0, side: THREE.DoubleSide, alphaTest: id === 'c_wolf' ? 0.5 : 0 }), U);
+      this.mesh = new THREE.Mesh(g, this.mat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
+    }
+    // bones: the rig's bones with current world matrices; s = scale of the whole figure (knock-outs shrink it)
+    update(dt, bones, s, show) {
+      this.mesh.visible = show; if (!show) { this.on = false; return; }
+      const chest = bones[J.chest].matrixWorld, body = bones[0].matrixWorld, p = this.p, q = this.q, P2 = CX * 6, N3 = CX * CY * 3, L = CLOAK_L / (CY - 2) * s, h = Math.min(dt, 1 / 40);
+      _cl[0].copy(bindI[J.clR]).premultiply(bones[J.clR].matrixWorld); _cl[1].copy(bindI[J.clL]).premultiply(bones[J.clL].matrixWorld); _cm.copy(bindI[J.chest]).premultiply(chest); this.t += dt;
+      const pin = (j, i, v) => { const e = CPIN[j][Math.min(i, CX - 1 - i)], sd = i < CX / 2 - 0.5 ? -1 : 1; v.set(sd * e[0], e[1], e[2]).applyMatrix4(i === 0 ? _cl[0] : i === CX - 1 ? _cl[1] : _cm); return v; };
+      const wid = (j) => lerp(0.43, 0.86, Math.pow((j - 1) / (CY - 2), 0.75)) * s / (CX - 1), mid = pin(1, 2, _v1), ax = mid.x, ay = mid.y, az = mid.z;
+      if (!this.on) { this.on = true; for (let j = 0; j < CY; j++) for (let i = 0; i < CX; i++) { const o = (j * CX + i) * 3, d = Math.max(0, j - 1); pin(Math.min(j, 1), i, _v2); if (d) { _v2.y -= d * L; _v3.set((i / (CX - 1) * 2 - 1) * 0.03 * d, 0, -0.03 * Math.min(d, 2)).transformDirection(chest); _v2.addScaledVector(_v3, 0.03 * d * s); } p[o] = q[o] = _v2.x; p[o + 1] = q[o + 1] = _v2.y; p[o + 2] = q[o + 2] = _v2.z; } }
+      else { const dx = ax - this.a0.x, dy = ay - this.a0.y, dz = az - this.a0.z; if (dx * dx + dy * dy + dz * dz > 2.2) for (let o = 0; o < N3; o += 3) { p[o] += dx; q[o] += dx; p[o + 1] += dy; q[o + 1] += dy; p[o + 2] += dz; q[o + 2] += dz; } }
+      this.a0.set(ax, ay, az);
+      if (h > 1e-4) {
+        const k = Math.exp(-1.5 * h) * (this.h0 ? Math.min(2, h / this.h0) : 1), gy = -11 * h * h, gust = Math.sin(this.t * 1.7) * Math.sin(this.t * 0.6 + 1) * 1.6 * h * h; this.h0 = h;
+        for (let o = P2; o < N3; o += 3) { const x = p[o], y = p[o + 1], z = p[o + 2]; p[o] += (x - q[o]) * k + gust; p[o + 1] += (y - q[o + 1]) * k + gy; p[o + 2] += (z - q[o + 2]) * k + gust * 0.6; q[o] = x; q[o + 1] = y; q[o + 2] = z; }
+        for (let j = 0; j < 2; j++) for (let i = 0; i < CX; i++) { const v = pin(j, i, _v1), o = (j * CX + i) * 3; p[o] = v.x; p[o + 1] = v.y; p[o + 2] = v.z; }
+        _cm.copy(chest).invert(); _bm.copy(body).invert();
+        const link = (a, b, r, kk) => { const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, top = a < P2, f = (d - r) / d * (top ? 1 : 0.5) * (d > r ? 1 : kk); p[b] -= x * f; p[b + 1] -= y * f; p[b + 2] -= z * f; if (!top) { p[a] += x * f; p[a + 1] += y * f; p[a + 2] += z * f; } };
+        const off = (o, im, m, rx, rz, cz, y0, y1) => { _v2.set(p[o], p[o + 1], p[o + 2]).applyMatrix4(im); if (_v2.y < y0 || _v2.y > y1) return; const ex = _v2.x / rx, ez = (_v2.z - cz) / rz, d = Math.sqrt(ex * ex + ez * ez); if (d >= 1) return; if (d < 0.05) _v2.z = cz - rz; else { const f = 1 / d; _v2.x *= f; _v2.z = cz - Math.abs(ez * f) * rz; } _v2.applyMatrix4(m); p[o] = _v2.x; p[o + 1] = _v2.y; p[o + 2] = _v2.z; }; // out of an ellipse round the body, always towards the back
+        for (let it = 0; it < 4; it++) {
+          for (let j = 2; j < CY; j++) for (let i = 0; i < CX; i++) { const o = (j * CX + i) * 3; link(o - CX * 3, o, L, 0.6); if (i) link(o - 3, o, wid(j), 0.35); }
+          for (let o = P2; o < N3; o += 3) { off(o, _cm, chest, 0.265, 0.168, 0.02, -0.34, 0.17); off(o, _bm, body, 0.275, 0.25, 0.02, -0.62, 0.1); if (p[o + 1] < 0.035) { p[o + 1] = 0.035; q[o] += (p[o] - q[o]) * 0.4; q[o + 2] += (p[o + 2] - q[o + 2]) * 0.4; } }
+        }
+      }
+      // smooth patch, then the roll round the neck and folds along its normals (deeper towards the hem), then the final normals
+      const O = this.out, M = this.nor, WX = cloakW.x, WY = cloakW.y, bx = GX * GY * 3;
+      for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k += 3) { let x = 0, y = 0, z = 0; for (const [b, wb] of WY[j]) for (const [a, wa] of WX[i]) { const o = (b * CX + a) * 3, w = wa * wb; x += p[o] * w; y += p[o + 1] * w; z += p[o + 2] * w; } O[k] = x; O[k + 1] = y; O[k + 2] = z; }
+      this.normals(); for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k += 3) { const v = Math.max(0, (j - 2) / (GY - 3)), u = i / (GX - 1), f = (ROLL[j] || 0) * s + (Math.cos(u * TAU * 3 + 0.5) + 0.35 * Math.cos(u * TAU * 5 + v * 2 + this.t * 0.8)) * (j < 2 ? 0.002 : 0.008 + 0.028 * Math.sqrt(v)) * s; O[k] += M[k] * f; O[k + 1] += M[k + 1] * f; O[k + 2] += M[k + 2] * f; } this.normals();
+      for (let b = 0; b < 2; b++) { const e = b ? (CX - 1) * 3 : 0; _v1.set(b ? 0.35 : -0.35, 0.45, 0.82).transformDirection(chest); _v2.set(0, 1, 0).transformDirection(chest).cross(_v1).normalize(); _v3.crossVectors(_v1, _v2); for (let i = 0; i < 9; i++) { const a = i / 8 * TAU, r = i ? 0.026 * s : 0, d = (i ? 0.004 : 0.018) * s, c = Math.cos(a) * r, w = Math.sin(a) * r, o = bx + (b * 9 + i) * 3; for (const [n, ax3] of [[0, 'x'], [1, 'y'], [2, 'z']]) { O[o + n] = p[e + n] + _v1[ax3] * d + _v2[ax3] * c + _v3[ax3] * w; M[o + n] = i ? _v1[ax3] * 0.5 + (_v2[ax3] * c + _v3[ax3] * w) / r * 0.86 : _v1[ax3]; } } }
+      this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true; this.g.boundingSphere.center.set(ax, ay - 0.5, az);
+    }
+    normals() {
+      const O = this.out, M = this.nor;
+      for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k += 3) {
+        const a = k - (i ? 3 : 0), b = k + (i < GX - 1 ? 3 : 0), c = k - (j ? GX * 3 : 0), d = k + (j < GY - 1 ? GX * 3 : 0), ux = O[b] - O[a], uy = O[b + 1] - O[a + 1], uz = O[b + 2] - O[a + 2], vx = O[d] - O[c], vy = O[d + 1] - O[c + 1], vz = O[d + 2] - O[c + 2];
+        const x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux, l = Math.sqrt(x * x + y * y + z * z) || 1; M[k] = x / l; M[k + 1] = y / l; M[k + 2] = z / l;
+      }
+    }
+    dispose() { this.g.dispose(); this.mat.dispose(); }
+  }
   const WARM = new THREE.Color('#fff0d2'), GILD = new THREE.Color(1.5, 1.0, 0.25), _c1 = new THREE.Color();
   const IDQ = new THREE.Quaternion(), _ax = V3(), _v1 = V3(), _v2 = V3(), _v3 = V3();
   const L3 = (a, b, f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
@@ -3405,7 +3487,7 @@ vec3 gOrm; float gMetal;
       const col = () => ({ value: new THREE.Color(0, 0, 0) }), num = (v) => ({ value: v });
       const U = (this.rimU = { uRimC: col(), uRimP: num(2.6), uFlashC: { value: new THREE.Color(1, 0.9, 0.74) }, uFlash: num(0), uHeatC: { value: new THREE.Color(1, 0.55, 0.2) }, uHeat: num(0) });
       const W = (this.wearU = Object.assign({ uSkin: col(), uTeam: col(), uHair: col(), uPlate: col(), uGild: col(), uFlare: col(), uGlow: col(), uEdge: col(), uFace: { value: null }, uFaceR: { value: new THREE.Vector4(0, 0, 1, 1) } }, U));
-      this.matW = wearMat(false, W); this.matC = null; this.parts = []; this.keys = [null, null]; this.lod = 0;
+      this.matW = wearMat(false, W); this.parts = []; this.keys = [null, null]; this.lod = 0;
       this.body = this.skinned(this.matW);
       this.role = null; this.ringA = 0; this.rimC0 = new THREE.Color(); // role styling (rim + ground ring): see setRole(); null = decided on the first animate()
       this.ring = new THREE.Mesh(RING_GEO, ringMat()); this.ring.renderOrder = 2; this.ring.visible = false;
@@ -3451,10 +3533,7 @@ vec3 gOrm; float gMetal;
       this.baseL.set(0, 0.12, 0); this.tipL.set(bladeProf(sw, 1)[0], 0.085 + sw.len, 0); this.trail.mat.uniforms.uC.value.set(sw.trail);
     }
     cloak() {
-      const cp = CAPES[this.cos.cape]; if (this.cape) { this.cape.parent.remove(this.cape); this.cape.geometry.dispose(); } this.cape = null; if (!cp) return;
-      const g = rimK(new THREE.PlaneGeometry(0.56, 1.0, 4, 8), 0.65); g.translate(0, -0.5, 0); if (this.matC) this.matC.dispose();
-      this.matC = rimMat(new THREE.MeshStandardMaterial({ color: cp.team ? TEAM[this.team].c : cp.c, roughness: cp.metal ? 0.35 : 0.9, metalness: cp.metal ? 0.7 : 0, side: THREE.DoubleSide }), this.rimU);
-      const m = new THREE.Mesh(g, this.matC); m.position.set(0, 0.2, -0.125); m.rotation.x = 0.1; m.castShadow = true; this.bones[J.chest].add(m); this.cape = m; this.capeBase = g.attributes.position.array.slice();
+      const c = CAPES[this.cos.cape], sc = this.cloth && this.cloth.mesh.parent; if (this.cloth) { if (sc) sc.remove(this.cloth.mesh); this.cloth.dispose(); } this.cloth = c ? new Cloak(this.cos.cape, this.team, this.rimU) : null; if (this.cloth && this.root.parent) this.root.parent.add(this.cloth.mesh);
     }
     // readability styling. 'me': warmer, brighter rim + solid ring with a forward chevron; 'ally': team-lite rim + solid ring; 'enemy': stronger rim pulled
     // toward the saturated team colour + a segmented, redder ring (shape-coded, and distinct from the gold fury pads); 'show' (menus): soft warm key rim,
@@ -3472,9 +3551,9 @@ vec3 gOrm; float gMetal;
       ru.uMe.value = role === 'me' ? 1 : 0; ru.uSeg.value = role === 'enemy' ? 6 : 0; this.ringA = rA;
     }
     setLook(o) { let ch = false; if (o.team != null && o.team !== this.team) { this.team = o.team; ch = true; } if (o.cos) for (const k in o.cos) if (this.cos[k] !== o.cos[k]) { this.cos[k] = o.cos[k]; ch = true; } if (o.skin && o.skin !== this.skin) { this.skin = o.skin; ch = true; } if (ch) this.build(); }
-    addTo(scene) { scene.add(this.root); scene.add(this.shadow); scene.add(this.ring); scene.add(this.trail.mesh); }
-    removeFrom(scene) { scene.remove(this.root); scene.remove(this.shadow); scene.remove(this.ring); scene.remove(this.trail.mesh); }
-    dispose() { for (const m of this.parts) m.geometry.dispose(); for (const k of this.keys) this.drop(k); this.keys = [null, null]; if (this.cape) this.cape.geometry.dispose(); this.skel.dispose(); [this.matW, this.matA, this.matM, this.matS, this.matB, this.matC, this.shadow.material, this.ring.material, this.trail.mat].forEach((m) => m && m.dispose()); this.trail.g.dispose(); }
+    addTo(scene) { scene.add(this.root); scene.add(this.shadow); scene.add(this.ring); scene.add(this.trail.mesh); if (this.cloth) scene.add(this.cloth.mesh); }
+    removeFrom(scene) { scene.remove(this.root); scene.remove(this.shadow); scene.remove(this.ring); scene.remove(this.trail.mesh); if (this.cloth) scene.remove(this.cloth.mesh); }
+    dispose() { for (const m of this.parts) m.geometry.dispose(); for (const k of this.keys) this.drop(k); this.keys = [null, null]; if (this.cloth) this.cloth.dispose(); this.skel.dispose(); [this.matW, this.matA, this.matM, this.matS, this.matB, this.shadow.material, this.ring.material, this.trail.mat].forEach((m) => m && m.dispose()); this.trail.g.dispose(); }
     hit(f = 1, shudder = 0) { this.flash = Math.max(this.flash, f); if (shudder > this.shudderT) { this.shudderT = shudder; this.shudderW = performance.now(); } }
     // KO launch. The Bus 'ko' event only leaves a direction hint (along the killing blow, or the demolisher's path); the launch itself starts on the
     // alive -> dead edge seen by animate(), so it also works for a gladiator that dies without an event.
@@ -3714,12 +3793,6 @@ vec3 gOrm; float gMetal;
       else if (pose === 'atk' && g.atk && g.atk.kind === 'air') { const d = g.atk.def, f = smooth(d.wind * 0.5, d.wind + d.act, g.atk.t); q.setFromAxisAngle(_ax.set(0, 1, 0), -f * TAU); }
       else if (pose === 'slam') q.slerp(_q1.setFromAxisAngle(_ax.set(1, 0, 0), 0.5), 1 - Math.exp(-12 * dt));
       else { q.slerp(IDQ, 1 - Math.exp(-14 * dt)); if (pose !== 'tumble') this.tumbleA = 0; }
-      // cape
-      if (this.cape) {
-        const pa = this.cape.geometry.attributes.position, arr = pa.array, base = this.capeBase, blow = clamp(sp / 14, 0, 1) + (ground ? 0 : 0.35);
-        for (let i = 0; i < pa.count; i++) { const v = -base[i * 3 + 1]; arr[i * 3 + 2] = base[i * 3 + 2] - Math.pow(v, 1.4) * (0.05 + blow * 0.75) - Math.sin(t * 9 + v * 5 + base[i * 3] * 3) * 0.04 * v * (0.3 + blow); arr[i * 3 + 1] = base[i * 3 + 1] + v * v * blow * 0.35; }
-        pa.needsUpdate = true;
-      }
       // flash / gild / blink. The hit flash keeps the form: an overbright fresnel edge plus a small emissive lift (uFlash in RIM_MAIN), not a flat white body
       this.flash = Math.max(0, this.flash - dt * 5);
       const U = this.rimU, gild = g.gildT > 0 ? 0.25 + 0.15 * Math.sin(t * 8) : 0;
@@ -3759,6 +3832,7 @@ vec3 gOrm; float gMetal;
       const cam = __G.camera, px = cam ? 0.9 * innerHeight / (Math.tan(cam.fov * Math.PI / 360) * Math.max(0.5, cam.position.distanceTo(this.root.position))) : 999, lod = px < LOD_PX[this.lod] ? 1 : 0; if (lod !== this.lod) this.setLod(lod);
       this.root.updateMatrixWorld(true);
       this.bones[J.gpR].localToWorld(this.baseW.copy(this.baseL)); this.bones[J.gpR].localToWorld(this.tipW.copy(this.tipL));
+      if (this.cloth) this.cloth.update(dt, this.bones, this.spin.scale.x, this.root.visible);
       let tOn = false;
       if (st === 'atk' && g.atk) { const d = g.atk.def; tOn = g.atk.t > d.wind * 0.6 && g.atk.t < d.wind + d.act + 0.08; }
       if (st === 'slam' || st === 'dodge') tOn = true;
