@@ -14,11 +14,26 @@ def split(v, t, cn):  # one vertex per (point, normal)
     key = np.c_[t.ravel(), np.round(cn.reshape(-1, 3) * 64).astype(int)]; _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); return t.ravel()[first], cn.reshape(-1, 3)[first], first, inv.ravel().reshape(-1, 3)
 def slimmed(ps):  # the game mesh of every part without the triangles nobody would miss. `slim`: error in metres; a turn of the normals and a shift of the texture count too, except in plain dark linings
     import subprocess, json; ms = [p.fn(False) for _, p in ps]; ts = [triangulate(m) for m in ms]; V = np.concatenate([m.v for m in ms]); E = float(np.ptp(V, 0).max()); A, jobs, k = [], [], 0
-    for m, t, (_, p) in zip(ms, ts, ps): cn, _ = normals(m.v, t, 80); n = np.zeros((len(m.v), 3)); np.add.at(n, t.ravel(), cn.reshape(-1, 3)); q = 0 if dark(p) else 1; A.append(np.c_[nrm(n) * .0012 / E / .35, m.uv * .5 / E / .2] * q); jobs.append(dict(idx=(t + k).ravel().tolist(), target=1, err=p.kw.get('slim', .0004 if q else .0018), abs=True, open=bool(q))); k += len(m.v)
+    for m, t, (_, p) in zip(ms, ts, ps): cn, _ = normals(m.v, t, 80); n = np.zeros((len(m.v), 3)); np.add.at(n, t.ravel(), cn.reshape(-1, 3)); q = dark(p) or 0; A.append(np.c_[nrm(n) * .0012 / E / .35 * (q == 0), m.uv * .5 / E / .2 * (0 if q == 1 else .5 if q else 1)]); jobs.append(dict(idx=(t + k).ravel().tolist(), target=1, err=p.kw.get('slim', .0018 if q else .0004), abs=True, open=not q)); k += len(m.v)
     r = json.loads(subprocess.run(['node', os.path.join(HERE, '..', 'simplify.mjs')], input=json.dumps(dict(pos=V.ravel().round(7).tolist(), attr=np.concatenate(A).ravel().round(7).tolist(), jobs=jobs)), capture_output=True, text=True, check=True).stdout); o = np.r_[0, np.cumsum([len(m.v) for m in ms])]
     return [(m, np.array(x, int).reshape(-1, 3) - o[i]) for i, (m, x) in enumerate(zip(ms, r))]
+def mirrors(p):  # the planes in which a part meets its own mirror images: (normal, distance)
+    out = []
+    for M in p.inst[1:]:
+        A = M[:3, :3]
+        if np.linalg.det(A) > 0 or np.abs(A - A.T).max() > 1e-6: continue
+        pn = np.linalg.eigh((np.eye(3) - A) / 2)[1][:, 2]; d0 = float(M[:3, 3] @ pn) / 2
+        if np.abs(M[:3, 3] - 2 * d0 * pn).max() < 1e-4: out.append((pn, d0))  # (not a glide)
+    return out
+def closed(v, t, planes, tol=.0009):  # an open edge that runs along such a plane lies exactly on it: no hairline between the halves
+    if v is None or not planes: return v
+    u, i = np.unique(np.round(v, 7), axis=0, return_inverse=True); i = i.ravel(); f = i[t]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); have = {tuple(x) for x in e.tolist()}; e = np.array([x for x in e.tolist() if (x[1], x[0]) not in have], int).reshape(-1, 2)
+    for pn, d0 in planes: d = u @ pn - d0; k = np.unique(e[(np.abs(d[e]) < tol).all(1)]); u[k] -= np.outer(d[k], pn)
+    return u[i]
 def game_part(p, m, t):
-    n = len(m.v); ks = [m] + [g(False) for g in p.kin]; vs, ts, tag = [], [], []; assert np.allclose(p.inst[0], np.eye(4)), p.name
+    n = len(m.v); ks = [m] + [g(False) for g in p.kin]; pl = mirrors(p)
+    for q in ks: q.v, q.twin = closed(q.v, t, pl), closed(q.twin, t, pl)
+    vs, ts, tag = [], [], []; assert np.allclose(p.inst[0], np.eye(4)), p.name
     for a, q in enumerate(ks):
         assert len(q.v) == n, p.name
         for i, M in enumerate(p.inst):
@@ -35,12 +50,12 @@ def stretch(L):  # worst and mean ratio of the texture's two scales over the par
 def against(p, L):  # does the game mesh look the other way than the sculpt? A bake hides that and inverts the relief. -> share of its area that differs at the same place of the chart, share without any sculpt of its direction nearby
     from scipy.spatial import cKDTree; m = p.fn(.2); t = triangulate(m); fn = lambda v, t: np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); S, G = fn(m.v, t), fn(L['v'], L['t']); w = np.linalg.norm(G, axis=1); near = lambda a, b, k: cKDTree(a).query(b, min(k, len(t)))[1].reshape(len(G), -1); a = (S[near(m.uv[t].mean(1), L['uv'][L['t']].mean(1), 12)].sum(1) * G).sum(1) < 0; b = ((S[near(m.v[t].mean(1), L['v'][L['t']].mean(1), 40)] * G[:, None]).sum(-1) < 0).all(1); return float(w[a].sum() / w.sum()), float(w[b].sum() / w.sum())
 def uv_area(L): u = L['U'][L['t']]; a, b = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; return np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) / 2
-def parts_of(only): return [(id, p) for id, it in kit.ITEMS.items() if not only or id in only or id == '_void' for p in it['parts']]  # '_void': a small dark chart for everything inside a helmet
+def parts_of(only): return [(id, p) for id, it in kit.ITEMS.items() if not only or id in only or id[0] == '_' for p in it['parts']]  # '_void', '_lining': small charts for everything inside a helmet
 def dark(p): return p.kw.get('void')
 def stage_mesh(D, only, px):
     out = []
     ps = parts_of(only)
-    for (id, p), (m, t) in zip(ps, slimmed(ps)): L = game_part(p, m, t); L.update(id=id, name=p.name, st=stretch(L) if not dark(p) else (1, 1), dark=bool(dark(p)), turned=(0, 0) if dark(p) else against(p, L)); out.append(L)
+    for (id, p), (m, t) in zip(ps, slimmed(ps)): L = game_part(p, m, t); L.update(id=id, name=p.name, st=stretch(L) if not dark(p) else (1, 1), dark=dark(p) or 0, turned=(0, 0) if dark(p) else against(p, L)); out.append(L)
     pack(out, parts_of(only), px); pickle.dump(dict(lo=out, px=px), open(D + '/lo.pkl', 'wb')); tri = {}
     for L, (id, p) in zip(out, parts_of(only)): tri.setdefault(id, {})[p.name] = sum(len(c['t']) for c in L['copies'])
     for id, q in tri.items(): say('%-12s %5d triangles ' % (id, sum(q.values())), q)
@@ -69,16 +84,17 @@ def pack(out, ps, px, margin=3):
             _, y, x, r, m, q = best; O[y:y + m.shape[0], x:x + m.shape[1]] = np.maximum(O[y:y + m.shape[0], x:x + m.shape[1]], m); at[i] = raw[i] @ R4[r].T * k - q + [x * c, y * c]
         return at
     area = sum(float(np.abs(np.linalg.det(np.stack([u[L['t0'][:, 1]] - u[L['t0'][:, 0]], u[L['t0'][:, 2]] - u[L['t0'][:, 0]]], 1))).sum() / 2) for i, (L, u) in enumerate(zip(out, raw)) if i not in fixed); room = px * px - sum(np.prod(np.ptp(U, 0)) for U in fixed.values()); k = np.sqrt(room * .80 / area); at = None
-    for f in np.r_[1., np.full(24, .985)]:  # coarse search downwards, then the fine grid
+    for f in np.r_[1., np.full(70, .985)]:  # coarse search downwards, then the fine grid
         k *= f; at = attempt(k, 4)
         if at: break
     for f in (1.045, 1.030, 1.015, 1.):
         fine = attempt(k * f, 2); at = fine or at; k = k * f if fine else k
         if fine: break
     for i, (L, U) in enumerate((L, fixed.get(i, at.get(i))) for i, L in enumerate(out)): L['U0'] = U / px; L['U'] = L['U0'][L['vi']]; assert 0 <= L['U0'].min() and L['U0'].max() <= 1, L['name']
-    c = [L for L in out if L['id'] == '_void'][0]['U'].mean(0)
+    c = [L for L in out if L['id'] == '_void'][0]['U'].mean(0); h = [L for L in out if L['id'] == '_lining'][0]; one = lambda a: np.c_[a, np.ones(len(a))]; M = np.linalg.lstsq(one(h['uv0']), h['U0'], rcond=None)[0]
     for L in al:
-        if L['dark']: L['U0'] = np.tile(c, (len(L['v0']), 1)) + (L['v0'][:, [0, 2]] + L['v0'][:, 1:2] * [.3, .2]) * .004; L['U'] = L['U0'][L['vi']]
+        if L['dark'] == 2: L['U0'] = one(L['uv0']) @ M; L['U'] = L['U0'][L['vi']]
+        elif L['dark']: L['U0'] = np.tile(c, (len(L['v0']), 1)) + (L['v0'][:, [0, 2]] + L['v0'][:, 1:2] * [.3, .2]) * .004; L['U'] = L['U0'][L['vi']]
 def layout(out, D, px):
     from PIL import Image, ImageDraw
     im = Image.new('RGB', (px, px), (16, 16, 20)); d = ImageDraw.Draw(im); r = np.random.default_rng(2)
@@ -112,7 +128,7 @@ def unpack(e): a, b = np.floor(e[..., 0]), np.floor(e[..., 1]); return np.stack(
 def stage_bake(D, only):
     q = pickle.load(open(D + '/lo.pkl', 'rb')); lo, px = q['lo'], q['px']; ps = parts_of(only); R = px * SS; s = B.reset(); I = {}
     for k, r in (('nrm', R), ('e', R), ('ao', px)): i = bpy.data.images.new(k, r, r, alpha=True, float_buffer=True); i.colorspace_settings.name = 'Non-Color'; i.generated_color = (0, 0, 0, 0); I[k] = i
-    tm = bpy.data.materials.new('lo'); tm.use_nodes = True; tn = tm.node_tree.nodes.new('ShaderNodeTexImage'); tm.node_tree.nodes.active = tn; lo = [L for L in lo]; ids = list(dict.fromkeys(id for id, _ in ps)); b = s.render.bake; b.margin = 0; b.normal_space = 'TANGENT'; b.target = 'IMAGE_TEXTURES'
+    tm = bpy.data.materials.new('lo'); tm.use_nodes = True; tn = tm.node_tree.nodes.new('ShaderNodeTexImage'); tm.node_tree.nodes.active = tn; lo = [L for L in lo]; ids = list(dict.fromkeys(id for id, _ in ps)); b = s.render.bake; b.margin = 0; b.normal_space = 'OBJECT'; b.target = 'IMAGE_TEXTURES'
     def low(sel, off):  # the game parts of a group as one object, and the cage the rays start from
         V, F, N, C, U, n = [], [], [], [], [], 0
         for i in sel: L = lo[i]; V.append(L['v'] + off[i]); C.append(L['v'] + off[i] + L['c'] * ps[i][1].cage); F.append(L['t'] + n); N.append(L['n']); U.append(L['U']); n += len(L['v'])
@@ -163,19 +179,49 @@ def assemble(lo, ps):  # every item as one mesh, all copies of its parts include
         V, N, U, F, M, B_, k = [], [], [], [], [], [], 0
         for L, (i2, p) in zip(lo, ps):
             if i2 != id: continue
-            for q_ in L['copies']: tm = p.team(q_['v'], L['uv0'][q_['vi']]) if callable(p.team) else np.full(len(q_['v']), float(p.team)); V.append(q_['v']); N.append(q_['n']); U.append(L['U0'][q_['vi']]); F.append(q_['t'] + k); B_ += [p.name] * len(q_['t']); M.append(np.stack([0 * tm, tm, 0 * tm, 0 * tm + p.glow], 1)); k += len(q_['v'])
-        V, N, U, F, M = (np.concatenate(z) for z in (V, N, U, F, M)); F = weld(V, N, U, M, F); ok = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) > 2e-8; F, B_ = F[ok], np.array(B_)[ok]; used = np.unique(F); mp = np.zeros(len(V), int); mp[used] = np.arange(len(used)); info = dict(kit.ITEMS[id]['info'])
+            for q_ in L['copies']: tm = p.team(q_['v'], L['uv0'][q_['vi']]) if callable(p.team) else np.full(len(q_['v']), float(p.team)); V.append(q_['v']); N.append(q_['n']); U.append(L['U0'][q_['vi']]); F.append(q_['t'] + k); B_ += [p.name] * len(q_['t']); gl = p.glow(q_['v'], L['uv0'][q_['vi']]) if callable(p.glow) else float(p.glow); M.append(np.stack([0 * tm, tm, 0 * tm, 0 * tm + gl], 1)); k += len(q_['v'])
+        V, N, U, F, M = (np.concatenate(z) for z in (V, N, U, F, M)); F = weld(V, N, U, M, F); ok = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) > 1e-7; F, B_ = F[ok], np.array(B_)[ok]; used = np.unique(F); mp = np.zeros(len(V), int); mp[used] = np.arange(len(used)); info = dict(kit.ITEMS[id]['info'])
         for L, (i2, p) in zip(lo, ps):
             if i2 == id and p.kw.get('rect') and p.kw.get('face'): u = L['U']; info['face'] = [round(float(z), 5) for z in (*u.min(0), *u.max(0))]
         info['box'] = [round(float(z), 3) for z in (*V[used].min(0), *V[used].max(0))]  # for whoever frames a picture of it
         out.append(dict(name=id, v=V[used], n=N[used], uv=U[used], tri=mp[F], mask=M[used], info=info, part=B_))
     return out
+def frames(lo, ps, b, R, reach=3.):
+    """The baked normals (directions in space) become the numbers of the normal map: in the frame the game itself derives for every triangle from its texture coordinates (unequal scales of the texture included), so that round metal shows the sculpt and not its triangles.
+    On the way: where a part meets its own mirror image the slope of the relief across the plane would jump and show as a line of light. It fades to nothing over the last `reach` texels (of the finished texture), but only where the surface crosses the plane straight, so that edges on the plane stay sharp."""
+    n = 0; q = b['nrm'].astype(np.float32) * 2 - 1; obj = nrm(np.stack([q[..., 0], q[..., 2], -q[..., 1]], -1) + 1e-9); ok = b['m_nrm']; new = np.zeros((R, R, 3), np.float32); hit = np.zeros((R, R), bool)  # (Blender: z is up)
+    for L, (_, p) in zip(lo, ps):
+        if L['dark']: continue
+        V, U = L['v'], L['U'] * R; U = np.stack([U[:, 0], R - U[:, 1]], 1); planes = mirrors(p)
+        for t in L['t']:
+            v, u, N = V[t], U[t], L['n'][t]; e1, e2 = v[1] - v[0], v[2] - v[0]; D = (u[1, 0] - u[0, 0]) * (u[2, 1] - u[0, 1]) - (u[1, 1] - u[0, 1]) * (u[2, 0] - u[0, 0]); g = np.cross(e1, e2); ar = np.linalg.norm(g)
+            if abs(D) < 1e-9 or ar < 1e-12: continue
+            x0, y0 = np.maximum(np.floor(u.min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(u.max(0)).astype(int) + 1, R); Y, X = np.mgrid[y0:y1, x0:x1]; qx, qy = X + .5 - u[0, 0], Y + .5 - u[0, 1]; w1 = (qx * (u[2, 1] - u[0, 1]) - qy * (u[2, 0] - u[0, 0])) / D; w2 = (qy * (u[1, 0] - u[0, 0]) - qx * (u[1, 1] - u[0, 1])) / D; w0 = 1 - w1 - w2; m = (w0 > -1e-4) & (w1 > -1e-4) & (w2 > -1e-4) & ok[y0:y1, x0:x1]
+            if not m.any(): continue
+            Pu = (e1 * (u[2, 1] - u[0, 1]) - e2 * (u[1, 1] - u[0, 1])) / D; Pv = -(e2 * (u[1, 0] - u[0, 0]) - e1 * (u[2, 0] - u[0, 0])) / D; s = np.sign(np.cross(Pu, Pv) @ g) or 1.  # a step along u and along v (v runs upwards)
+            W = np.stack([w0[m], w1[m], w2[m]], 1); Nn = nrm(W @ N); yy, xx = Y[m], X[m]; c = obj[yy, xx]
+            for pn, d0 in planes:
+                far = reach * SS * (ar / abs(D)) ** .5; dv = v @ pn - d0
+                if np.abs(dv).min() > far and np.sign(dv).min() == np.sign(dv).max(): continue
+                k = (1 - sstep(0, far, np.abs(W @ dv))) * sstep(.35, .15, np.abs(Nn @ pn)); c = nrm(c - (k * (c @ pn))[:, None] * pn); n += int((k > 0).sum())
+            obj[yy, xx] = c; T, S = s * np.cross(Pv, Nn), s * np.cross(Nn, Pu); k = np.maximum((T * T).sum(1), (S * S).sum(1)) ** -.5; T, S = T * k[:, None], S * k[:, None]; z = (c * Nn).sum(1); a, o, e, f, h = (T * T).sum(1), (T * S).sum(1), (S * S).sum(1), (c * T).sum(1), (c * S).sum(1); d = np.maximum(a * e - o * o, 1e-9); new[yy, xx] = nrm(np.stack([(f * e - h * o) / d, (h * a - f * o) / d, np.maximum(z, .05)], 1)); hit[yy, xx] = True
+    b['nrm'], b['obj'], b['m_nrm'] = new * .5 + .5, obj, hit; return n
+def webps(d, limit=700e3):  # the three textures together stay below the limit: the quality goes down in small steps, in the surface map first, where it shows least
+    from PIL import Image; f = lambda t: d + 'kt_%s.webp' % t; old = {}
+    for k in range(60):
+        q = dict(m=84 - (k + 2) // 3, n=88 - (k + 1) // 3, a=84 - k // 3)
+        for t in 'anm':
+            if old.get(t) != q[t]: Image.open(d + 'kt_%s.png' % t).save(f(t), quality=q[t], method=6, use_sharp_yuv=True)
+        old = q
+        if sum(os.path.getsize(f(t)) for t in 'anm') <= limit: return q
 def stage_finish(D, only):
-    from PIL import Image; q = pickle.load(open(D + '/lo.pkl', 'rb')); lo, px = q['lo'], q['px']; ps = parts_of(only); b = dict(np.load(D + '/bake.npz')); R = px * SS; os.makedirs(D + '/out', exist_ok=True); pos, who = raster(lo, R); g = B.dilate(b['ao'][..., 0].astype(np.float32), b['m_ao']); from scipy.ndimage import zoom; b['ao'] = np.clip(zoom(g, SS, order=1, grid_mode=True, mode='nearest'), 0, 1)[..., None]; b['m_ao'] = np.ones((R, R), bool)
+    from PIL import Image; q = pickle.load(open(D + '/lo.pkl', 'rb')); lo, px = q['lo'], q['px']; ps = parts_of(only); b = dict(np.load(D + '/bake.npz')); R = px * SS; os.makedirs(D + '/out', exist_ok=True); pos, who = raster(lo, R); w1 = raster(lo, px)[1]; g = B.dilate(b['ao'][..., 0].astype(np.float32), b['m_ao'] & (w1 > 0)); b['ao'] = np.clip(tint.finer(g, B.dilate(w1, w1 > 0), B.dilate(who, who > 0), SS), 0, 1)[..., None]; b['m_ao'] = np.ones((R, R), bool)
     miss = [(L['id'] + '.' + L['name'], round(float((~b['m_nrm'][who == i + 1]).mean()), 3)) for i, L in enumerate(lo) if not L['dark']]; say('texels the bake missed: %.4f of all; worst' % float((~b['m_nrm'][who > 0]).mean()), sorted([x for x in miss if x[1] > .01], key=lambda x: -x[1])[:12])
     fold = [(L['id'] + '.' + L['name'], round(float(uv_area(L).sum() * R * R / max((who == i + 1).sum(), 1)), 2)) for i, L in enumerate(lo) if not L['dark']]; say('charts that overlap themselves', [x for x in fold if x[1] > 1.06])
+    say('texels eased towards a mirror plane', frames(lo, ps, b, R))
     a, n, m = tint.compose(b, who, pos, [p for _, p in ps], SS)
-    for x, t in ((a, 'a'), (n, 'n'), (m, 'm')): Image.fromarray(x).save(D + '/out/kt_%s.png' % t); Image.fromarray(x).save(D + '/out/kt_%s.webp' % t, quality=dict(a=84, n=88, m=84)[t], method=6, use_sharp_yuv=True)
+    for x, t in ((a, 'a'), (n, 'n'), (m, 'm')): Image.fromarray(x).save(D + '/out/kt_%s.png' % t)
+    say('webp quality', webps(D + '/out/'))
     out = assemble(lo, ps)
     lods(out); n = save(D + '/out/kit.bin', out); pickle.dump(out, open(D + '/game.pkl', 'wb')); sm = [half(g) if g['name'][0] == 'h' else dict(g) for g in out]; lods(sm); say('the same with helmets as right halves (kit_half.bin): %d bytes' % save(D + '/out/kit_half.bin', sm)); sz = {t: os.path.getsize(D + '/out/kt_%s.webp' % t) for t in 'anm'}; say('mesh file %d bytes, %d vertices, %d triangles; webp' % (n, sum(len(g['v']) for g in out), sum(len(g['tri']) for g in out)), sz, 'sum', sum(sz.values()))
 def away(P, V, T):  # distance of the points P from the surface (V, T)
@@ -186,14 +232,17 @@ def away(P, V, T):  # distance of the points P from the surface (V, T)
             e = v - u; inside &= (np.cross(e, q - u) * n).sum(-1) >= 0; t = np.clip(((p - u) * e).sum(-1) / np.maximum((e * e).sum(-1), 1e-18), 0, 1); best = np.minimum(best, np.linalg.norm(p - u - t[..., None] * e, axis=-1))
         d[s:s + 256] = np.where(inside, np.abs(h) * np.sqrt(nn), best).min(1)
     return d
-def lods(out, ratio=.34, errs=(.004, .006, .008)):  # a second, coarser index list on the same vertices for fighters that are small on the screen: the smallest error that gets down to about a third
+def lods(out, ratio=.34, errs=(.004, .006, .008, .012), tex=3.):  # a second, coarser index list on the same vertices for fighters that are small on the screen: the smallest error that gets down to about a third (the largest one only for helmets, and only if no tip is lost; the big shield is a flat board with a thin plate on it and needs a finer limit)
     import subprocess, json
     for g in out:
-        n = len(g['tri']); at = np.c_[g['n'] * .006, g['uv'] * .03]
-        for err in errs:
-            job = dict(idx=g['tri'].ravel().tolist(), target=int(n * ratio), err=err, abs=True, open=True); r = json.loads(subprocess.run(['node', os.path.join(HERE, '..', 'simplify.mjs')], input=json.dumps(dict(pos=g['v'].ravel().round(6).tolist(), attr=at.ravel().round(5).tolist(), jobs=[job])), capture_output=True, text=True, check=True).stdout); g['lod'] = np.array(r[0], int).reshape(-1, 3); q = g['v'][g['lod']]; g['lod'] = g['lod'][np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) > 1e-8]
+        n = len(g['tri']); errs_ = errs if g['name'][0] == 'h' else [e for e in errs if e < (.005 if g['name'] == 'shield' else .007)]; at = np.c_[g['n'] * .006, g['uv'] * tex]
+        for err in errs_:
+            job = dict(idx=g['tri'].ravel().tolist(), target=int(n * ratio), err=err, abs=True, open=True); r = json.loads(subprocess.run(['node', os.path.join(HERE, '..', 'simplify.mjs')], input=json.dumps(dict(pos=g['v'].ravel().round(6).tolist(), attr=at.ravel().round(5).tolist(), jobs=[job])), capture_output=True, text=True, check=True).stdout); g['lod'] = np.array(r[0], int).reshape(-1, 3); q = g['v'][g['lod']]; g['lod'] = g['lod'][np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) > 1e-7]
+            d = away(g['v'][np.unique(g['tri'])], g['v'], g['lod'])
+            if err > .008 and d.max() > .025: g['lod'], d = last
+            last = g['lod'], d
             if len(g['lod']) <= n * ratio * 1.12: break
-        d = away(g['v'][np.unique(g['tri'])], g['v'], g['lod']); g['lodgap'] = float(np.percentile(d, 98)); say('coarse list %-11s %4d of %4d triangles, vertices leave the surface by %.1f mm (98 %%), %.1f mm at most' % (g['name'], len(g['lod']), n, g['lodgap'] * 1e3, d.max() * 1e3))
+        g['lodgap'] = float(np.percentile(d, 98)); say('coarse list %-11s %4d of %4d triangles, vertices leave the surface by %.1f mm (98 %%), %.1f mm at most' % (g['name'], len(g['lod']), n, g['lodgap'] * 1e3, d.max() * 1e3))
     return out
 def half(g):  # the right half (x < 0) of a mesh that is its own mirror image
     x = g['v'][g['tri']][..., 0].mean(1); T = g['tri']; ar = np.linalg.norm(np.cross(g['v'][T[:, 1]] - g['v'][T[:, 0]], g['v'][T[:, 2]] - g['v'][T[:, 0]]), axis=1); assert abs(ar[x < 0].sum() - ar[x > 0].sum()) < .004 * ar.sum(), g['name']; t = T[x < 0]; k = np.unique(t); mp = np.zeros(len(g['v']), int); mp[k] = np.arange(len(k)); return dict(g, tri=mp[t], part=g['part'][x < 0], **{q: g[q][k] for q in ('v', 'n', 'uv', 'mask')})

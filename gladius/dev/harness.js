@@ -54,6 +54,9 @@ function virtualTime(o) {
   };
 }
 
+// the page is served under a web address that never leaves the machine: opened from disk (file://), Chromium gives a heavy page an EMPTY localStorage on about one load in three, and every test of the career becomes a lottery
+const HOME = 'https://localhost/'; // (…/blank: an empty page of the same origin, to put something into the storage before the game sees it)
+
 async function open(o = {}) {
   o = Object.assign({ q: 0, w: 1280, h: 720, touch: false, dsf: 0, seed: 7, save: null, file: GAME, gl: process.env.GLADIUS_GL || 'swiftshader', wall: false, settings: {}, fresh: false, stubFonts: true, quiet: false }, Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)));
   const { chromium } = pw(), exe = fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
@@ -66,6 +69,7 @@ async function open(o = {}) {
   page.on('dialog', (d) => d.accept());
   const three = threeMin();
   await page.route('**/three@0.158.0/build/three.min.js', (r) => r.fulfill({ path: three, contentType: 'application/javascript' }));
+  await page.route(HOME + '**', (r) => r.fulfill(r.request().url() === HOME ? { path: path.resolve(o.file), contentType: 'text/html; charset=utf-8' } : { body: '<!doctype html><title>blank</title>', contentType: 'text/html' }));
   if (o.stubFonts) { await page.route('**/fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' })); await page.route('**/fonts.gstatic.com/**', (r) => r.fulfill({ body: '', contentType: 'font/woff2' })); }
   await page.addInitScript(virtualTime, { seed: o.seed, wall: o.wall });
   const save = Object.assign({}, o.save || {}); save.settings = Object.assign({ quality: o.q, dynRes: false, vol: { master: 0, music: 0, sfx: 0 } }, (o.save && o.save.settings) || {}, o.settings);
@@ -74,7 +78,7 @@ async function open(o = {}) {
     page, browser, errors, logs, o, ev: (f, a) => page.evaluate(f, a), js: (src) => page.evaluate(`(async () => (${src}))()`),
     async step(sec, draw = 'last') { if (o.wall) return page.waitForTimeout(sec * 1000); await page.evaluate(([ms, d]) => window.__V.step(ms, d), [sec * 1000, draw]); },
     async boot() {
-      const t0 = Date.now(); await page.goto('file://' + path.resolve(o.file), { waitUntil: 'load', timeout: 120000 });
+      const t0 = Date.now(); await page.goto(HOME, { waitUntil: 'load', timeout: 120000 });
       const ready = () => page.evaluate(() => { const l = document.getElementById('loading'); return !l || l.classList.contains('gone') || (l.classList.contains('err') ? 'ERR ' + l.textContent : false); });
       for (let i = 0; i < 400; i++) { const r = await ready(); if (r === true) break; if (typeof r === 'string') throw new Error('boot failed: ' + r); if (o.wall) await page.waitForTimeout(100); else await page.evaluate(() => window.__V.step(50, 'none')); }
       if (!o.wall) await G.step(0.7, 'none'); if (!o.quiet) console.log('boot ms', Date.now() - t0); return G;
@@ -122,4 +126,4 @@ async function open(o = {}) {
   };
   return G;
 }
-module.exports = { open, GAME, threeMin, pw };
+module.exports = { open, GAME, HOME, threeMin, pw };

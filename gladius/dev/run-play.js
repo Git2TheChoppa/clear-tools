@@ -98,7 +98,7 @@ function player() {
     return log;
   };
 }
-async function openPlayer(o = {}) { const G = await (await require('./harness.js').open(Object.assign({ q: 0, w: 480, h: 270, quiet: true }, o))).boot(); await G.ev(player); return G; }
+async function openPlayer(o = {}) { const G = await (await require('./harness.js').open(Object.assign({ q: 0, w: 480, h: 270, quiet: true }, o))).boot(); await G.ev(player); if (!(o.save && o.save.tut)) await G.ev(() => { const S = window.__G.Prog.S; S.tut = Object.assign(S.tut || {}, { asked: true }); }); /* (nobody here wants the lesson that is offered before the first match) */ return G; }
 const real = (l) => l.startsWith('error') && !/AudioContext encountered/.test(l); // the headless machine has no sound card
 module.exports = { openPlayer, player, real };
 

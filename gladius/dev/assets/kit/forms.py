@@ -60,7 +60,7 @@ class Relief:
     def _t(s, h, trim):
         if trim: s.m = np.maximum(s.m, np.clip(np.abs(h) / (np.abs(h).max() + 1e-9) * 2.4, 0, 1) * trim)
         return s
-    def hole(s, mask, depth=.004): s.e = s.e - depth * mask; s.k = np.maximum(s.k, np.clip(mask * 1.6 - .3, 0, 1)); return s
+    def hole(s, mask, depth=.004): s.e = s.e - depth * mask; s.k = np.maximum(s.k, np.clip(mask * 1.15 - .08, 0, 1)); return s
     def tint(s, mask): s.m = np.maximum(s.m, np.clip(mask, 0, 1)); return s
     def clear(s, mask): s.m = s.m * (1 - np.clip(mask, 0, 1)); return s
     def paint(s, mask): s.x = np.maximum(s.x, np.clip(mask, 0, 1)); return s
@@ -126,13 +126,35 @@ def sweep(path, rad, ishi, n=(200, 24), lo=(12, 6), up=(0, 0, 1), emb=None, cap=
     P = p[:, None] + X[:, None] * (np.cos(A) * R[:, None])[..., None] + Y[:, None] * (np.sin(A) * R[:, None] * squash)[..., None]; dirs = P - p[:, None]; N = nrm(dirs); P = P + N * r.e[..., None]; uv = np.stack([A * R.max() * wrapuv, -S], -1); m = Shape(P, grid_faces(*P.shape[:2]), uv, r.heights())
     c = m.v[m.f[:, 1]] - m.v[m.f[:, 0]]; e = m.v[m.f[:, 3]] - m.v[m.f[:, 0]]; g = np.cross(c, e); ctr = np.broadcast_to(p[:, None], P.shape).reshape(-1, 3)[m.f[:, 0]]; return m if ((m.v[m.f].mean(1) - ctr) * g).sum() > 0 else m.flip()
 
-def lathe(prof, ishi, n=(160, 160), lo=(8, 6), a0=0., a1=TAU, emb=None, C=(0, 0, 0), sx=1., sz=1., lt=None, smooth=True, uvr=None):
-    """A turned part round +Y: prof = [(radius, y), ...] from top to bottom; a = 0 looks along +Z and grows towards -X. sx, sz: oval section. lt: rings of the game mesh (shares of the length, 'pts' = one at every point of the profile). emb(r, t, a, R) adds relief."""
-    q = np.asarray(prof, float); c = spline(q) if smooth else None; k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; L = k[-1]; k = k / L; t = axis(ishi, n[0], lo[0] if lt is None else k if isinstance(lt, str) else lt); a = axis(ishi, n[1], lo[1] + 1, a0, a1)
-    g = c(t) if smooth else np.stack([np.interp(t, k, q[:, 0]), np.interp(t, k, q[:, 1])], 1); g[:, 0] = np.maximum(g[:, 0], 1e-6); Tt, A = mesh2(t, a); R = np.broadcast_to(g[:, :1], Tt.shape); r = Relief(Tt)
+_FLAT = {}
+def unrolled(prof, tl, al, T_, A, sx, sz):
+    """Texture coordinates of a turned part, laid out flat with as little stretch as possible. Every ring of its game mesh (shares tl, azimuths al) becomes an arc: half width per radian w, bend k, height v, all fitted to
+    the true lengths of the edges and diagonals. Both triangles of a quad then keep the same frame, so that no line shows along the diagonal, and all texels have the same size."""
+    from scipy.optimize import least_squares; td = np.linspace(0, 1, 801); g = prof(td); g[:, 0] = np.maximum(g[:, 0], 0); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=1))]
+    r, y, sl = (np.interp(tl, td, q) for q in (g[:, 0], g[:, 1], s)); r = np.where(r < 2e-4, 0, r); n = len(tl); wx, wz = (np.broadcast_to(np.asarray(z(y[:, None]) if callable(z) else z, float).reshape(-1, 1), (n, 1)) for z in (sx, sz))
+    ad = np.linspace(al[0], al[-1], 721); d = np.hypot(wx * np.cos(ad), wz * np.sin(ad)); e = np.concatenate([0 * wx, np.cumsum((d[:, 1:] + d[:, :-1]) / 2 * np.diff(ad), 1)], 1); arc = lambda a: np.stack([np.interp(a, ad, x) - x[-1] / 2 for x in e])  # per ring: length along it for a radius of 1
+    def at(w, k, v, E): q = k * E; q = np.where(np.abs(q) < 1e-5, 1e-5, q); return np.stack([-w * E * np.sin(q) / q, v + w * E * (1 - np.cos(q)) / q], -1)
+    key = np.r_[r, y, al, wx.ravel(), wz.ravel()].round(7).tobytes()
+    if key not in _FLAT:
+        P = np.stack([-np.sin(al) * r[:, None] * wx, np.broadcast_to(y[:, None], (n, len(al))), np.cos(al) * r[:, None] * wz], -1); E = arc(al); a, b = np.s_[1:], np.s_[:-1]; al_ = np.s_[:]; pairs = [((al_, a), (al_, b)), ((a, al_), (b, al_)), ((a, a), (b, b)), ((a, b), (b, a))]
+        D = [np.linalg.norm(P[p] - P[q], axis=-1) for p, q in pairs]; ok = [q > 2e-5 for q in D]; un = np.mean([q[o].mean() for q, o in zip(D, ok)]); flat = lambda x: at((x[:n] * r)[:, None], x[n:2 * n, None], x[2 * n:, None] * un, E)
+        def cost(x): U = flat(x); return np.concatenate([np.log(np.maximum(np.linalg.norm(U[p] - U[q], axis=-1)[o], 1e-7) / d_[o]) * np.sqrt(d_[o] / un) for (p, q), d_, o in zip(pairs, D, ok)] + [.02 * np.diff(x[n:2 * n]), .02 * (x[:n] - 1)])
+        def folds(x):
+            U = flat(x); c = lambda p, q: p[..., 0] * q[..., 1] - p[..., 1] * q[..., 0]; z = np.concatenate([c(U[a, b] - U[b, b], U[b, a] - U[b, b]).ravel(), c(U[b, a] - U[a, a], U[a, b] - U[a, a]).ravel()]); z = z[np.abs(z) > 1e-12]; return not ((z > 0).all() or (z < 0).all())
+        i = np.arange(n); lo_, hi_ = np.maximum(i - 1, 0), np.minimum(i + 1, n - 1); k = np.clip((r[hi_] - r[lo_]) / np.maximum(sl[hi_] - sl[lo_], 1e-9), -1, 1); best = None
+        for k0 in (k, k * .5, k * 0):
+            q = least_squares(cost, np.r_[np.ones(n), k0, -sl / un], max_nfev=400)
+            if not folds(q.x) and (best is None or q.cost < best.cost): best = q
+        assert best is not None, 'this turned part cannot be laid out flat in one piece'; x = best.x; _FLAT[key] = x[:n] * r, x[n:2 * n], x[2 * n:] * un, np.exp(np.abs(cost(x)[:sum(o.sum() for o in ok)]) / np.concatenate([np.sqrt(d_[o] / un) for d_, o in zip(D, ok)])).max()
+    w, k, v, _ = _FLAT[key]; q = np.interp(T_[:, 0], td, s); E = arc(A[0]); E = np.stack([np.interp(q, sl, E[:, j]) for j in range(E.shape[1])], 1); return at(*(np.interp(q, sl, x)[:, None] for x in (w, k, v)), E)
+def lathe(prof, ishi, n=(160, 160), lo=(8, 6), a0=0., a1=TAU, emb=None, C=(0, 0, 0), sx=1., sz=1., lt=None, smooth=True):
+    """A turned part round +Y: prof = [(radius, y), ...] from top to bottom; a = 0 looks along +Z and grows towards -X. sx, sz: oval section (numbers, or functions of y). lt: rings of the game mesh (shares of the length, 'pts' = one at every point of the profile, ('k', [...]) = at these points of it). emb(r, t, a, R) adds relief."""
+    q = np.asarray(prof, float); c = spline(q) if smooth else None; k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; L = k[-1]; k = k / L; rings = lo[0] if lt is None else k if isinstance(lt, str) else k[list(lt[1])] if lt[0] == 'k' else lt; t, a = axis(ishi, n[0], rings), axis(ishi, n[1], lo[1] + 1, a0, a1); ox, oz = sx, sz
+    g = c(t) if smooth else np.stack([np.interp(t, k, q[:, 0]), np.interp(t, k, q[:, 1])], 1); g[:, 0] = np.maximum(g[:, 0], 1e-6); sx, sz = (z(g[:, 1:]) if callable(z) else z for z in (sx, sz)); Tt, A = mesh2(t, a); R = np.broadcast_to(g[:, :1], Tt.shape); r = Relief(Tt)
     if emb: emb(r, Tt, A, R)
     P = np.stack([-np.sin(A) * R * sx, np.broadcast_to(g[:, 1:], Tt.shape), np.cos(A) * R * sz], -1); dg = np.gradient(g, axis=0); nn = nrm(np.stack([-dg[:, 1], dg[:, 0]], 1)); sg = 1. if (nn[:, 0] * g[:, 0]).sum() > 0 else -1.; nn = nn * sg; N = nrm(np.stack([-np.sin(A) * nn[:, None, 0] / sx, np.broadcast_to(nn[:, None, 1], Tt.shape), np.cos(A) * nn[:, None, 0] / sz], -1)); P = P + N * r.e[..., None]
-    ur = (uvr or q[:, 0].max() * .8) * max(sx, sz); m = Shape(P + np.asarray(C, float), grid_faces(*P.shape[:2]), np.stack([-A * ur, -Tt * L], -1), r.heights()); fn = np.cross(m.v[m.f[:, 1]] - m.v[m.f[:, 0]], m.v[m.f[:, 3]] - m.v[m.f[:, 0]]) + np.cross(m.v[m.f[:, 3]] - m.v[m.f[:, 2]], m.v[m.f[:, 1]] - m.v[m.f[:, 2]]); return m if (fn * N.reshape(-1, 3)[m.f[:, 0]]).sum() > 0 else m.flip()
+    if not ishi: P[g[:, 0] < 2e-4] *= [0, 1., 0]  # the poles of the game mesh lie on the axis: halves and quarters meet there without a crack
+    m = Shape(P + np.asarray(C, float), grid_faces(*P.shape[:2]), unrolled(c if smooth else lambda t: np.stack([np.interp(t, k, q[:, i]) for i in (0, 1)], -1), axis(False, n[0], rings), axis(False, n[1], lo[1] + 1, a0, a1), Tt, A, ox, oz), r.heights()); fn = np.cross(m.v[m.f[:, 1]] - m.v[m.f[:, 0]], m.v[m.f[:, 3]] - m.v[m.f[:, 0]]) + np.cross(m.v[m.f[:, 3]] - m.v[m.f[:, 2]], m.v[m.f[:, 1]] - m.v[m.f[:, 2]]); return m if (fn * N.reshape(-1, 3)[m.f[:, 0]]).sum() > 0 else m.flip()
 
 # ---------------------------------------------------------------- ornaments
 def dome(d, h=1.): return h * np.sqrt(np.clip(1 - np.asarray(d) ** 2, 0, 1))  # half-round section, d = distance / radius
