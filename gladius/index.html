@@ -1019,6 +1019,11 @@ body.lefty #touch .tbtn{ right:auto; left:calc(var(--sal) + var(--ox) + (var(--c
 #loading p{ margin:10px 0 0; text-align:center; color:var(--dim); font-size:19px; }
 #loading.err p{ color:#ff8a7a; max-width:46ch; }
 #armGrid .item .ic[data-shot]:not([data-shot^="a_"],[data-shot^="c_"],[data-shot^="st_"]){ width:92px; height:92px; margin:0; } /* helmets, blades, shields and emotes show whole */
+/* ---- face */
+#armGrid.lookp{ grid-template-columns:minmax(0, 1fr); gap:12px; align-content:start; } .lkr{ display:flex; align-items:center; gap:14px; } .lkr > b{ flex:0 0 92px; font-size:17px; color:var(--sand); } .lkr > div{ display:flex; flex-wrap:wrap; gap:10px; }
+.tone{ width:44px; height:44px; padding:0; border-radius:50%; cursor:pointer; background:radial-gradient(circle at 34% 28%, rgba(255,255,255,.30), rgba(255,255,255,0) 52%), var(--c); border:2px solid rgba(255,255,255,.22); } .tone[aria-pressed=true]{ border-color:var(--gold); box-shadow:0 0 0 2px var(--gold), 0 0 14px rgba(245,192,69,.4); }
+.lkr .btn[aria-pressed=true]{ color:#2a1606; background:linear-gradient(180deg, #ffd978, #e0a32e); border-color:var(--gold); text-shadow:none; }
+@media (orientation:portrait) and (max-width:760px){ .lkr{ gap:10px; } .lkr > b{ flex-basis:70px; font-size:15px; } .lkr > div{ gap:6px; } .tone{ width:40px; height:40px; } }
 /* ---- fighting styles: picker on the playlist screen, wide cards in the armory */
 .arms{ flex:none; margin:0 0 14px; }
 .arow{ display:grid; grid-template-columns:repeat(4, minmax(0, 150px)); gap:8px; }
@@ -3196,8 +3201,9 @@ const Rig = (() => {
   const HOLD = { st_gladius: (c) => [c.sword, 'shield'], st_spear: () => ['w_spear', 'w_buckler'], st_twin: () => ['w_sica'], st_maul: () => ['w_maul'] };
   // what a gladiator carries, first the weapon; unknown cosmetics fall back to the plain ones
   const holds = (c) => (HOLD[c.style] || HOLD.st_gladius)(c).map((n) => (KIT.part[n] ? n : 's_iron'));
-  const HEAD = {}; for (const id of ['h_murmillo', 'h_secutor', 'h_thraex', 'h_centurion', 'h_hoplite', 'h_lion', 'h_laurel', 'h_sol', 'h_gallic']) HEAD[id] = KIT && KIT.part[id] ? KIT.part[id].info : { open: !!OPEN_FACE[id], hair: id === 'h_laurel' || id === 'h_sol' };
+  const HEAD = {}; for (const id of ['h_murmillo', 'h_secutor', 'h_thraex', 'h_centurion', 'h_hoplite', 'h_lion', 'h_laurel', 'h_sol', 'h_gallic']) HEAD[id] = KIT && KIT.part[id] ? KIT.part[id].info : { open: !!OPEN_FACE[id], hair: id === 'h_laurel' || id === 'h_sol' }; HEAD.h_none = { open: 1, hair: 1 };
   function helmet(P, id, team) {
+    if (id === 'h_none') return;
     const cr = TEAM[team].lite, a = (g, x, y, z, rx, ry, rz, sx, sy, sz, c, m) => partH(P, g, x, y, z, rx, ry, rz, sx, sy, sz, c, m);
     const HP = -Math.PI / 2;
     const dome = (c) => { a(sph(0.17, 14, 8, 0, TAU, 0, 1.75), 0, 0.16, 0, 0, 0, 0, 1, 0.98, 1.06, c, 1); a(cyl(0.245, 0.26, 0.022, 20), 0, 0.105, 0, -0.08, 0, 0, 1, 1, 1.1, COL.bronze, 1); a(sph(0.163, 12, 6, Math.PI * 0.12, Math.PI * 0.76, 1.5, 0.75), 0, 0.16, 0, 0, 0, 0, 1, 1, 1.06, COL.dark); for (let i = -2; i <= 2; i++) a(cyl(0.007, 0.007, 0.13, 4), Math.sin(i * 0.3) * 0.16, 0.1, Math.cos(i * 0.3) * 0.172, 0.3, i * 0.3, 0, 1, 1, 1, c, 1); };
@@ -3604,7 +3610,7 @@ vec3 gOrm; float gMetal;
   const ARMS = [[1, J.shR, J.hR, J.clR, J.pdR, J.fistR, J.gpR], [-1, J.shL, J.hL, J.clL, J.pdL, J.fistL, J.gpL]];
   class RigC {
     constructor(o = {}) {
-      this.team = o.team || 0; this.cos = Object.assign({}, DEFAULT_COS, o.cos || {}); this.skin = o.skin || SKIN[0]; this.name = o.name || '';
+      this.team = o.team || 0; this.cos = Object.assign({}, DEFAULT_COS, o.cos || {}); this.skin = o.skin || SKIN[0]; this.name = o.name || ''; this.look = o.look || null; // look: chosen { skin, hair, beard }; without one the name decides
       this.root = new THREE.Group(); this.spin = new THREE.Group(); this.spin.position.y = 1; this.root.add(this.spin);
       this.bones = PAR.map((p, i) => { const b = new THREE.Bone(); b.position.copy(OFF[i]); return b; }); PAR.forEach((p, i) => (p < 0 ? this.spin : this.bones[p]).add(this.bones[i]));
       this.bones[J.shR].rotation.order = 'YXZ'; this.bones[J.shL].rotation.order = 'YXZ';
@@ -3631,10 +3637,10 @@ vec3 gOrm; float gMetal;
     skinned(mat) { const m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), mat); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(V3(0, 1, 0), 1.9); this.root.add(m); m.bind(this.skel, new THREE.Matrix4()); return m; }
     // everything that depends on team, cosmetics and skin
     build() {
-      const W = this.wearU, T = TEAM[this.team], h = hash(this.name || 'gladius'), A = ARMORS[this.cos.armor] || ARMORS.a_harness, H = HEAD[this.cos.helmet] || HEAD.h_murmillo;
-      tint(W.uSkin, this.skin, '#b3b3b3'); tint(W.uTeam, CLOTH[this.team], '#cfcfcf'); tint(W.uHair, HAIR[h % HAIR.length], '#a8a8a8'); tint(W.uPlate, A.plate, '#c9c9cc');
+      const W = this.wearU, T = TEAM[this.team], h = hash(this.name || 'gladius'), A = ARMORS[this.cos.armor] || ARMORS.a_harness, H = HEAD[this.cos.helmet] || HEAD.h_murmillo, K = this.look || { hair: h % HAIR.length, beard: (h >> 4) % 3 > 0 };
+      tint(W.uSkin, (this.look && SKIN[K.skin]) || this.skin, '#b3b3b3'); tint(W.uTeam, CLOTH[this.team], '#cfcfcf'); tint(W.uHair, HAIR[K.hair] || HAIR[0], '#a8a8a8'); tint(W.uPlate, A.plate, '#c9c9cc');
       // which parts: what everybody wears, the armour set, hair and beard where the helmet leaves the face open; armour hides the skin below it
-      const beard = H.open && (h >> 4) % 3 > 0, hair = H.hair, worn = {}; for (const n of WORN) worn[n] = 'RL'; if (!H.open) delete worn.eyes; if (hair) worn.hair = 'RL'; if (beard) worn.beard = 'RL';
+      const beard = H.open && !!K.beard, hair = H.hair, worn = {}; for (const n of WORN) worn[n] = 'RL'; if (!H.open) delete worn.eyes; if (hair) worn.hair = 'RL'; if (beard) worn.beard = 'RL';
       for (const w of A.p.split(' ')) { const [n, s] = w.split(':'); worn[n] = (worn[n] || '') + (s || 'RL'); }
       const has = (n, s) => !!worn[n] && worn[n].includes(s), hide = (z, s) => z === 'wa' || (z === 'to' && has('cuirass', s)) || (z === 'ua' && has('manU', s)) || ((z === 'fa' || z === 'fb') && has('manF', s)) || (z === 'sh' && has('wrap', s)) || (z === 'sc' && (hair || !H.open));
       this.wear(this.body, 0, BODY, [this.cos.armor, hair ? 1 : 0, beard ? 1 : 0, H.open ? 1 : 0].join(), (lod) => { const out = []; for (const n in worn) BODY.take(out, n, lod, worn[n], hide); return out; });
@@ -3647,7 +3653,7 @@ vec3 gOrm; float gMetal;
     setLod(l) { this.lod = l; if (this.keys[0]) this.body.geometry = this.keys[0].geo[l]; if (this.keys[1]) this.kit.geometry = this.keys[1].geo[l]; }
     gear(T, H) {
       if (KIT) {
-        const c = this.cos, W = this.wearU, sw = (this.sw = SWORDS[c.sword] || SWORDS.s_iron), hd = KIT.part[c.helmet] ? c.helmet : 'h_murmillo', L = holds(c), I = KIT.part[L[0]].info;
+        const c = this.cos, W = this.wearU, sw = (this.sw = SWORDS[c.sword] || SWORDS.s_iron), hd = c.helmet === 'h_none' ? '' : KIT.part[c.helmet] ? c.helmet : 'h_murmillo', L = holds(c), I = KIT.part[L[0]].info;
         if (!this.kit) this.kit = this.skinned((this.matK = wearMat(true, W)));
         this.wear(this.kit, 1, KIT, hd + ',' + L.join(), (lod) => { const out = []; for (const n of [hd, ...L]) KIT.take(out, n, lod, 'RL'); return out; });
         W.uFace.value = Tex.shieldFace(c.emblem); W.uFaceR.value.fromArray(KIT.part.shield.info.face); this.glow = new THREE.Color(sw.blade.emissive || '#ff9a30'); this.glowK = sw.blade.emissiveIntensity || 0;
@@ -3682,7 +3688,7 @@ vec3 gOrm; float gMetal;
       ru.uC.value.set(T.css); if (role === 'enemy') ru.uC.value.lerp(_c1.set('#ff2a12'), 0.5); ru.uC.value.multiplyScalar(rI);
       ru.uMe.value = role === 'me' ? 1 : 0; ru.uSeg.value = role === 'enemy' ? 6 : 0; this.ringA = rA;
     }
-    setLook(o) { let ch = false; if (o.team != null && o.team !== this.team) { this.team = o.team; ch = true; } if (o.cos) for (const k in o.cos) if (this.cos[k] !== o.cos[k]) { this.cos[k] = o.cos[k]; ch = true; } if (o.skin && o.skin !== this.skin) { this.skin = o.skin; ch = true; } if (ch) this.build(); }
+    setLook(o) { let ch = false; if (o.team != null && o.team !== this.team) { this.team = o.team; ch = true; } if (o.cos) for (const k in o.cos) if (this.cos[k] !== o.cos[k]) { this.cos[k] = o.cos[k]; ch = true; } if (o.skin && o.skin !== this.skin) { this.skin = o.skin; ch = true; } if (o.look) { this.look = Object.assign({}, o.look); ch = true; } if (ch) this.build(); }
     addTo(scene) { scene.add(this.root); scene.add(this.shadow); scene.add(this.ring); scene.add(this.trail.mesh); if (this.cloth) scene.add(this.cloth.mesh); }
     removeFrom(scene) { scene.remove(this.root); scene.remove(this.shadow); scene.remove(this.ring); scene.remove(this.trail.mesh); if (this.cloth) scene.remove(this.cloth.mesh); }
     dispose() { for (const m of this.parts) m.geometry.dispose(); for (const k of this.keys) this.drop(k); this.keys = [null, null]; if (this.cloth) this.cloth.dispose(); this.skel.dispose(); [this.matW, this.matK, this.matA, this.matM, this.matS, this.matB, this.shadow.material, this.ring.material, this.trail.mat].forEach((m) => m && m.dispose()); this.trail.g.dispose(); }
@@ -3993,7 +3999,7 @@ vec3 gOrm; float gMetal;
   Bus.on('ko', (e) => { const r = e && e.v && e.v.rig; if (r && r.koHint) r.koHint(e); });
   // emotes: a rig plays one while g.pose === pose (e_bang bumps rig.emoteBeat on each of its three impacts); dur = seconds until it has played out
   const EMOTES = { e_salute: { name: 'Salute', pose: 'e_salute', dur: 1.9 }, e_entertained: { name: 'Are You Not Entertained?', pose: 'e_entertained', dur: 2.8 }, e_bang: { name: 'Shield Bang', pose: 'e_bang', dur: 1.4 }, e_point: { name: 'Challenge', pose: 'e_point', dur: 1.6 }, e_flex: { name: 'Flex', pose: 'e_flex', dur: 1.9 } };
-  return { Rig: RigC, SKIN, SWORDS, CAPES, ARMORS, J, EMOTES, BODY, KIT };
+  return { Rig: RigC, SKIN, HAIR, SWORDS, CAPES, ARMORS, J, EMOTES, BODY, KIT };
 })();
 
 // ---------------------------------------------------------------- particles, rings, flashes, screen effects
@@ -5485,12 +5491,12 @@ const HUD = (() => {
 const Shots = (() => {
   const N = 176, LAY = 7, AT = V3(0, 90, 0), pics = new Map(), queue = [], BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   // per slot: centre height, half height of the frame, turn of the figure away from the camera, camera height, what else is worn, pose, seconds to settle
-  const VIEW = { style: { y: 1.0, h: 1.12, yaw: 0.62, el: 0.06, pose: null, t: 0.8, full: 1 }, armor: { y: 1.2, h: 0.53, yaw: 0.42, el: 0.10, pose: 'present', t: 0.6 }, cape: { y: 1.02, h: 0.64, yaw: Math.PI - 0.6, el: 0.12, pose: 'present', t: 1.6 },
+  const VIEW = { h_none: { y: 1.6, h: 0.26, yaw: 0.5, el: 0.05, pose: 'present', t: 0.6 }, style: { y: 1.0, h: 1.12, yaw: 0.62, el: 0.06, pose: null, t: 0.8, full: 1 }, armor: { y: 1.2, h: 0.53, yaw: 0.42, el: 0.10, pose: 'present', t: 0.6 }, cape: { y: 1.02, h: 0.64, yaw: Math.PI - 0.6, el: 0.12, pose: 'present', t: 1.6 },
     emote: { y: 1.08, h: 1.14, yaw: 0.3, el: 0.05, pose: (it) => Rig.EMOTES[it.id].pose, t: 1, full: 1 } };
   // single pieces of the kit, as they were modelled: kit = part name, y = height of the middle, tilt = lean of the blade
   if (Rig.KIT) Object.assign(VIEW, { helmet: { kit: (it) => it.id, y: 1.665, z: 0.04, h: 0.235, yaw: 0.55, el: 0.13 }, sword: { kit: (it) => it.id, tilt: -0.86, h: 0.33, yaw: -0.25, el: 0.05 }, emblem: { kit: () => 'shield', y: 0, h: 0.6, yaw: 0.42, el: 0.06 } });
   let rt = null, out, pass, quad, ocam, cam, man, prop, G, px, cv, cx;
-  const can = (it) => !!it && !!VIEW[it.slot] && it.id !== 'c_none' && (it.slot !== 'emote' || !!Rig.EMOTES[it.id]) && pics.get(it.id) !== '';
+  const view = (it) => VIEW[it.id] || VIEW[it.slot], can = (it) => !!it && !!view(it) && it.id !== 'c_none' && (it.slot !== 'emote' || !!Rig.EMOTES[it.id]) && pics.get(it.id) !== '';
   function setup() {
     rt = new THREE.WebGLRenderTarget(N * 2, N * 2, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); out = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false });
     pass = new THREE.ShaderMaterial({ uniforms: { t: { value: rt.texture }, e: { value: 1 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
@@ -5508,7 +5514,7 @@ const Shots = (() => {
     m.position.set(0, -(v.y != null ? v.y : (I.tip[1] - 0.09) / 2), -(v.z || 0)); prop.position.copy(AT); prop.rotation.set(0, az + v.yaw, v.tilt || 0, 'YXZ'); return prop;
   }
   function shoot(it) {
-    const R = __G.renderer, S = __G.scene, v = VIEW[it.slot]; if (!rt) setup();
+    const R = __G.renderer, S = __G.scene, v = view(it); if (!rt) setup();
     const lights = []; S.traverse((o) => { if (o.isLight) { o.layers.enable(LAY); lights.push([o, o.intensity, o.color.getHex()]); } });
     const sun = (lights.find(([l]) => l.isDirectionalLight) || [])[0], dir = sun ? V3().subVectors(sun.position, sun.target.position) : V3(1, 1, 1), az = Math.atan2(dir.x, dir.z) + 0.75;
     for (const [l] of lights) if (l.isDirectionalLight) { l.intensity = 3.2; l.color.set('#fff1de'); } else if (l.isHemisphereLight) l.intensity = 1.1;
@@ -5542,7 +5548,7 @@ const Prog = (() => {
   const RAR = [{ n: 'Common', c: '#c9c2b4' }, { n: 'Uncommon', c: '#8fd0ff' }, { n: 'Rare', c: '#4d7cff' }, { n: 'Very Rare', c: '#9a5cff' }, { n: 'Import', c: '#ff4a4a' }, { n: 'Exotic', c: '#ffd24a' }, { n: 'Black Market', c: '#ff2fb3' }];
   const SLOTS = [{ id: 'style', n: 'Styles' }, { id: 'helmet', n: 'Helmets' }, { id: 'armor', n: 'Armour' }, { id: 'emblem', n: 'Shields' }, { id: 'sword', n: 'Swords' }, { id: 'trail', n: 'Fury Trails' }, { id: 'explosion', n: 'KO Effects' }, { id: 'cape', n: 'Capes' }, { id: 'title', n: 'Titles' }, { id: 'emote', n: 'Emotes' }];
   const ITEMS = [
-    ['h_murmillo', 'helmet', 'Murmillo', 0], ['h_secutor', 'helmet', 'Secutor', 1], ['h_hoplite', 'helmet', 'Hoplite', 2], ['h_thraex', 'helmet', 'Thraex', 2], ['h_centurion', 'helmet', 'Centurion', 3], ['h_lion', 'helmet', 'Lion Pelt', 4], ['h_laurel', 'helmet', 'Laurel Champion', 5], ['h_sol', 'helmet', 'Sol Invictus', 6],
+    ['h_none', 'helmet', 'Bare Head', 0], ['h_murmillo', 'helmet', 'Murmillo', 0], ['h_secutor', 'helmet', 'Secutor', 1], ['h_hoplite', 'helmet', 'Hoplite', 2], ['h_thraex', 'helmet', 'Thraex', 2], ['h_centurion', 'helmet', 'Centurion', 3], ['h_lion', 'helmet', 'Lion Pelt', 4], ['h_laurel', 'helmet', 'Laurel Champion', 5], ['h_sol', 'helmet', 'Sol Invictus', 6],
     ['st_gladius', 'style', 'Murmillo', 0], ['st_spear', 'style', 'Hoplomachus', 2], ['st_twin', 'style', 'Dimachaerus', 2], ['st_maul', 'style', 'Crupellarius', 3],
     ['a_harness', 'armor', 'Arena Harness', 0], ['a_novice', 'armor', 'Tiro Wraps', 1], ['a_duelist', 'armor', 'Duelist', 1], ['a_twinguard', 'armor', 'Twin Guard', 2], ['a_muscle', 'armor', 'Bronze Cuirass', 2], ['a_iron', 'armor', 'Iron Cuirass', 3], ['a_legate', 'armor', 'Legate', 4], ['a_ember', 'armor', 'Forge of Vulcan', 5], ['a_umbra', 'armor', 'Umbra', 5], ['a_aurea', 'armor', 'Aurea', 6],
     ['e_plain', 'emblem', 'Legionary', 0], ['e_spqr', 'emblem', 'SPQR', 1], ['e_laurel', 'emblem', 'Laurel', 1], ['e_wolf', 'emblem', 'Lupa', 2], ['e_bolt', 'emblem', 'Fulmen', 2], ['e_eagle', 'emblem', 'Aquila', 3], ['e_trident', 'emblem', 'Neptunus', 3], ['e_sun', 'emblem', 'Sol', 4], ['e_scorpion', 'emblem', 'Praetorian', 4], ['e_skull', 'emblem', 'Memento Mori', 5],
@@ -5598,7 +5604,7 @@ const Prog = (() => {
   const glyph = (id, c) => `<svg class="gly" viewBox="0 0 40 40" aria-hidden="true">${ICONS[id].replace(/C/g, c || 'currentColor')}</svg>`;
   function fresh() {
     const own = {}; ITEMS.filter((i) => i.r === 0).forEach((i) => (own[i.id] = 0));
-    return { v: 3, name: 'You', xp: 0, level: 1, mmr: { duel: 250, doubles: 250, standard: 250 }, games: { duel: 0, doubles: 0, standard: 0 }, best: { duel: 250, doubles: 250, standard: 250 }, streak: 0, bestStreak: 0, own, equip: Object.assign({}, DEFAULT_COS), chal: [], stats: { matches: 0, wins: 0, ko: 0, de: 0, as: 0, demo: 0, par: 0, mvp: 0, bless: 0, dmg: 0, time: 0 }, settings: {}, pending: [] };
+    return { v: 3, name: 'You', xp: 0, level: 1, mmr: { duel: 250, doubles: 250, standard: 250 }, games: { duel: 0, doubles: 0, standard: 0 }, best: { duel: 250, doubles: 250, standard: 250 }, streak: 0, bestStreak: 0, own, equip: Object.assign({}, DEFAULT_COS), look: { skin: 0, hair: 0, beard: 1 }, chal: [], stats: { matches: 0, wins: 0, ko: 0, de: 0, as: 0, demo: 0, par: 0, mvp: 0, bless: 0, dmg: 0, time: 0 }, settings: {}, pending: [] };
   }
   // ---------- save v3: whatever was stored (v3, else v2) is deep-merged onto fresh() and then repaired, so a damaged or older save can never break a menu.
   // merge(): keys that fresh() knows keep their type (a wrong-typed or non-finite value falls back to the default); keys it does not know (fields other
@@ -5627,7 +5633,7 @@ const Prog = (() => {
     for (const i of ITEMS) if (i.r === 0 && !(i.id in own)) own[i.id] = 0;
     // rewards of levels passed before the road existed (or before an item joined it) are paid once
     for (let L = clamp(Math.floor(fin(s.road) ? s.road : 1), 1, s.level) + 1; L <= s.level; L++) { const id = ROAD[L]; if (BY[id] && !(id in own)) { own[id] = 1; s.pending.push({ id, lvl: L }); } } s.road = s.level;
-    s.own = own;
+    s.own = own; { const L = s.look; L.skin = clamp(Math.round(L.skin), 0, Rig.SKIN.length - 1); L.hair = clamp(Math.round(L.hair), 0, Rig.HAIR.length - 1); L.beard = L.beard ? 1 : 0; }
     for (const sl of SLOTS) { const id = s.equip[sl.id], it = BY[id]; if (!it || it.slot !== sl.id || (!(id in own) && id !== trial(own))) s.equip[sl.id] = DEFAULT_COS[sl.id]; }
     const seen = new Set(), known = new Set(CH.map((c) => c[0]));
     s.chal = (Array.isArray(s.chal) ? s.chal : []).filter((c) => isObj(c) && known.has(c.k) && !seen.has(c.k) && typeof c.t === 'string' && c.t && fin(c.n) && c.n > 0 && fin(c.p) && c.p >= 0 && c.p < c.n && seen.add(c.k)).slice(0, 3);
@@ -6377,7 +6383,7 @@ const UI = (() => {
   // ---------- menu gladiator framing: the camera's menu branch frames UI.display inside the screen area the menu leaves free (measured from the DOM)
   const MF = { sx: 0.2, sy: 0, hf: 0.6, yc: 1.02, span: 2.15, fov: 50, el: 0.08 }, DSP = { yaw: 0.55, yawT: 0.55, drag: 0, spin: 0 };
   let emoteT = 0;
-  const ARMF = { style: { span: 2.75, yc: 1.12, yaw: 0.5 }, helmet: { span: 1.45, yc: 1.6, yaw: 0.35 }, armor: { span: 1.95, yc: 1.12, yaw: 0.45 }, emblem: { span: 1.9, yc: 1.05, yaw: -0.75 }, sword: { span: 1.9, yc: 1.1, yaw: 1.0 }, cape: { span: 2.2, yc: 1.1, yaw: Math.PI }, title: { span: 2.3, yc: 1.05, yaw: 0.5 }, def: { span: 2.5, yc: 1.05, yaw: 0.5 } };
+  const ARMF = { look: { span: 0.95, yc: 1.58, yaw: 0.32 }, style: { span: 2.75, yc: 1.12, yaw: 0.5 }, helmet: { span: 1.45, yc: 1.6, yaw: 0.35 }, armor: { span: 1.95, yc: 1.12, yaw: 0.45 }, emblem: { span: 1.9, yc: 1.05, yaw: -0.75 }, sword: { span: 1.9, yc: 1.1, yaw: 1.0 }, cape: { span: 2.2, yc: 1.1, yaw: Math.PI }, title: { span: 2.3, yc: 1.05, yaw: 0.5 }, def: { span: 2.5, yc: 1.05, yaw: 0.5 } };
   function frameMenu() {
     const W = innerWidth, H = innerHeight, por = H > W * 1.05, R = (q) => { const e = $(q), r = e && e.getBoundingClientRect(); return r && r.width > 0 ? r : null; };
     let x0 = 0, x1 = W, y0 = 0, y1 = H, span = 2.15, yc = 1.02, yaw = 0.4, fill = por ? 0.92 : 0.68;
@@ -6458,6 +6464,18 @@ const UI = (() => {
     const S = Prog.S, d = STY[i.id], tr = own && !(i.id in S.own);
     return `<button class="item sc${own ? '' : ' locked'}${eq ? ' eq' : ''}" data-id="${i.id}" style="--rc:${Prog.RAR[i.r].c};--i:${k}"><span class="icw">${Prog.icon(i)}${own ? '' : lock}</span><span class="stx"><b>${esc(i.name)}</b><small>${esc(d.w)}</small><span class="sd">${esc(d.d)}</span>${barsHTML(i.id)}${own ? '' : `<em>${howTo(i)}</em>`}${tr ? `<em class="fr">Free today · yours at level ${Prog.roadLevel(i.id)}</em>` : ''}</span>${S.own[i.id] === 1 && !eq ? '<span class="new">NEW</span>' : ''}${eq ? '<span class="eqm">Equipped</span>' : ''}</button>`;
   }
+  // face: skin, hair, beard. Worn bare-headed here so that the choice shows
+  function renderLook() {
+    const L = Prog.S.look, bare = Prog.S.equip.helmet === 'h_none', sw = (k, cols) => `<div class="lkr"><b>${{ skin: 'Skin', hair: 'Hair' }[k]}</b><div>${cols.map((c, i) => `<button class="tone" data-k="${k}" data-v="${i}" style="--c:${c}" aria-label="${{ skin: 'Skin tone', hair: 'Hair colour' }[k]} ${i + 1}" aria-pressed="${L[k] === i}"></button>`).join('')}</div></div>`;
+    const two = (k, n, a, on) => `<div class="lkr"><b>${n}</b><div>${a.map((t, i) => `<button class="btn sm" data-k="${k}" data-v="${i}" aria-pressed="${on === i}"><span>${t}</span></button>`).join('')}</div></div>`;
+    $('#armGrid').innerHTML = sw('skin', Rig.SKIN) + sw('hair', Rig.HAIR) + two('beard', 'Beard', ['Shaved', 'Full'], L.beard) + two('hat', 'Fight with', ['Bare head', 'Helmet'], bare ? 0 : 1);
+    const n = $('#armNote'); n.className = 'arm-note'; n.textContent = 'Open helmets and wreaths show the face, too';
+    if (display) display.setLook({ cos: { helmet: 'h_none' }, look: L });
+    for (const b of $$('#armGrid [data-k]')) b.onclick = () => {
+      const k = b.dataset.k, v = +b.dataset.v, S = Prog.S; if (k === 'hat') { if (v && S.equip.helmet === 'h_none') S.equip.helmet = S.look.hat && S.look.hat in S.own ? S.look.hat : DEFAULT_COS.helmet; else if (!v && S.equip.helmet !== 'h_none') { S.look.hat = S.equip.helmet; S.equip.helmet = 'h_none'; } } else S.look[k] = v;
+      Prog.save(); Sound.S.ui('equip'); renderLook(); const q = $(`#armGrid [data-k="${k}"][data-v="${v}"]`); if (q && Input.device !== 'touch') q.focus({ preventScroll: true });
+    };
+  }
   // the fighting style, one tap away from every match (playlist screen)
   function renderArms(look) {
     const S = Prog.S, now = S.equip.style, free = Prog.trial(), sh = look || now, d = STY[sh], open = sh in S.own || sh === free;
@@ -6466,12 +6484,12 @@ const UI = (() => {
   }
   function renderArmory() {
     const S = Prog.S;
-    if (!Prog.SLOTS.some((s) => s.id === armTab)) armTab = Prog.SLOTS[0].id;
+    const TABS = [...Prog.SLOTS.slice(0, 2), { id: 'look', n: 'Face' }, ...Prog.SLOTS.slice(2)]; if (!TABS.some((s) => s.id === armTab)) armTab = TABS[0].id;
     const cnt = (sl) => { const all = Prog.ITEMS.filter((i) => i.slot === sl); return [all.filter((i) => i.id in S.own).length, all.length, all.some((i) => S.own[i.id] === 1 && S.equip[i.slot] !== i.id)]; };
-    $('#armTabs').innerHTML = Prog.SLOTS.map((s) => { const [o, n, nw] = cnt(s.id); return `<button class="tab${s.id === armTab ? ' on' : ''}${nw ? ' hasnew' : ''}" data-t="${s.id}">${esc(s.n)}<small>${o}/${n}</small></button>`; }).join('');
+    $('#armTabs').innerHTML = TABS.map((s) => { const [o, n, nw] = cnt(s.id); return `<button class="tab${s.id === armTab ? ' on' : ''}${nw ? ' hasnew' : ''}" data-t="${s.id}">${esc(s.n)}<small>${n ? `${o}/${n}` : 'Yours'}</small></button>`; }).join('');
     for (const b of $$('#armTabs .tab')) b.onclick = () => { if (armTab === b.dataset.t) return; armTab = b.dataset.t; Sound.S.ui('click'); endPreview(); refreshDisplay(); DSP.drag = 0; renderArmory(); frameMenu(); };
     const on = $('#armTabs .tab.on'); if (on && on.scrollIntoView) { const p = on.parentNode; p.scrollLeft = Math.max(0, on.offsetLeft - p.clientWidth / 2 + on.offsetWidth / 2); }
-    const [o, n] = cnt(armTab); $('#armCount').textContent = `${o} / ${n} owned`;
+    const [o, n] = cnt(armTab); $('#armCount').textContent = n ? `${o} / ${n} owned` : ''; $('#armGrid').classList.toggle('lookp', !n); if (!n) { $('#armGrid').classList.remove('sty'); renderLook(); return; }
     const items = Prog.ITEMS.filter((i) => i.slot === armTab).sort((a, b) => ((b.id in S.own) - (a.id in S.own)) || a.r - b.r);
     const lock = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
     const styles = armTab === 'style', free = Prog.trial(); $('#armGrid').classList.toggle('sty', styles); $('#armTabs').parentNode.classList.toggle('sty', styles);
@@ -6499,7 +6517,7 @@ const UI = (() => {
     } catch (e) { console.error(e); }
   }
   function equip(id) { const S = Prog.S, it = Prog.BY[id]; S.equip[it.slot] = id; if (id in S.own) S.own[id] = 0; Prog.save(); Sound.S.ui('equip'); refreshDisplay(); }
-  function refreshDisplay() { if (!display) return; const S = Prog.S; display.setLook({ cos: S.equip }); display.fakeG.cos = S.equip; }
+  function refreshDisplay() { if (!display) return; const S = Prog.S; display.setLook({ cos: S.equip, look: S.look }); display.fakeG.cos = S.equip; }
   // the road of rewards: every level as a card, the item on it in plain sight; a tap tries it on
   const CHEST = '<svg class="ic" viewBox="0 0 40 40"><path d="M6 17 Q6 8 14 8 H26 Q34 8 34 17 V20 H6 Z M6 22 H34 V33 H6 Z" fill="C"/><rect x="17" y="18" width="6" height="8" rx="1.5" fill="#2a1606"/><circle cx="20" cy="21.6" r="1.5" fill="C"/></svg>';
   function roadHTML() {
@@ -7581,7 +7599,7 @@ const Match = (() => {
   const KICK = { 1: [[-20, 0]], 2: [[-20, -7], [-20, 7]], 3: [[-20, -7], [-20, 7], [-26, 0]] };
   function clearGlads() { for (const g of M.glads) if (g.rig) { g.rig.removeFrom(scene); g.rig.dispose(); } M.glads = []; Sim.glads = []; FX.clear(); }
   function makeGlad(o) {
-    const g = new Glad(o); g.rig = new Rig.Rig({ team: g.team, cos: g.cos, skin: g.skin, name: g.name }); g.rig.addTo(scene);
+    const g = new Glad(o); g.rig = new Rig.Rig({ team: g.team, cos: g.cos, skin: g.skin, name: g.name, look: o.look }); g.rig.addTo(scene);
     g.rig.setRole(g.human ? 'me' : !M.attract && M.me && g.team !== M.me.team ? 'enemy' : 'ally'); // readability styling: rim light + ground ring
     g.titleName =Prog.BY[g.cos.title] ? Prog.BY[g.cos.title].name : ''; if (!g.human) { g.brain = new AI.Brain(g); g.lvl = Math.round(3 + g.skill * 60 + rand(-3, 6)); g.bot = true; g.bandName = g.passive ? '' : AI.bandName(g.skill); }
     M.glads.push(g); Sim.glads.push(g); return g;
@@ -7618,7 +7636,7 @@ const Match = (() => {
     M.mutator = Prog.MODES[mode].twist ? Mutators.apply(roster && roster.mut) : null;
     Arena.setPreset(roster && PRESETS[roster.preset] ? roster.preset : M.mutator && PRESETS[M.mutator.preset] ? M.mutator.preset : pickPreset());
     Prog.checkTrial(); const S = Prog.S, size = Prog.MODES[mode].size, sk = Prog.skillFor(mode), names = NAMESHUF();
-    M.me = makeGlad({ id: 0, team: 0, name: S.name, human: true, cos: S.equip, skin: Rig.SKIN[0] });
+    M.me = makeGlad({ id: 0, team: 0, name: S.name, human: true, cos: S.equip, look: S.look });
     let id = 1; const H = { makeGlad, names, skill: sk, size, nextId: () => id++ }; if (R.spawn && R.spawn(M, H, roster)) { /* the mode made its own bots */ } else if (roster) id = restoreRoster(roster); else
     if (mode === 'training') for (let i = 0; i < 2; i++) makeGlad({ id: id++, team: 1, name: 'Dummy ' + ROMAN[i + 1], skill: 0.05, passive: true, cos: { helmet: 'h_secutor', title: 'ti_recruit' }, skin: pick(Rig.SKIN) });
     else {
@@ -8300,7 +8318,7 @@ __G.Post = Post;
     ['Raising the colosseum…', () => { Arena.build(scene, renderer, q); Sim.pads = Arena.pads; }],
     ['Filling the stands…', () => { FX.init(scene, q); Arena.setPreset('dusk'); Cam.init(camera); HUD.init(camera); Input.init($('#c')); Post.init(renderer, scene, camera, q); }],
     ['Summoning gladiators…', () => {
-      display = new Rig.Rig({ team: 0, cos: Prog.S.equip, skin: Rig.SKIN[0], name: Prog.S.name }); display.addTo(scene);
+      display = new Rig.Rig({ team: 0, cos: Prog.S.equip, look: Prog.S.look, name: Prog.S.name }); display.addTo(scene);
       display.root.position.copy(Cam.MENU); display.root.rotation.y = Cam.MENU_YAW;
       display.fakeG = { st: 'idle', vel: V3(), ground: true, alive: true, pose: null, cos: Prog.S.equip, gildT: 0, invT: 0 };
       UI.display = display; UI.init(display); Match.init(scene); Match.startAttract();
