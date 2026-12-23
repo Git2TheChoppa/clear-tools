@@ -2,6 +2,7 @@
 #   python build.py <dir> mesh [px]        sculpt, game meshes, packed uvs      -> parts.pkl
 #   python build.py <dir> bake <k> <n>     bakes every n-th part (share k)      -> bake_<k>.npz
 #   python build.py <dir> finish           materials, textures, packed meshes   -> gl_a / gl_n / gl_m .png, gladiator.bin
+#   python build.py <dir> touch            only the last touches to the finished meshes (needs game.pkl) -> gladiator.bin
 import sys, os, time, json, pickle, glob; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..')]
 import numpy as np
 OUT, STAGE = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True); T0 = time.time(); say = lambda *a: print('%6.1fs' % (time.time() - T0), *a, flush=True)
@@ -201,6 +202,36 @@ def lods(out, ratio=.34):  # a second, coarser index list per mesh for distant v
         g['lod'] = np.concatenate([np.array(x, int).reshape(-1, 3) for x in r])
         if z: z.append([len(x) for x in r])
     return out
+def touch(out):  # what only shows close by: works on the finished meshes, so that nothing has to be baked again
+    G = {g['name']: g for g in out}; s = G['sole']; v = s['v'] = s['v'].copy(); foot = G['skin']['v']; foot = foot[(foot[:, 1] < .06) & (foot[:, 2] < .27)]
+    # the rim of the sole follows the underside of the foot: a flat board would stand off at the heel and under the arch
+    top = np.nonzero(v[:, 1] > 0)[0]; mid = v[(v[:, 1] < 0) & (np.abs(v[:, 0] - np.median(v[:, 0])) < .02)]; mid = mid[np.argsort(mid[:, 2])]; o = top[np.argsort(np.arctan2(v[top, 0] - v[top, 0].mean(), v[top, 2] - .1))]
+    d = np.hypot(foot[:, None, 0] - v[None, o, 0], foot[:, None, 2] - v[None, o, 2]); h = np.array([foot[d[:, i] < .026, 1].min() if (d[:, i] < .026).any() else .05 for i in range(len(o))]); h = np.clip(h + .005, .008, .030); h = (np.roll(h, 1) + 2 * h + np.roll(h, -1)) / 4
+    c = np.interp(v[o, 2], mid[:, 2], mid[:, 0]); v[o] = np.stack([c + (v[o, 0] - c) * .87, h, .1 + (v[o, 2] - .1) * .955], 1)
+    # plates that stand off the body get an inside: the knee piece of the tall greave on a bent leg, the shoulder plate on a raised arm (plain metal: a small spot of the smooth field beside the ridge)
+    g = G['greaveT']; y = g['v'][:, 1]; a = np.arctan2(g['v'][:, 0] + .206, g['v'][:, 2]); spot = g['uv'][np.argmin(np.abs(y - .30) * 4 + np.abs(a - .5))]
+    for name, ymin in (('greaveT', .425), ('pauldron', 0)):
+        g = G[name]; y = g['v'][:, 1]
+        if g.get('lined'): continue
+        T = g['tri'][(y[g['tri']] > ymin).all(1)]; ids = np.unique(T); m = np.full(len(y), -1); m[ids] = len(y) + np.arange(len(ids)); uv = g['uv'][ids]; lo = g['lod'][(y[g['lod']] > ymin).all(1)]
+        for k_, x in (('v', g['v'][ids] - g['n'][ids] * .0015), ('n', -g['n'][ids]), ('uv', spot + (uv - uv.mean(0)) * .04), ('mask', g['mask'][ids])): g[k_] = np.concatenate([g[k_], x])
+        g['W'] = tuple(np.concatenate([x, x[ids]]) for x in g['W']); g['tri'] = np.concatenate([g['tri'], m[T][:, ::-1]]); g['lod'] = np.concatenate([g['lod'], m[lo][:, ::-1]]); g['lined'] = 1; say('lining of', name, len(ids), 'verts', len(T), len(lo), 'tris')
+    # the two halves share the middle line: its points must lie on it (some of the spine stood 2 mm off), and none may hang on a bone of one side, or the back opens like a zip when the arms move
+    for name in ('skin', 'cuirass'):
+        g = G[name]; v = g['v'] = g['v'].copy(); key = [tuple(q) for q in v.round(5)]; E = {}
+        for a, b, c in g['tri']:
+            for i, j in ((a, b), (b, c), (c, a)): E[key[i], key[j]] = 1
+        rim = {q for i, j in E if (j, i) not in E for q in (i, j)}; off = np.array([q in rim and .00001 < abs(q[0]) < .0035 and q[1] < 1.5 for q in key]); v[off, 0] = 0; say(name, len({q for q, o in zip(key, off) if o}), 'points put back on the middle line')
+    for name in ('skin', 'cuirass', 'straps', 'hair', 'beard'):
+        g = G[name]; ix, wt = (x.copy() for x in g['W']); x = np.abs(g['v'][:, 0]); fade = sstep(.0008, .030, x); W = np.zeros((len(x), len(F.GB))); r = np.arange(len(x))
+        for c in range(4): np.add.at(W, (r, ix[:, c]), wt[:, c])
+        side = W.copy()
+        for b, _ in F.GB:
+            if b[-1] in 'RL' and b != 'chest':
+                q = W[:, GI[b]] * (1 - fade); W[:, GI[b]] -= q; W[:, GI['body' if b[:2] in ('th', 'kn', 'ft') else 'chest']] += q
+        n_ = (np.abs(W - side).max(1) > .01) & (x < .0008); say('middle line of', name, int((x < .0008).sum()), 'verts,', int(n_.sum()), 'hung on one side, at most', round(float(np.abs(W - side)[x < .0008].max()) if (x < .0008).any() else 0, 2)); g['W'] = F.top4(W)
+    return out
+def write_mesh(out, bind, off): return K.write(OUT + '/gladiator.bin', touch(out), dict(bones=[[x, y] for x, y in F.GB], bind=[round(float(x), 5) for x in bind.transpose(0, 2, 1).ravel()], off=[round(float(x), 5) for x in off.ravel()]))
 def game_mesh(name, m, uvl, W, mask):
     vi, uv, tri = K.split_loops(m.v, m.f, uvl); i, wt = F.top4(W); return dict(name=name, v=m.v[vi], n=m.n[vi], uv=np.stack([uv[:, 0], uv[:, 1]], 1), tri=tri, W=(i[vi], wt[vi]), mask=np.tile(mask, (len(vi), 1)).astype(float))
 if STAGE == 'finish':
@@ -219,5 +250,6 @@ if STAGE == 'finish':
         elif nm == 'strip':
             for i in O.STRIPS: S_ = outward(O.strip(k, False, i), None, True); S_.n = K.welded(S_.v, S_.f); out.append(game_mesh('strip%d' % i, S_, u, weights(k, base_, nm, S_.v, S_.n), mk))
         else: out.append(game_mesh(nm, L, u, weights(k, base_, nm, L.v, L.n), mk))
-    lods(out); say('lod triangles', sum(len(g.get('lod', g['tri'])) for g in out))
-    n = K.write(OUT + '/gladiator.bin', out, dict(bones=[[x, y] for x, y in F.GB], bind=[round(float(x), 5) for x in fig['bind'].transpose(0, 2, 1).ravel()], off=[round(float(x), 5) for x in fig['off'].ravel()])); say('mesh file', n, 'bytes', sum(len(g['v']) for g in out), 'verts', sum(len(g['tri']) for g in out), 'tris'); pickle.dump(dict(out=out, fig={k_: fig[k_] for k_ in ('bind', 'off')}), open(OUT + '/game.pkl', 'wb'))
+    lods(out); say('lod triangles', sum(len(g.get('lod', g['tri'])) for g in out)); pickle.dump(dict(out=out, fig={k_: fig[k_] for k_ in ('bind', 'off')}), open(OUT + '/game.pkl', 'wb'))
+    n = write_mesh(out, fig['bind'], fig['off']); say('mesh file', n, 'bytes', sum(len(g['v']) for g in out), 'verts', sum(len(g['tri']) for g in out), 'tris')
+if STAGE == 'touch': q = pickle.load(open(OUT + '/game.pkl', 'rb')); say('mesh file', write_mesh(q['out'], q['fig']['bind'], q['fig']['off']), 'bytes')

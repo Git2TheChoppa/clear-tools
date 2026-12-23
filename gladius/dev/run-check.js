@@ -1,10 +1,12 @@
 // run-check.js [--file path] [--only name,name]: what the Gauntlet promises, one promise after the other, on virtual time. Exits with 1 when one is broken.
 //   save      an old save without the field, and a damaged one, both load · carry     health, purse and omens go from bout to bout, the heal is the one on the label
 //   offers    three different cards, never a finished omen, pairs only with both gods, rarer with depth · bills  every bout of 200 runs has valid foes and never too many at once
+//   pay       what a won bout and its gate promise is paid, slow motion or not, also when the player leaves at once
 //   omens     every omen, every level: taken, triggered with everything the simulation can report, and it must change something · resume  after a reload of the page the same run goes on
 //   daily     one day one run, another day another · leave  walking out in the middle leaves nothing behind for the next match · again  "Run it back" is on the sand within two seconds
 //   wind      the second wind once, then the end; you and the last foe fall together · free  the wooden sword · altar  prices, limits, what it changes
 //   debt      who ended the last run comes back with part of the purse, once, and pays when he falls
+//   lent      a patch of light on the sand that went back to the pool is left alone by the one who had it before
 const { openPlayer, player, real } = require('./run-play.js');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1] || true; }, only = arg('only', '') ? String(arg('only', '')).split(',') : null;
 let bad = 0, G = null, n = 0; const ok = (name, c, info = '') => { n++; if (!c) bad++; console.log((c ? 'ok    ' : 'FAIL  ') + name + (info !== '' ? '  ' + info : '')); return c; };
@@ -57,6 +59,19 @@ const T = {
     const [hp, mx, h2, b2, coins, cards, hpB, l1, mods, ord, sb, sh] = r.o; ok('health carries over with the 20% heal', hp === 150 && mx === 150 && h2 === 94 && hpB === 94, `64 -> ${h2} -> ${hpB}`); ok('three cards, a purse, bout 2, and the run is in the save', cards === 3 && coins > 0 && b2 === 2 && sb === 2 && sh === 94 && ord === 1 && l1 === 1 && mods === 1, JSON.stringify(r.o));
     ok('an omen stacks to level III and no further', r.m[1] > r.m[0] && Math.abs(r.m[1] - 1.25) < 1e-6 && Math.abs(r.m[2] - 1.5) < 1e-6 && Math.abs(r.m[3] - 1.75) < 1e-6 && r.four === false && r.lv === 3, r.m.join(' '));
   },
+  async pay() { // every promise is kept: what a won bout pays comes although the last blow slows the clock of the fight
+    await boot(); const r = await G.ev(async () => {
+      const A = window.__G.Gauntlet, M = window.__G.Match, w = window.__w, sum = (R) => Object.values(R.om).reduce((a, b) => a + b, 0), out = {};
+      const won = async (n, pay, leave, om = 'bolt') => { // bout n is won by a blow like any other: time slows, the crowd cheers
+        await w.start({}, { bout: n, seed: 77, gate: 0, om: { [om]: 1 }, order: [om], hp: 150 }); let foes = 0; for (let k = 0; k < 60 && !A.B.done; k++) { A.B.w = 99; A.B.left = 0; for (const g of A.BODY) if (g.used && g.alive && g.foe) { A.B.left++; g.entering = null; g.ironT = 0; } A.B.hold = 0; A.B.bill.boss = null; A.B.bill.purse = 0; A.B.bill.elite = 0; A.B.bill.pay = pay; A.P.hp = 40; A.B.took = 30; const c0 = A.R.coins, f = A.BODY.filter((g) => g.used && g.alive && g.foe); won.b = { c: c0, rr: A.R.rr, lv: sum(A.R) }; foes += f.length; for (const g of f) { g.boss = false; g.twin = null; window.__G.Sim.ko(g, A.P, 'hit'); } await w.step(0.05); }
+        const slow = M.slowT > 0.5; if (leave) { M.toMenu(); await w.step(0.3); } else await w.until(() => A.V, 5); const R = window.__G.Prog.S.gaunt.run; return { hp: R.hp, c: R.coins - won.b.c, rr: R.rr - won.b.rr, lv: sum(R) - won.b.lv, min: R.min, bout: R.bout, st: R.st, slow, foes };
+      };
+      out.plain = await won(7, null); for (const k of ['heal', 'coin', 'rr', 'level', 'rare']) out[k] = await won(7, k); out.feast = await won(4, null); out.left = await won(4, null, true); out.soul = await won(1, null, false, 'tithe'); return out;
+    });
+    const b = r.plain, line = Object.entries(r).map(([k, x]) => `${k} ${x.hp}/${x.c}/${x.rr}/${x.lv}/${x.min}`).join(' · '); ok('the last blow slows time, and the heal still comes', b.slow && b.hp === 70 && b.bout === 8 && b.st === 'omen', line);
+    ok('a gate keeps its word: health, purse, a reading, a level, a rare omen', r.heal.hp === 130 && r.coin.c >= b.c + 12 && r.rr.rr === 1 && r.level.lv === 1 && r.rare.min === 1);
+    ok('the feast before a champion heals half', r.feast.hp === 145 && r.feast.bout === 5, `40 -> ${r.feast.hp}`); ok('leaving between the last blow and the omens: the bout is won, the feast is eaten', r.left.bout === 5 && r.left.st === 'omen' && r.left.hp === 145, JSON.stringify(r.left)); ok('a soul on its way home when the bout ends still heals', r.soul.hp === 70 + 8 * r.soul.foes, `40 -> ${r.soul.hp}, ${r.soul.foes} foes`); ok('no page error', !err().length, err()[0] || '');
+  },
   async offers() {
     await boot(); const r = await G.ev(async () => {
       const A = window.__G.Gauntlet, w = window.__w; await w.start({}); const R = A.R, bad = [], rar = {}; let duo = 0, god = {}, lvl = 0, stat = 0; for (const u of A.ALTAR) if (u.god) A.sv().up[u.id] = 1; for (const o of A.OMS) if (o.un) A.sv().open[o.id] = 1;
@@ -87,13 +102,15 @@ const T = {
     ok(`all ${list.length} omens can be taken and triggered without an error`, !errs.length && !nan.length, errs.slice(0, 4).join(' · ') + nan.join()); ok('every one of them changes something', !dead.length, dead.join(' ')); ok('and more of it at the last level', !flat.length, flat.join(' '));
   },
   async resume() {
-    await boot(); const one = () => { const A = window.__G.Gauntlet, R = A.R, sig = (b) => b.t + ':' + b.waves.map((w) => w.map((q) => q.k).join('+')).join('|'); return { seed: R.seed, bout: R.bout, hp: R.hp, coins: R.coins, om: R.order.map((id) => id + R.om[id]).join(), rr: R.rr, wind: R.wind, st: R.st, offer: A.L.offer ? A.L.offer.map((o) => o.id).join() : '', next: [1, 2, 3].map((k) => sig(A.bill(R.bout + k))).join(' / ') }; };
+    await boot(); const one = () => { const A = window.__G.Gauntlet, R = A.R, sig = (b) => b.t + ':' + b.waves.map((w) => w.map((q) => q.k).join('+')).join('|'); return { seed: R.seed, bout: R.bout, hp: R.hp, coins: R.coins, om: R.order.map((id) => id + R.om[id]).join(), rr: R.rr, wind: R.wind, st: R.st, before: A.L.b0, offer: A.L.offer ? A.L.offer.map((o) => o.id).join() : '', next: [1, 2, 3].map((k) => sig(A.bill(R.bout + k))).join(' / ') }; };
     await G.ev(async () => { const A = window.__G.Gauntlet, w = window.__w; await w.start({}); for (let n = 1; n <= 3; n++) { await w.clear(); await w.until(() => A.V && A.V.n === 'omen'); await w.step(0.5); if (n < 3) { A.pickOmen(n % 3); await w.until(() => A.B && A.B.n === n + 1 && !A.V); A.P.hp = 90 - n * 11; } } A.reroll(); await w.step(0.3); });
     const s0 = await G.ev(one), raw = await G.ev(() => localStorage.getItem('gladius.save.v3')); await boot({ save: JSON.parse(raw), seed: 12 }); // the tab was closed without a word and opened again: a new page with what was in the storage (a plain reload of a file:// page sometimes loses the storage in the headless browser)
     const card = await G.ev(async () => { window.__G.UI.show('play'); await window.__w.step(0.3); const c = document.querySelector('#modes .gmode'); return c ? c.textContent.replace(/\s+/g, ' ') : ''; }); await G.ev(async () => { const c = document.querySelector('#modes .gmode .gchip[data-g=main]'); c.click(); await window.__w.until(() => window.__G.Gauntlet.V); await window.__w.step(0.2); });
-    const s1 = await G.ev(one); ok('after a reload the same run goes on: seed, bout, health, purse, omens, the same three cards, the same bouts ahead', JSON.stringify(s0) === JSON.stringify(s1), JSON.stringify(s0) === JSON.stringify(s1) ? `bout ${s1.bout}, ${s1.om}, cards ${s1.offer}` : JSON.stringify(s0) + '\n      ' + JSON.stringify(s1)); ok('the playlist card offers it', /Continue/.test(card) && /bout IV/.test(card), card.slice(0, 110));
+    const s1 = await G.ev(one); ok('after a reload the same run goes on: seed, bout, health, purse, omens, the best before it, the same three cards, the same bouts ahead', JSON.stringify(s0) === JSON.stringify(s1), JSON.stringify(s0) === JSON.stringify(s1) ? `bout ${s1.bout}, ${s1.om}, cards ${s1.offer}` : JSON.stringify(s0) + '\n      ' + JSON.stringify(s1)); ok('the playlist card offers it', /Continue/.test(card) && /bout IV/.test(card), card.slice(0, 110));
     const p = await G.ev(async () => { const A = window.__G.Gauntlet, w = window.__w; await w.step(0.4); A.pickOmen(0); await w.until(() => A.B && !A.V || A.V && A.V.n === 'fork'); if (A.V) { await w.step(0.5); A.pickGate(1); await w.until(() => A.B); } const b = { n: A.B.n, t: A.B.bill.t, hp: A.R.hp }; A.P.hp = 7; A.B.took = 60; await w.step(1); window.__G.Match.toMenu(); await w.step(0.5); A.start({ resume: true }); await w.until(() => A.B); return [b, { n: A.B.n, t: A.B.bill.t, hp: Math.round(A.P.hp) }]; });
-    ok('walking out in a bout: it starts again as it began', p[0].n === p[1].n && p[0].t === p[1].t && p[0].hp === p[1].hp, JSON.stringify(p)); ok('no page error', !err().length, err()[0] || '');
+    ok('walking out in a bout: it starts again as it began', p[0].n === p[1].n && p[0].t === p[1].t && p[0].hp === p[1].hp, JSON.stringify(p));
+    const q = await G.ev(async () => { const Z = window.__G, A = Z.Gauntlet, w = window.__w, o = [], chip = (k) => document.querySelector(`#modes .gmode .gchip[data-g=${k}]`); await w.home(); Z.UI.show('play'); await w.step(0.3); const n = A.sv().run.bout; for (const k of ['day', 'new']) { chip(k).click(); await w.step(0.1); o.push(!Z.Match.active, chip(k).textContent, A.sv().run && A.sv().run.bout === n); } chip('altar').click(); await w.step(0.2); o.push(Z.UI.cur); Z.UI.show('play'); await w.step(0.2); chip('new').click(); await w.step(0.1); chip('new').click(); await w.until(() => A.B); o.push(A.R.bout, A.sv().run.daily); return o; });
+    ok('a run that waits is not given up by one tap: the card asks first', q[0] && q[2] && q[3] && q[5] && /Give up bout/.test(q[1]) && /Give up bout/.test(q[4]) && q[6] === 'altar' && q[7] === 1 && q[8] === 0, JSON.stringify(q)); ok('no page error', !err().length, err()[0] || '');
   },
   async daily() {
     await boot(); const r = await G.ev(async () => {
@@ -133,6 +150,15 @@ const T = {
       await w.start({}, { bout: 2 }); await die(); const d1 = Object.assign({}, A.sv().debt), text = document.getElementById('gSum').textContent.replace(/\s+/g, ' '); await w.start({}); const f1 = find(); await w.home(); await w.start({}, { bout: f1.n, seed: A.R.seed }); if (!A.B && A.V) { A.pickGate(0); await w.until(() => A.B); } await w.step(3);
       const v = A.BODY.find((g) => g.used && g.debt), had = v && v.name, c0 = A.R.coins; v.entering = null; Z.Sim.glads.includes(v) || Z.Sim.glads.push(v); v.hp = 1; Z.Sim.damage(v, A.P, 50, 'hit', false); await w.step(0.8); const got = A.R.coins - c0, left = A.sv().debt, f2 = find(); await w.home(); await w.start({ daily: true }); const day = A.R.debt; return { d1, f1, had, got, left, f2, day, text: /keeps .* of yours/.test(text) && text.includes('Felled by ' + d1.n) };
     }); ok('the man who ended the run has a name and your coins, and he is in the next one', r.d1.n && r.d1.c === 7 && r.f1 && r.f1.name === r.d1.n && r.f1.k === r.d1.k && r.had === r.d1.n && r.text, JSON.stringify(r)); ok('he pays once and is gone; the daily has no debts', r.got >= 7 && r.left === null && r.f2 === null && r.day === null, `+${r.got}`); ok('no page error', !err().length, err()[0] || '');
+  },
+  async lent() { // a red warning that slides away under somebody's feet, because he once wore a mark in the same slot of the pool, is worse than none
+    await boot(); const r = await G.ev(async () => {
+      const Z = window.__G, A = Z.Gauntlet, w = window.__w, F = await window.__stage({}, 4, ['guard', 'raider'], { hp: 520 }), P = A.P, L = A.fx.pat.list, o = {}; for (const g of F) g.brain.update = () => {};
+      const give = { mark: () => A.mark(F[0], 0.3, 0.3), roots: () => A.root(F[0], 0.3), ward: () => { A.ward(5); }, fire: () => A.fire(F[0].pos.x, F[0].pos.z, 1, 0.3, 0) };
+      for (const k in give) { P.invT = 9; for (const q of L) q.on = false; give[k](); await w.step(0.1); const q = L.find((x) => x.on), had = !!q; A.S.ward = 0; await w.step(1.6); const back = had && !q.on; A.fire(17, -4, 1, 6, 0); const id = q.id, life = q.life, got = q.on && q.k === 4; for (const g of F) Z.Sim.place(g, 3, -2, 0); if (k === 'roots') { A.root(F[0], 1); await w.step(0.1); } const again = k !== 'roots' || L.some((x) => x.on && x.k === 5 && Math.hypot(x.x - F[0].pos.x, x.z - F[0].pos.z) < 0.3); await w.step(0.4);
+        if (k === 'mark') { F[0].hp = 520; } o[k] = [had, back, got, q.on && q.id === id && q.life === life && Math.hypot(q.x - 17, q.z + 4) < 0.01, again]; for (const f of L) if (f.on) f.life = 0.01; await w.step(6.2); }
+      return o;
+    }); for (const k in r) ok('the patch of ' + k + ' goes back, and the next one who gets it keeps it where it lies', r[k].every(Boolean), JSON.stringify(r[k])); ok('no page error', !err().length, err()[0] || '');
   },
   async altar() {
     await boot(); const r = await G.ev(async () => {

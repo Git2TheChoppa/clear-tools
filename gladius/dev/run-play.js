@@ -1,6 +1,6 @@
 // Plays whole Gauntlet runs with scripted players and prints how far they got: the balance tool of the run mode (dev only).
 //
-//   node run-play.js --skill 0 --runs 10 --seed 3 [--max 20] [--daily] [--altar] [--q 0] [--json out.json] [--verbose]
+//   node run-play.js --skill 0 --runs 10 --seed 3 [--max 20] [--daily] [--altar] [--fresh] [--q 0] [--json out.json] [--verbose]
 //
 // skill 0 = somebody's first evening (mashes, sees a third of the red shapes), 1 = knows the buttons, 2 = good (dodges, parries, drafts for pairs).
 // The players use the real input path (Input.move / down / pressed), so everything a finger can do is what they can do, and nothing else.
@@ -108,6 +108,7 @@ if (require.main === module) (async () => {
   if (arg('plain', false)) await G.ev(() => { const Y = window.__G.STYLES; if (Y) for (const k in Y) if (k !== 'st_gladius') Object.assign(Y[k], Y.st_gladius); }); // what the styles are worth: everybody fights with the sword
   if (arg('altar', false)) await G.ev(() => { const g = window.__G.Gauntlet.sv(); for (const u of window.__G.Gauntlet.ALTAR) g.up[u.id] = u.cost.length; for (const o of window.__G.Gauntlet.OMS) if (o.un) g.open[o.id] = 1; });
   for (let i = 0; i < runs && Date.now() - t0 < budget; i++) {
+    if (arg('fresh', false)) await G.ev(() => Object.assign(window.__G.Gauntlet.sv(), { best: 0, runs: 0, debt: null })); // every run is somebody's first
     const r = await G.ev((o) => window.__run(o), { skill, max, start: arg('daily', false) ? { daily: true } : {} }); out.push(r);
     console.log(`#${i} skill ${skill} depth ${r.depth} time ${r.time}s ko ${r.ko} coins ${r.coins} winds ${r.winds} ${r.last ? 'by ' + r.last.n + '/' + r.last.m : ''} ${r.hang ? 'HANG ' + r.why : ''} ${r.nan ? 'NAN' : ''} ${r.paused ? 'PAUSED ' + r.paused : ''} ${r.om ? r.om.join(' ') : ''}`);
     if (arg('verbose', false)) console.log('   ' + r.bouts.map((b) => `${b.n}:${b.id} ${b.t}s ${b.hp0}>${b.hp1}`).join(' | ')); const bad = G.errors.concat(G.logs.filter(real)); if (bad.length) { console.log('ERR', bad[0]); break; } // the game loop catches and logs what its modules throw
