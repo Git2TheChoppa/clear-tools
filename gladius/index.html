@@ -771,7 +771,7 @@ body.touch #hud .combo b{ font-size:32px; } body.touch #hud .combo span{ font-si
   #scr-reveal.opened .reveal{ transform:none; padding-bottom:6px; }
   #scr-reveal.opened .crate{ display:none; }
   .reveal .btns{ flex-wrap:wrap; } .reveal .btns .btn{ min-height:50px; }
-  .rrow{ max-height:30vh; overflow-y:auto; touch-action:pan-y; }
+  .rrow{ max-height:30vh; overflow-y:auto; touch-action:pan-y; } .rrow .rcard{ flex:1 1 40%; min-width:0; max-width:48%; padding:8px 6px; } .rrow .rcard .rr{ font-size:13px; letter-spacing:.03em; } .rrow .rcard .ri{ font-size:19px; }
 }
 @media (prefers-reduced-motion: reduce){ #scr-reveal .reveal,.crate .rays,.crate::before{ transition:none; } }
 
@@ -1041,6 +1041,14 @@ body.lefty #touch .tbtn{ right:auto; left:calc(var(--sal) + var(--ox) + (var(--c
 .sbars{ display:grid; grid-template-columns:1fr 1fr; gap:3px 14px; margin-top:5px; } .sbars span{ display:flex; align-items:center; gap:7px; } .sbars u{ flex:0 0 40px; text-decoration:none; font-size:12px; font-weight:700; color:#cbbfa8; }
 .sbars i{ flex:1; height:7px; background:linear-gradient(90deg, var(--gold) calc(var(--v) * 20%), rgba(255,255,255,.16) 0); -webkit-mask:repeating-linear-gradient(90deg, #000 0 calc(20% - 2px), transparent calc(20% - 2px) 20%); mask:repeating-linear-gradient(90deg, #000 0 calc(20% - 2px), transparent calc(20% - 2px) 20%); }
 #armGrid .item.sc em{ display:block; margin-top:3px; } #armGrid .item.sc em.fr{ color:#a9e688; font-weight:700; } #armGrid .item.sc.eq{ padding-bottom:22px; } #armGrid .item.sc .new{ left:auto; right:8px; } #armGrid .sc .eqm{ text-align:center; }
+/* ---- mastery of a style, gilded gear */
+.pips{ display:inline-flex; gap:4px; vertical-align:middle; margin:0 6px 2px 2px; } .pips i{ width:8px; height:8px; flex:none; transform:rotate(45deg); background:rgba(255,255,255,.12); border:1px solid rgba(245,192,69,.45); } .pips i.on{ background:var(--gold); box-shadow:0 0 6px rgba(245,192,69,.7); }
+.mw{ display:block; position:relative; height:6px; background:rgba(255,255,255,.14); overflow:hidden; } .mw::after{ content:''; position:absolute; inset:0; background:linear-gradient(90deg, #c98a2c, #ffdf8a); transform:scaleX(var(--f)); transform-origin:0 50%; transition:transform .7s cubic-bezier(.2,.7,.2,1); }
+#armGrid .mst{ display:grid; grid-template-columns:auto 1fr; align-items:center; gap:3px 8px; margin-top:6px; } .mst .pips{ margin:0 2px; } #armGrid .mst small{ grid-column:1 / -1; font-size:12px; letter-spacing:0; text-transform:none; color:#cbbfa8; }
+.mrow{ display:flex; align-items:center; gap:12px; margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,.12); } .mrow .gly{ width:38px; height:38px; flex:none; color:var(--gold); } .mrow > div{ flex:1; min-width:0; } .mhd{ display:flex; align-items:center; gap:8px; margin-bottom:5px; } .mhd b{ font-size:17px; } .mhd em{ margin-left:auto; font-style:normal; font-weight:800; color:#8fe06a; } .mrow small{ display:block; margin-top:4px; font-size:14px; color:var(--dim); }
+.mrow.hit small{ color:#ffe08a; font-weight:700; } .mrow.hit .gly{ animation:mhit .6s ease-out; } @keyframes mhit{ 0%{ transform:scale(1); } 35%{ transform:scale(1.5); filter:drop-shadow(0 0 12px var(--gold)); } 100%{ transform:scale(1); } }
+#armGrid .item.gilt{ background:linear-gradient(160deg, rgba(255,214,110,.26), rgba(60,38,14,.9) 42%, rgba(255,205,96,.16)); box-shadow:inset 0 0 0 1px rgba(255,212,110,.75); } #armGrid .item.gilt small{ color:#ffd86a; } .ri.gilt{ background:linear-gradient(100deg, #c98a2c, #fff2bd 45%, #d99b34); -webkit-background-clip:text; background-clip:text; color:transparent; }
+@media (prefers-reduced-motion: reduce){ .mrow.hit .gly{ animation:none; } }
 /* ---- road of rewards */
 @media (orientation:portrait) and (max-width:600px){ #scr-title .side > .card:first-child{ padding:8px 12px; } #scr-title .profile .lvl{ width:44px; height:44px; } #scr-title .profile{ row-gap:4px; } .nextr{ min-height:48px !important; padding:2px 8px 2px 2px !important; } .nextr .ic{ width:46px !important; height:46px !important; } .nextr small:first-child{ display:none; } #scr-title .ranks{ margin-top:4px; } }
 .nextr{ display:flex; align-items:center; gap:8px; margin-left:auto; padding:4px 10px 4px 4px; min-height:56px; max-width:62%; background:linear-gradient(90deg, color-mix(in srgb, var(--rc) 24%, transparent), rgba(0,0,0,.18)); border:1px solid color-mix(in srgb, var(--rc) 60%, transparent); color:inherit; font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; }
@@ -1050,13 +1058,13 @@ body.lefty #touch .tbtn{ right:auto; left:calc(var(--sal) + var(--ox) + (var(--c
 .btn.pend{ background:linear-gradient(180deg,#a5241c,#6d120e); border-color:#ffcf6a; animation:pendGlow 1.8s ease-in-out infinite; } @keyframes pendGlow{ 50%{ box-shadow:0 0 18px rgba(255,190,80,.6); } }
 .cs-h small{ margin-left:auto; white-space:nowrap; letter-spacing:0; text-transform:none; font-family:var(--ui); font-size:14px; font-weight:600; color:var(--dim); }
 .road{ display:flex; align-items:stretch; gap:0; overflow-x:auto; overscroll-behavior-x:contain; padding:2px 0 14px; margin-bottom:6px; scrollbar-width:thin; scrollbar-color:rgba(224,165,96,.45) transparent; }
-.rd{ position:relative; flex:0 0 92px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:26px 6px 8px; background:none; border:0; color:inherit; font:inherit; text-align:center; touch-action:pan-x manipulation; } .rd[data-rid]{ cursor:pointer; } .rd.big{ flex-basis:112px; }
-.rd .rb{ position:absolute; left:0; right:0; top:11px; height:5px; background:linear-gradient(90deg, var(--gold) calc(var(--f) * 100%), rgba(255,255,255,.13) 0); }
-.rd em{ position:absolute; top:2px; left:50%; min-width:24px; height:24px; margin-left:-12px; padding:0 4px; display:grid; place-items:center; font:800 13px/1 var(--ui); font-style:normal; border-radius:12px; background:#2c1c11; border:2px solid rgba(255,255,255,.22); color:var(--dim); } .rd.done em{ background:var(--gold); border-color:var(--gold); color:#2a1606; }
-.rd .ic{ width:60px; height:60px; margin-top:2px; } .rd .ic[data-shot]{ width:80px; height:80px; margin:-4px 0 -8px; } .rd.big .ic[data-shot]{ width:104px; height:104px; margin:-6px 0 -2px; } .rd.big .ic:not([data-shot]){ width:76px; height:76px; }
-.rd[data-rid] .ic{ filter:drop-shadow(0 0 8px color-mix(in srgb, var(--rc) 55%, transparent)); } .rd:not([data-rid]) .ic{ width:40px; height:40px; margin:12px 0 10px; opacity:.75; } .rd b{ font-size:13px; line-height:1.1; color:var(--rc); } .rd:not([data-rid]) b{ font-weight:600; color:var(--dim); }
-.rd.done .ic,.rd.done b{ opacity:.45; } .rd .ok{ position:absolute; top:58px; font:800 22px/1 var(--ui); color:var(--gold); text-shadow:0 1px 4px #000; }
-.rd.nx{ background:radial-gradient(ellipse 60% 55% at 50% 48%, color-mix(in srgb, var(--rc) 34%, transparent), transparent); } .rd.nx em{ border-color:var(--gold); color:#fff; }
+.rdc{ position:relative; flex:0 0 92px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:26px 6px 8px; background:none; border:0; color:inherit; font:inherit; text-align:center; touch-action:pan-x manipulation; } .rdc[data-rid]{ cursor:pointer; } .rdc.big{ flex-basis:112px; }
+.rdc .rb{ position:absolute; left:0; right:0; top:11px; height:5px; background:linear-gradient(90deg, var(--gold) calc(var(--f) * 100%), rgba(255,255,255,.13) 0); }
+.rdc em{ position:absolute; top:2px; left:50%; min-width:24px; height:24px; margin-left:-12px; padding:0 4px; display:grid; place-items:center; font:800 13px/1 var(--ui); font-style:normal; border-radius:12px; background:#2c1c11; border:2px solid rgba(255,255,255,.22); color:var(--dim); } .rdc.done em{ background:var(--gold); border-color:var(--gold); color:#2a1606; }
+.rdc .ic{ width:60px; height:60px; margin-top:2px; } .rdc .ic[data-shot]{ width:80px; height:80px; margin:-4px 0 -8px; } .rdc.big .ic[data-shot]{ width:104px; height:104px; margin:-6px 0 -2px; } .rdc.big .ic:not([data-shot]){ width:76px; height:76px; }
+.rdc[data-rid] .ic{ filter:drop-shadow(0 0 8px color-mix(in srgb, var(--rc) 55%, transparent)); } .rdc:not([data-rid]) .ic{ width:40px; height:40px; margin:12px 0 10px; opacity:.75; } .rdc b{ font-size:13px; line-height:1.1; color:var(--rc); } .rdc:not([data-rid]) b{ font-weight:600; color:var(--dim); }
+.rdc.done .ic,.rdc.done b{ opacity:.45; } .rdc .ok{ position:absolute; top:58px; font:800 22px/1 var(--ui); color:var(--gold); text-shadow:0 1px 4px #000; }
+.rdc.nx{ background:radial-gradient(ellipse 60% 55% at 50% 48%, color-mix(in srgb, var(--rc) 34%, transparent), transparent); } .rdc.nx em{ border-color:var(--gold); color:#fff; }
 .next li.itm{ display:flex; align-items:center; gap:10px; padding:4px 10px 4px 4px; background:linear-gradient(90deg, color-mix(in srgb, var(--rc) 26%, transparent) calc(var(--f) * 100%), rgba(0,0,0,.2) 0); border-color:color-mix(in srgb, var(--rc) 60%, transparent); } .next li.itm .ic{ flex:none; width:48px; height:48px; }
 </style>
 </head>
@@ -3165,6 +3173,8 @@ const Rig = (() => {
     a_ember: { p: 'cuirass pauldron manU:L manF:L bracer:R greaveT', plate: PLATE.ember },
     a_umbra: { p: 'cuirass pauldron manU manF greaveT', plate: PLATE.black },
     a_aurea: { p: 'cuirass pauldron manU:R manF:R bracer:L armilla:L greaveT', plate: PLATE.gold },
+    a_m_gladius: { p: 'cuirass pauldron manU:R manF:R bracer:L greaveT', plate: '#a8322a' }, a_m_spear: { p: 'cuirass pauldron:R manU:R manF:R bracer:L armilla:L greaveT', plate: '#4f9a86' },
+    a_m_twin: { p: 'straps disc discB pauldron manU manF greaveT', plate: '#3f5f9e' }, a_m_maul: { p: 'cuirass pauldron manU manF greaveT', plate: '#f1e3c0' },
   };
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
   const SWORDS = {
@@ -3481,16 +3491,18 @@ void main(){ float r = length(vP), d = abs(r - 0.5), px = fwidth(r), sg = 1.0;
 	vec3 wrapK = vec3( 0.34, 0.13, 0.08 ) * vMk.r; irradiance = saturate( ( dot( geometryNormal, directLight.direction ) + wrapK ) / ( 1.0 + wrapK ) ) * directLight.color;
 #endif
 	reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );`);
-  const WEAR_PARS = `varying vec4 vMk; uniform sampler2D uOrm; uniform vec3 uSkin, uTeam, uHair, uPlate, uRimC, uFlashC, uHeatC, uGild; uniform float uRimP, uFlash, uHeat;
+  const WEAR_PARS = `varying vec4 vMk; uniform sampler2D uOrm; uniform vec3 uSkin, uTeam, uHair, uPlate, uRimC, uFlashC, uHeatC, uGild; uniform float uRimP, uFlash, uHeat, uGilt;
 #ifdef KIT
-uniform sampler2D uFace; uniform vec4 uFaceR; uniform vec3 uFlare, uGlow, uEdge;
+uniform sampler2D uFace; uniform vec4 uFaceR; uniform vec3 uFlare, uGlow, uEdge, uBlade;
 #endif
 vec3 gOrm; float gMetal;
 `;
   const WEAR_MAP = `#include <map_fragment>
 	gOrm = texture2D( uOrm, vMapUv ).rgb; gMetal = smoothstep( 0.16, 0.36, gOrm.b );
 	diffuseColor.rgb *= mix( vec3( 1.0 ), uPlate, saturate( 1.6 - abs( gOrm.b - 0.46 ) * 5.0 ) ) * mix( vec3( 1.0 ), uTeam, vMk.g * ( 1.0 - gMetal ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.70, 0.24 ) * ( 0.12 + 1.25 * dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) ) ), uGilt * gMetal );
 #ifdef KIT
+	diffuseColor.rgb *= mix( vec3( 1.0 ), uBlade, vMk.a );
 	if ( vMk.r > 0.5 ) { vec4 em = texture2D( uFace, ( vMapUv - uFaceR.xy ) / ( uFaceR.zw - uFaceR.xy ) ); diffuseColor.rgb = diffuseColor.rgb * ( 1.0 - em.a ) + em.rgb * ( 0.45 + 0.55 * gOrm.r ); gMetal = max( gMetal, em.a * 0.85 ); gOrm.g = mix( gOrm.g, 0.34, em.a ); }
 #else
 	diffuseColor.rgb *= mix( vec3( 1.0 ), uSkin, vMk.r ) * mix( vec3( 1.0 ), uHair, vMk.b );
@@ -3513,7 +3525,7 @@ vec3 gOrm; float gMetal;
   }
   function wearMat(kit, U) {
     const p = kit ? 'kt_' : 'gl_', m = new THREE.MeshStandardMaterial({ map: atlas(p + 'a', true), normalMap: atlas(p + 'n'), roughness: 1, metalness: 1 });
-    if (kit) m.defines.KIT = ''; m.userData.U = Object.assign({ uOrm: { value: atlas(p + 'm') } }, U); m.onBeforeCompile = wearPatch; return m;
+    if (kit) m.defines.KIT = ''; m.userData.U = Object.assign({ uOrm: { value: atlas(p + 'm') }, uGilt: { value: 0 } }, U); m.onBeforeCompile = wearPatch; return m;
   }
   // tint = the wanted colour over the neutral base the atlas was painted with (both sRGB)
   const tint = (u, c, base) => { u.value.set(c); _c0.set(base); u.value.r /= _c0.r; u.value.g /= _c0.g; u.value.b /= _c0.b; }, _c0 = new THREE.Color();
@@ -3617,7 +3629,7 @@ vec3 gOrm; float gMetal;
       this.skel = new THREE.Skeleton(this.bones, bindI);
       const col = () => ({ value: new THREE.Color(0, 0, 0) }), num = (v) => ({ value: v });
       const U = (this.rimU = { uRimC: col(), uRimP: num(2.6), uFlashC: { value: new THREE.Color(1, 0.9, 0.74) }, uFlash: num(0), uHeatC: { value: new THREE.Color(1, 0.55, 0.2) }, uHeat: num(0) });
-      const W = (this.wearU = Object.assign({ uSkin: col(), uTeam: col(), uHair: col(), uPlate: col(), uGild: col(), uFlare: col(), uGlow: col(), uEdge: col(), uFace: { value: null }, uFaceR: { value: new THREE.Vector4(0, 0, 1, 1) } }, U));
+      const W = (this.wearU = Object.assign({ uSkin: col(), uTeam: col(), uHair: col(), uPlate: col(), uGild: col(), uFlare: col(), uGlow: col(), uEdge: col(), uBlade: col(), uFace: { value: null }, uFaceR: { value: new THREE.Vector4(0, 0, 1, 1) } }, U));
       this.matW = wearMat(false, W); this.parts = []; this.keys = [null, null]; this.lod = 0;
       this.body = this.skinned(this.matW);
       this.role = null; this.ringA = 0; this.rimC0 = new THREE.Color(); // role styling (rim + ground ring): see setRole(); null = decided on the first animate()
@@ -3644,7 +3656,7 @@ vec3 gOrm; float gMetal;
       for (const w of A.p.split(' ')) { const [n, s] = w.split(':'); worn[n] = (worn[n] || '') + (s || 'RL'); }
       const has = (n, s) => !!worn[n] && worn[n].includes(s), hide = (z, s) => z === 'wa' || (z === 'to' && has('cuirass', s)) || (z === 'ua' && has('manU', s)) || ((z === 'fa' || z === 'fb') && has('manF', s)) || (z === 'sh' && has('wrap', s)) || (z === 'sc' && (hair || !H.open));
       this.wear(this.body, 0, BODY, [this.cos.armor, hair ? 1 : 0, beard ? 1 : 0, H.open ? 1 : 0].join(), (lod) => { const out = []; for (const n in worn) BODY.take(out, n, lod, worn[n], hide); return out; });
-      this.gear(T, H); this.cloak(); this.styleRole();
+      const gl = this.cos.gilt | 0; this.matW.userData.U.uGilt.value = gl & 2 ? 1 : 0; this.gear(T, H); if (this.matK) this.matK.userData.U.uGilt.value = ((gl & 1) + (gl >> 2 & 1) + (gl >> 3 & 1)) / 3; this.cloak(); this.styleRole();
     }
     wear(mesh, slot, pack, key, lists) {
       const old = this.keys[slot]; this.keys[slot] = { pack, key, geo: [0, 1].map((lod) => pack.geo(key + '/' + lod, () => lists(lod))) }; mesh.geometry = this.keys[slot].geo[this.lod]; this.drop(old);
@@ -3656,7 +3668,7 @@ vec3 gOrm; float gMetal;
         const c = this.cos, W = this.wearU, sw = (this.sw = SWORDS[c.sword] || SWORDS.s_iron), hd = c.helmet === 'h_none' ? '' : KIT.part[c.helmet] ? c.helmet : 'h_murmillo', L = holds(c), I = KIT.part[L[0]].info;
         if (!this.kit) this.kit = this.skinned((this.matK = wearMat(true, W)));
         this.wear(this.kit, 1, KIT, hd + ',' + L.join(), (lod) => { const out = []; for (const n of [hd, ...L]) KIT.take(out, n, lod, 'RL'); return out; });
-        W.uFace.value = Tex.shieldFace(c.emblem); W.uFaceR.value.fromArray(KIT.part.shield.info.face); this.glow = new THREE.Color(sw.blade.emissive || '#ff9a30'); this.glowK = sw.blade.emissiveIntensity || 0;
+        W.uFace.value = Tex.shieldFace(c.emblem); W.uFaceR.value.fromArray(KIT.part.shield.info.face); this.glow = new THREE.Color(sw.blade.emissive || '#ff9a30'); this.glowK = sw.blade.emissiveIntensity || 0; if (c.style === 'st_gladius' || c.sword === 's_iron') W.uBlade.value.set('#fff'); else tint(W.uBlade, sw.blade.color, '#cdd1d8');
         this.baseL.fromArray(I.base); this.tipL.fromArray(I.tip); this.trail.mat.uniforms.uC.value.set(sw.trail); this.both = L[0] === 'w_sica'; return;
       }
       for (const m of this.parts) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); } this.parts = [];
@@ -5496,7 +5508,8 @@ const Shots = (() => {
   // single pieces of the kit, as they were modelled: kit = part name, y = height of the middle, tilt = lean of the blade
   if (Rig.KIT) Object.assign(VIEW, { helmet: { kit: (it) => it.id, y: 1.665, z: 0.04, h: 0.235, yaw: 0.55, el: 0.13 }, sword: { kit: (it) => it.id, tilt: -0.86, h: 0.33, yaw: -0.25, el: 0.05 }, emblem: { kit: () => 'shield', y: 0, h: 0.6, yaw: 0.42, el: 0.06 } });
   let rt = null, out, pass, quad, ocam, cam, man, prop, G, px, cv, cx;
-  const view = (it) => VIEW[it.id] || VIEW[it.slot], can = (it) => !!it && !!view(it) && it.id !== 'c_none' && (it.slot !== 'emote' || !!Rig.EMOTES[it.id]) && pics.get(it.id) !== '';
+  const key = (it) => { const S = Prog.S; return S && S.gilt && S.gilt[it.id] ? it.id + '*' : it.id; };
+  const view = (it) => VIEW[it.id] || VIEW[it.slot], can = (it) => !!it && !!view(it) && it.id !== 'c_none' && (it.slot !== 'emote' || !!Rig.EMOTES[it.id]) && pics.get(key(it)) !== '';
   function setup() {
     rt = new THREE.WebGLRenderTarget(N * 2, N * 2, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); out = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false });
     pass = new THREE.ShaderMaterial({ uniforms: { t: { value: rt.texture }, e: { value: 1 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
@@ -5513,12 +5526,12 @@ const Shots = (() => {
     const m = prop.children[0]; m.geometry = K.geo('pic:' + n, () => { const o = []; K.take(o, n, 0, 'R'); return o; });
     m.position.set(0, -(v.y != null ? v.y : (I.tip[1] - 0.09) / 2), -(v.z || 0)); prop.position.copy(AT); prop.rotation.set(0, az + v.yaw, v.tilt || 0, 'YXZ'); return prop;
   }
-  function shoot(it) {
+  function shoot(it, gilt) {
     const R = __G.renderer, S = __G.scene, v = view(it); if (!rt) setup();
     const lights = []; S.traverse((o) => { if (o.isLight) { o.layers.enable(LAY); lights.push([o, o.intensity, o.color.getHex()]); } });
     const sun = (lights.find(([l]) => l.isDirectionalLight) || [])[0], dir = sun ? V3().subVectors(sun.position, sun.target.position) : V3(1, 1, 1), az = Math.atan2(dir.x, dir.z) + 0.75;
     for (const [l] of lights) if (l.isDirectionalLight) { l.intensity = 3.2; l.color.set('#fff1de'); } else if (l.isHemisphereLight) l.intensity = 1.1;
-    S.add(man.root); man.root.position.copy(AT); man.root.rotation.y = az + v.yaw; man.setLook({ cos: Object.assign({ helmet: 'h_laurel', cape: 'c_none', style: 'st_gladius' }, it.slot === 'emote' ? null : { [it.slot]: it.id }) }); G.pose = typeof v.pose === 'function' ? v.pose(it) : v.pose || null; man.yaw0 = null; man.poseN = null;
+    S.add(man.root); man.root.position.copy(AT); man.root.rotation.y = az + v.yaw; man.setLook({ cos: Object.assign({ helmet: 'h_laurel', cape: 'c_none', style: 'st_gladius', gilt: gilt ? 15 : 0 }, it.slot === 'emote' ? null : { [it.slot]: it.id }) }); G.pose = typeof v.pose === 'function' ? v.pose(it) : v.pose || null; man.yaw0 = null; man.poseN = null;
     if (man.cloth) S.add(man.cloth.mesh); for (let t = 0; t < (v.t || 0.05); t += 0.05) { man.animate(0.05, G); man.root.updateMatrixWorld(true); }
     man.setLod(0); for (const m of [...man.parts, man.kit]) if (m) m.visible = !!v.full; const lay = (o) => o.layers.set(LAY), one = v.kit ? single(it, v, az) : null; man.root.visible = !one; if (one) { S.add(one); one.traverse(lay); one.updateMatrixWorld(true); } man.root.traverse(lay); if (man.cloth) { lay(man.cloth.mesh); man.cloth.mesh.visible = !one; }
     const d = v.h / Math.tan(cam.fov * Math.PI / 360), tgt = V3(0, v.kit ? 0 : v.y, 0).add(AT); cam.position.set(Math.sin(az) * d, v.el * d, Math.cos(az) * d).add(tgt); cam.lookAt(tgt); cam.updateMatrixWorld();
@@ -5533,11 +5546,11 @@ const Shots = (() => {
     const im = cx.createImageData(N, N), D = im.data; for (let y = 0; y < N; y++) D.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); cx.putImageData(im, 0, 0); return cv.toDataURL('image/png');
   }
   // <img> for a card: the picture if it exists, else an empty one that fills itself in when its turn comes
-  function img(it) { const u = pics.get(it.id); if (!u && !queue.includes(it.id)) queue.push(it.id); return `<img class="ic" data-shot="${it.id}" src="${u || BLANK}" alt="">`; }
+  function img(it) { const k = key(it), u = pics.get(k); if (!u && !queue.includes(k)) queue.push(k); return `<img class="ic" data-shot="${k}" src="${u || BLANK}" alt="">`; }
   function tick() {
     let id; while ((id = queue.shift()) && pics.has(id)); if (!id) return; let u = '';
-    try { u = shoot(Prog.BY[id]); } catch (e) { console.error(e); } pics.set(id, u);
-    for (const i of document.querySelectorAll(`img[data-shot="${id}"]`)) { if (u) { i.src = u; i.classList.add('dev'); } else i.outerHTML = Prog.icon(Prog.BY[id]).replace('class="ic"', `class="${i.className}"`); }
+    const it = Prog.BY[id.replace('*', '')]; try { u = shoot(it, id !== it.id); } catch (e) { console.error(e); } pics.set(id, u);
+    for (const i of document.querySelectorAll(`img[data-shot="${id}"]`)) { if (u) { i.src = u; i.classList.add('dev'); } else i.outerHTML = Prog.icon(it).replace('class="ic"', `class="${i.className}"`); }
   }
   return { can, img, tick, shoot, pics };
 })();
@@ -5551,18 +5564,33 @@ const Prog = (() => {
     ['h_none', 'helmet', 'Bare Head', 0], ['h_murmillo', 'helmet', 'Murmillo', 0], ['h_secutor', 'helmet', 'Secutor', 1], ['h_hoplite', 'helmet', 'Hoplite', 2], ['h_thraex', 'helmet', 'Thraex', 2], ['h_centurion', 'helmet', 'Centurion', 3], ['h_lion', 'helmet', 'Lion Pelt', 4], ['h_laurel', 'helmet', 'Laurel Champion', 5], ['h_sol', 'helmet', 'Sol Invictus', 6],
     ['st_gladius', 'style', 'Murmillo', 0], ['st_spear', 'style', 'Hoplomachus', 2], ['st_twin', 'style', 'Dimachaerus', 2], ['st_maul', 'style', 'Crupellarius', 3],
     ['a_harness', 'armor', 'Arena Harness', 0], ['a_novice', 'armor', 'Tiro Wraps', 1], ['a_duelist', 'armor', 'Duelist', 1], ['a_twinguard', 'armor', 'Twin Guard', 2], ['a_muscle', 'armor', 'Bronze Cuirass', 2], ['a_iron', 'armor', 'Iron Cuirass', 3], ['a_legate', 'armor', 'Legate', 4], ['a_ember', 'armor', 'Forge of Vulcan', 5], ['a_umbra', 'armor', 'Umbra', 5], ['a_aurea', 'armor', 'Aurea', 6],
+    ['a_m_gladius', 'armor', 'Crimson Wall', 5], ['a_m_spear', 'armor', 'Sea Bronze', 5], ['a_m_twin', 'armor', 'Blue Steel', 5], ['a_m_maul', 'armor', 'White Gold', 5],
     ['e_plain', 'emblem', 'Legionary', 0], ['e_spqr', 'emblem', 'SPQR', 1], ['e_laurel', 'emblem', 'Laurel', 1], ['e_wolf', 'emblem', 'Lupa', 2], ['e_bolt', 'emblem', 'Fulmen', 2], ['e_eagle', 'emblem', 'Aquila', 3], ['e_trident', 'emblem', 'Neptunus', 3], ['e_sun', 'emblem', 'Sol', 4], ['e_scorpion', 'emblem', 'Praetorian', 4], ['e_skull', 'emblem', 'Memento Mori', 5],
     ['s_iron', 'sword', 'Iron Gladius', 0], ['s_bronze', 'sword', 'Bronze Gladius', 1], ['s_spatha', 'sword', 'Spatha', 2], ['s_falx', 'sword', 'Falx', 3], ['s_golden', 'sword', 'Aureus', 4], ['s_obsidian', 'sword', 'Obsidian', 5], ['s_ember', 'sword', 'Ember Blade', 6],
     ['t_dust', 'trail', 'Arena Dust', 0], ['t_embers', 'trail', 'Embers', 1], ['t_petals', 'trail', 'Rose Petals', 2], ['t_gold', 'trail', 'Gold Dust', 3], ['t_shadow', 'trail', 'Umbra', 3], ['t_lightning', 'trail', 'Fulgur', 4], ['t_iris', 'trail', 'Iris', 5],
     ['x_sand', 'explosion', 'Sandburst', 0], ['x_rose', 'explosion', 'Rose Storm', 2], ['x_neptune', 'explosion', "Neptune's Tide", 3], ['x_aureus', 'explosion', 'Aureus', 3], ['x_jupiter', 'explosion', "Jupiter's Wrath", 4], ['x_vesuvius', 'explosion', 'Vesuvius', 4], ['x_phoenix', 'explosion', 'Phoenix', 5], ['x_styx', 'explosion', 'Styx', 6],
     ['c_none', 'cape', 'No Cape', 0], ['c_red', 'cape', 'Legion Red', 1], ['c_team', 'cape', 'Team Colors', 2], ['c_wolf', 'cape', 'Wolf Pelt', 3], ['c_night', 'cape', 'Nightfall', 3], ['c_purple', 'cape', 'Imperial Purple', 4], ['c_gold', 'cape', 'Cloth of Gold', 5],
     ['ti_recruit', 'title', 'Recruit', 0], ['ti_tiro', 'title', 'Tiro', 1], ['ti_calc', 'title', 'Calculated', 2], ['ti_veteran', 'title', 'Veteran', 2], ['ti_crowd', 'title', 'Crowd Favorite', 3], ['ti_lion', 'title', 'Lionheart', 3], ['ti_wall', 'title', 'Iron Wall', 4], ['ti_wreck', 'title', 'Wrecking Ball', 4], ['ti_rudis', 'title', 'Rudiarius', 5], ['ti_chosen', 'title', "Emperor's Chosen", 6],
+    ['ti_m_gladius', 'title', 'Shieldbearer', 3], ['ti_m_spear', 'title', 'Spearpoint', 3], ['ti_m_twin', 'title', 'Storm of Blades', 3], ['ti_m_maul', 'title', 'Earthshaker', 3],
     ['e_salute', 'emote', 'Salute', 0], ['e_point', 'emote', 'The Challenge', 1], ['e_bang', 'emote', 'Shield Bang', 2], ['e_flex', 'emote', 'Hercules', 3], ['e_entertained', 'emote', 'Not Entertained?', 5],
   ].map(([id, slot, name, r]) => ({ id, slot, name, r }));
   const BY = {}; ITEMS.forEach((i) => (BY[i.id] = i));
   // the road: what each level brings. An id = that item (never found in spoils), '+' = spoils, '*' = golden spoils. Past the end every level is spoils.
   const ROAD = [0, 0, 'a_novice', 'st_spear', 'e_laurel', 'c_red', 'st_twin', 's_bronze', 'a_duelist', '+', 'a_muscle', 'st_maul', 'e_wolf', 'ti_veteran', '+', 'h_thraex', '+', 's_spatha', 'a_twinguard', '+', 'a_iron', '+', 'c_wolf', 'ti_lion', '+', 'h_centurion', '+', 's_falx', 'e_eagle', '*', 'a_legate', '+', 'x_jupiter', '+', 'c_purple', 'h_lion', '+', 'ti_wreck', '*', '+', 'a_ember', '+', 'c_gold', '+', '*', 's_obsidian', '+', 'ti_rudis', '*', '+', 'a_aurea'];
-  const onRoad = new Set(ROAD.filter((x) => BY[x])), roadLevel = (id) => ROAD.indexOf(id);
+  // mastery: every real match fought with a style earns points for it. Five marks per style, each pays: '+' spoils, '*' golden spoils, else that item
+  const MARKS = [0, 90, 280, 650, 1300, 2300], MARK_PAY = ['', '+', 'ti_m_', '*', '*', 'a_m_'], markPay = (st, k) => (MARK_PAY[k].length > 1 ? MARK_PAY[k] + st.slice(3) : MARK_PAY[k]);
+  const byMark = (id) => { const m = /^(ti_m_|a_m_)(.+)$/.exec(id); return m ? { style: 'st_' + m[2], k: MARK_PAY.indexOf(m[1]) } : null; };
+  function mastery(st) { const p = (S.mastery && S.mastery[st]) || 0; let k = 0; while (k < 5 && p >= MARKS[k + 1]) k++; return { p, k, at: MARKS[k], next: MARKS[k + 1] || 0, f: k > 4 ? 1 : (p - MARKS[k]) / (MARKS[k + 1] - MARKS[k]) }; }
+  function train(r, res) { // after a match: res.mast = what the results screen shows
+    const st = r.style in STYLES ? r.style : S.equip.style, s = r.me.stats, n = Math.round(20 + (r.win ? 30 : 0) + (r.mvp ? 15 : 0) + s.ko * 8 + s.as * 4 + s.demo * 6 + s.par * 3), a = mastery(st);
+    S.mastery[st] = a.p + n; const b = mastery(st); for (let k = a.k + 1; k <= b.k; k++) { const w = markPay(st, k), o = { mark: k, style: st }; if (BY[w]) grant(w, o); else grant(rollDrop(w === '*' ? 4 : 2), Object.assign(o, { gold: w === '*' })); }
+    res.mast = { style: st, n, a, b };
+  }
+  // gilding: when the collection has nothing new to give (and now and then in golden spoils) spoils hold a gilded version of something owned
+  const GILD = ['helmet', 'armor', 'sword', 'emblem'], canGild = (i) => GILD.includes(i.slot) && i.id !== 'h_none' && i.id in S.own && !S.gilt[i.id];
+  const setGilt = () => { let m = 0; GILD.forEach((sl, k) => { if (S.gilt[S.equip[sl]]) m |= 1 << k; }); S.equip.gilt = m; };
+  function rollGilt() { const c = ITEMS.filter(canGild); return c.length ? pick(c).id : null; }
+  const onRoad = new Set([...ROAD.filter((x) => BY[x]), ...ITEMS.filter((i) => byMark(i.id)).map((i) => i.id)]), roadLevel = (id) => ROAD.indexOf(id);
   // one style that is not earned yet may be used for free each day (it changes at midnight)
   const ARMS = ['st_maul', 'st_twin', 'st_spear'];
   function trial(own = S && S.own) { if (!own) return null; const t = new Date(), d = Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5); for (let k = 0; k < 3; k++) { const id = ARMS[(d + k) % 3]; if (!(id in own)) return id; } return null; }
@@ -5604,7 +5632,7 @@ const Prog = (() => {
   const glyph = (id, c) => `<svg class="gly" viewBox="0 0 40 40" aria-hidden="true">${ICONS[id].replace(/C/g, c || 'currentColor')}</svg>`;
   function fresh() {
     const own = {}; ITEMS.filter((i) => i.r === 0).forEach((i) => (own[i.id] = 0));
-    return { v: 3, name: 'You', xp: 0, level: 1, mmr: { duel: 250, doubles: 250, standard: 250 }, games: { duel: 0, doubles: 0, standard: 0 }, best: { duel: 250, doubles: 250, standard: 250 }, streak: 0, bestStreak: 0, own, equip: Object.assign({}, DEFAULT_COS), look: { skin: 0, hair: 0, beard: 1 }, chal: [], stats: { matches: 0, wins: 0, ko: 0, de: 0, as: 0, demo: 0, par: 0, mvp: 0, bless: 0, dmg: 0, time: 0 }, settings: {}, pending: [] };
+    return { v: 3, name: 'You', xp: 0, level: 1, mmr: { duel: 250, doubles: 250, standard: 250 }, games: { duel: 0, doubles: 0, standard: 0 }, best: { duel: 250, doubles: 250, standard: 250 }, streak: 0, bestStreak: 0, own, equip: Object.assign({}, DEFAULT_COS), look: { skin: 0, hair: 0, beard: 1 }, mastery: { st_gladius: 0, st_spear: 0, st_twin: 0, st_maul: 0 }, gilt: {}, chal: [], stats: { matches: 0, wins: 0, ko: 0, de: 0, as: 0, demo: 0, par: 0, mvp: 0, bless: 0, dmg: 0, time: 0 }, settings: {}, pending: [] };
   }
   // ---------- save v3: whatever was stored (v3, else v2) is deep-merged onto fresh() and then repaired, so a damaged or older save can never break a menu.
   // merge(): keys that fresh() knows keep their type (a wrong-typed or non-finite value falls back to the default); keys it does not know (fields other
@@ -5628,13 +5656,14 @@ const Prog = (() => {
     s.streak = Math.round(s.streak); s.bestStreak = Math.max(0, Math.round(s.bestStreak), s.streak);
     for (const k of Object.keys(s.stats)) { if (!fin(s.stats[k])) delete s.stats[k]; else if (s.stats[k] < 0) s.stats[k] = 0; }
     const own = {}; for (const id of Object.keys(s.own)) if (BY[id]) own[id] = s.own[id] === 1 ? 1 : 0;
-    s.pending = (Array.isArray(s.pending) ? s.pending : []).map((e) => (typeof e === 'string' ? e : isObj(e) && typeof e.id === 'string' ? Object.assign({ id: e.id, gold: !!e.gold }, fin(e.lvl) ? { lvl: e.lvl } : null) : null)).filter((e) => e && BY[e.id || e]).slice(-60);
-    for (const e of s.pending) { const id = e.id || e; if (!(id in own)) own[id] = 1; }
+    s.pending = (Array.isArray(s.pending) ? s.pending : []).map((e) => (typeof e === 'string' ? e : isObj(e) && typeof e.id === 'string' ? Object.assign({ id: e.id, gold: !!e.gold }, fin(e.lvl) ? { lvl: e.lvl } : null, fin(e.mark) && e.style in STYLES ? { mark: e.mark, style: e.style } : null, e.gilt ? { gilt: 1 } : null) : null)).filter((e) => e && BY[e.id || e]).slice(-60);
+    for (const e of s.pending) { const id = e.id || e; if (!(id in own)) own[id] = 1; if (e.gilt) s.gilt[id] = 1; }
     for (const i of ITEMS) if (i.r === 0 && !(i.id in own)) own[i.id] = 0;
     // rewards of levels passed before the road existed (or before an item joined it) are paid once
     for (let L = clamp(Math.floor(fin(s.road) ? s.road : 1), 1, s.level) + 1; L <= s.level; L++) { const id = ROAD[L]; if (BY[id] && !(id in own)) { own[id] = 1; s.pending.push({ id, lvl: L }); } } s.road = s.level;
     s.own = own; { const L = s.look; L.skin = clamp(Math.round(L.skin), 0, Rig.SKIN.length - 1); L.hair = clamp(Math.round(L.hair), 0, Rig.HAIR.length - 1); L.beard = L.beard ? 1 : 0; }
-    for (const sl of SLOTS) { const id = s.equip[sl.id], it = BY[id]; if (!it || it.slot !== sl.id || (!(id in own) && id !== trial(own))) s.equip[sl.id] = DEFAULT_COS[sl.id]; }
+    for (const k in s.mastery) if (!(k in STYLES)) delete s.mastery[k]; else s.mastery[k] = Math.max(0, Math.round(s.mastery[k])); { const g = {}; for (const id in s.gilt) if (id in own && GILD.includes(BY[id].slot)) g[id] = 1; s.gilt = g; }
+    for (const sl of SLOTS) { const id = s.equip[sl.id], it = BY[id]; if (!it || it.slot !== sl.id || (!(id in own) && id !== trial(own))) s.equip[sl.id] = DEFAULT_COS[sl.id]; } { let m = 0; GILD.forEach((sl, k) => { if (s.gilt[s.equip[sl]]) m |= 1 << k; }); s.equip.gilt = m; }
     const seen = new Set(), known = new Set(CH.map((c) => c[0]));
     s.chal = (Array.isArray(s.chal) ? s.chal : []).filter((c) => isObj(c) && known.has(c.k) && !seen.has(c.k) && typeof c.t === 'string' && c.t && fin(c.n) && c.n > 0 && fin(c.p) && c.p >= 0 && c.p < c.n && seen.add(c.k)).slice(0, 3);
     for (const k of ['spoils', 'shield', 'fastTrack', 'meta']) if (k in s && !isObj(s[k])) delete s[k];
@@ -5700,7 +5729,11 @@ const Prog = (() => {
     return id;
   }
   // pending entries are item ids, or { id, gold } for a Golden Spoils crate; UI.reveal accepts both
-  function grant(id, o) { if (!id) return; S.own[id] = 1; S.pending.push(o && (o.gold || o.lvl) ? Object.assign({ id, gold: !!o.gold }, o.lvl ? { lvl: o.lvl } : null) : id); }
+  function grant(id, o) {
+    const why = o && Object.assign(o.gold || o.lvl || o.mark ? { gold: !!o.gold } : {}, o.lvl ? { lvl: o.lvl } : null, o.mark ? { mark: o.mark, style: o.style } : null), n = (ITEMS.length - Object.keys(S.own).length);
+    if (!id || (o && o.gold && n < 60 && chance(0.4))) { const g = rollGilt(); if (g) { S.gilt[g] = 1; S.own[g] = 1; setGilt(); S.pending.push(Object.assign({ id: g, gold: !!(o && o.gold), gilt: 1 }, why)); return; } if (!id) return; }
+    S.own[id] = 1; S.pending.push(why && Object.keys(why).length ? Object.assign({ id }, why) : id);
+  }
   function levelUp() { const w = ROAD[++S.level]; S.road = S.level; if (BY[w] && !(w in S.own)) grant(w, { lvl: S.level }); else grant(rollDrop(w === '*' || BY[w] ? 4 : 1), { gold: w === '*' }); }
   // the next named item on the road: { L, it, need (XP to go), f (share of the way since the last named one), m (about how many matches) }
   function roadNext() {
@@ -5758,6 +5791,7 @@ const Prog = (() => {
       for (const c of S.chal) { const p0 = c.p; c.p = Math.min(c.n, c.p + (c.k in inc ? inc[c.k] : +st[c.k] || 0)); const done = c.p >= c.n && p0 < c.n; res.chal.push({ t: c.t, p0, p: c.p, n: c.n, done }); if (done) { add('Challenge: ' + c.t, 300); grant(rollDrop(2)); } }
       S.chal = S.chal.filter((c) => c.p < c.n); refill();
     }
+    if (real && !r.forfeit) train(r, res);
     const xp = res.xpLines.reduce((a, b) => a + b[1], 0); res.xp = xp;
     res.lvl0 = S.level; res.xp0 = S.xp; S.xp += xp; T.xpTotal = (T.xpTotal || 0) + xp; if (!training) T.xpReal = (T.xpReal != null ? T.xpReal : (T.xpTotal || 0) - xp) + xp;
     res.levelUps = 0; while (S.xp >= xpFor(S.level)) { S.xp -= xpFor(S.level); res.levelUps++; levelUp(); }
@@ -5765,7 +5799,7 @@ const Prog = (() => {
     // loop-3: a spoils crate every win (and half of losses), guaranteed Uncommon+ for the first three matches, 5% Golden Spoils (Import+)
     if (real && !r.forfeit) {
       const sp = spoils(), gold = chance(0.05);
-      if (r.win || welcome || chance(0.5)) { if (gold) sp.gold = (sp.gold || 0) + 1; grant(rollDrop(gold ? 4 : welcome ? 2 : 1), { gold }); res.spoil = gold ? 'gold' : 'crate'; }
+      if (r.win || welcome || chance(0.5)) { if (gold) sp.gold = (sp.gold || 0) + 1; const n = S.pending.length; grant(rollDrop(gold ? 4 : welcome ? 2 : 1), { gold }); if (S.pending.length > n) res.spoil = gold ? 'gold' : 'crate'; else addXp(gold ? 400 : 120, res, 'Spare spoils sold'); }
     }
     if (ranked) {
       const m0 = S.mmr[r.mode], g = S.games[r.mode], placing = g < 3, margin = r.margin || 0;
@@ -5795,7 +5829,7 @@ const Prog = (() => {
     res.drops = S.pending.slice(); res.next = nextUp(r.mode); res.pityLeft = pityLeft();
     save(); return res;
   }
-  return { ROAD, roadNext, roadLevel, trial, checkTrial, glyph, RAR, SLOTS, ITEMS, BY, MODES, NAMES, TIERS, rankOf, rankSVG, icon, xpFor, load, save, fresh, applyMatch, rollDrop, grant, skillFor, botLoadout, winsTo, nextDiv, nextUp, pityLeft, addXp, chalText, exportCode, readCode, importCode, KEY, get S() { return S; }, reset() { const keep = S.settings; S = fresh(); S.settings = keep; refill(); save(); try { if (Store.get(KEY_V2)) Store.set(KEY_V2, ''); } catch (e) { /* ignore */ } tellMeta('reset'); } }; // a reset also blanks the old v2 save, so it can never come back as the fallback
+  return { MARKS, mastery, markPay, byMark, setGilt, rollGilt, ROAD, roadNext, roadLevel, trial, checkTrial, glyph, RAR, SLOTS, ITEMS, BY, MODES, NAMES, TIERS, rankOf, rankSVG, icon, xpFor, load, save, fresh, applyMatch, rollDrop, grant, skillFor, botLoadout, winsTo, nextDiv, nextUp, pityLeft, addXp, chalText, exportCode, readCode, importCode, KEY, get S() { return S; }, reset() { const keep = S.settings; S = fresh(); S.settings = keep; refill(); save(); try { if (Store.get(KEY_V2)) Store.set(KEY_V2, ''); } catch (e) { /* ignore */ } tellMeta('reset'); } }; // a reset also blanks the old v2 save, so it can never come back as the fallback
 })();
 
 // ---------------------------------------------------------------- meta: reasons to come back (save tools, rivals, daily contracts, records, feats, the bounty)
@@ -6458,11 +6492,14 @@ const UI = (() => {
     }).join('');
     for (const b of $$('#modes .mode')) b.onclick = () => { Sound.S.ui('click'); Match.queue(b.dataset.mode); };
   }
-  const STY = __G.STYLES, howTo = (i, short) => { const L = Prog.roadLevel(i.id); return L > 0 ? (short ? `Level ${L} reward` : `Yours at level ${L}`) : 'Win spoils to unlock'; };
+  const STY = __G.STYLES, howTo = (i, short) => { const L = Prog.roadLevel(i.id), m = Prog.byMark(i.id); if (m) return `${STY[m.style].n} mark ${m.k}`; return L > 0 ? (short ? `Level ${L} reward` : `Yours at level ${L}`) : 'Win spoils to unlock'; };
+  const pips = (k) => `<span class="pips" role="img" aria-label="Mastery mark ${k} of 5">${[1, 2, 3, 4, 5].map((i) => `<i${i <= k ? ' class="on"' : ''}></i>`).join('')}</span>`;
+  const payName = (st, k) => { const w = Prog.markPay(st, k); return w === '+' ? 'spoils' : w === '*' ? 'golden spoils' : Prog.BY[w].slot === 'title' ? `the title "${Prog.BY[w].name}"` : `${Prog.BY[w].name} armour`; };
+  const mastHTML = (st) => { const m = Prog.mastery(st); return `<span class="mst">${pips(m.k)}<span class="mw" style="--f:${m.f.toFixed(3)}"></span><small>${m.k > 4 ? 'Mastered' : `${m.p} / ${m.next} · ${payName(st, m.k + 1)}`}</small></span>`; };
   const barsHTML = (id) => `<span class="sbars">${['Reach', 'Speed', 'Power', 'Guard'].map((n, k) => `<span><u>${n}</u><i style="--v:${STY[id].bars[k]}" role="img" aria-label="${STY[id].bars[k]} of 5"></i></span>`).join('')}</span>`;
   function styleCard(i, own, eq, k, lock) {
     const S = Prog.S, d = STY[i.id], tr = own && !(i.id in S.own);
-    return `<button class="item sc${own ? '' : ' locked'}${eq ? ' eq' : ''}" data-id="${i.id}" style="--rc:${Prog.RAR[i.r].c};--i:${k}"><span class="icw">${Prog.icon(i)}${own ? '' : lock}</span><span class="stx"><b>${esc(i.name)}</b><small>${esc(d.w)}</small><span class="sd">${esc(d.d)}</span>${barsHTML(i.id)}${own ? '' : `<em>${howTo(i)}</em>`}${tr ? `<em class="fr">Free today · yours at level ${Prog.roadLevel(i.id)}</em>` : ''}</span>${S.own[i.id] === 1 && !eq ? '<span class="new">NEW</span>' : ''}${eq ? '<span class="eqm">Equipped</span>' : ''}</button>`;
+    return `<button class="item sc${own ? '' : ' locked'}${eq ? ' eq' : ''}" data-id="${i.id}" style="--rc:${Prog.RAR[i.r].c};--i:${k}"><span class="icw">${Prog.icon(i)}${own ? '' : lock}</span><span class="stx"><b>${esc(i.name)}</b><small>${esc(d.w)}</small><span class="sd">${esc(d.d)}</span>${barsHTML(i.id)}${own ? mastHTML(i.id) : `<em>${howTo(i)}</em>`}${tr ? `<em class="fr">Free today · yours at level ${Prog.roadLevel(i.id)}</em>` : ''}</span>${S.own[i.id] === 1 && !eq ? '<span class="new">NEW</span>' : ''}${eq ? '<span class="eqm">Equipped</span>' : ''}</button>`;
   }
   // face: skin, hair, beard. Worn bare-headed here so that the choice shows
   function renderLook() {
@@ -6479,7 +6516,7 @@ const UI = (() => {
   // the fighting style, one tap away from every match (playlist screen)
   function renderArms(look) {
     const S = Prog.S, now = S.equip.style, free = Prog.trial(), sh = look || now, d = STY[sh], open = sh in S.own || sh === free;
-    $('#arms').innerHTML = `<div class="arow" role="radiogroup" aria-label="Fighting style">${Prog.ITEMS.filter((i) => i.slot === 'style').map((i) => { const own = i.id in S.own, tr = !own && i.id === free; return `<button class="arm${i.id === now ? ' on' : ''}${own || tr ? '' : ' lk'}${i.id === sh && sh !== now ? ' pv' : ''}" role="radio" aria-checked="${i.id === now}" data-id="${i.id}">${Prog.glyph(i.id)}<b>${STY[i.id].n}</b>${tr ? '<em class="fr">Free today</em>' : !own ? `<em>Level ${Prog.roadLevel(i.id)}</em>` : S.own[i.id] === 1 && i.id !== now ? '<em class="nw">New</em>' : ''}</button>`; }).join('')}</div><p><b>${esc(Prog.BY[sh].name)}</b> ${open ? esc(d.d) : esc(d.w) + '. ' + howTo(Prog.BY[sh]) + '.'}</p>`;
+    $('#arms').innerHTML = `<div class="arow" role="radiogroup" aria-label="Fighting style">${Prog.ITEMS.filter((i) => i.slot === 'style').map((i) => { const own = i.id in S.own, tr = !own && i.id === free; return `<button class="arm${i.id === now ? ' on' : ''}${own || tr ? '' : ' lk'}${i.id === sh && sh !== now ? ' pv' : ''}" role="radio" aria-checked="${i.id === now}" data-id="${i.id}">${Prog.glyph(i.id)}<b>${STY[i.id].n}</b>${tr ? '<em class="fr">Free today</em>' : !own ? `<em>Level ${Prog.roadLevel(i.id)}</em>` : S.own[i.id] === 1 && i.id !== now ? '<em class="nw">New</em>' : ''}</button>`; }).join('')}</div><p><b>${esc(Prog.BY[sh].name)}</b>${open ? pips(Prog.mastery(sh).k) : ''} ${open ? esc(d.d) : esc(d.w) + '. ' + howTo(Prog.BY[sh]) + '.'}</p>`;
     for (const b of $$('#arms .arm')) b.onclick = () => { const id = b.dataset.id; if (id === S.equip.style && !look) return; if (id in S.own || id === Prog.trial()) { equip(id); renderArms(); } else { Sound.S.ui('hover'); renderArms(id); } const n = $(`#arms [data-id="${id}"]`); if (n && Input.device !== 'touch') n.focus({ preventScroll: true }); };
   }
   function renderArmory() {
@@ -6493,7 +6530,7 @@ const UI = (() => {
     const items = Prog.ITEMS.filter((i) => i.slot === armTab).sort((a, b) => ((b.id in S.own) - (a.id in S.own)) || a.r - b.r);
     const lock = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
     const styles = armTab === 'style', free = Prog.trial(); $('#armGrid').classList.toggle('sty', styles); $('#armTabs').parentNode.classList.toggle('sty', styles);
-    $('#armGrid').innerHTML = items.map((i, k) => { const own = i.id in S.own || i.id === free, eq = S.equip[i.slot] === i.id, R = Prog.RAR[i.r]; if (styles) return styleCard(i, own, eq, k, lock); return `<button class="item${own ? '' : ' locked'}${eq ? ' eq' : ''}" data-id="${i.id}" style="--rc:${R.c};--i:${Math.min(k, 12)}"><span class="icw">${Prog.icon(i)}${own ? '' : lock}</span>${own && S.own[i.id] === 1 && !eq ? '<span class="new">NEW</span>' : ''}${eq ? '<span class="eqm">Equipped</span>' : ''}<b>${esc(i.name)}</b><small>${R.n}</small>${own ? '' : `<em>${howTo(i, 1)}</em>`}</button>`; }).join('');
+    $('#armGrid').innerHTML = items.map((i, k) => { const own = i.id in S.own || i.id === free, eq = S.equip[i.slot] === i.id, R = Prog.RAR[i.r]; if (styles) return styleCard(i, own, eq, k, lock); const gl = own && S.gilt[i.id]; return `<button class="item${own ? '' : ' locked'}${eq ? ' eq' : ''}${gl ? ' gilt' : ''}" data-id="${i.id}" style="--rc:${R.c};--i:${Math.min(k, 12)}"><span class="icw">${Prog.icon(i)}${own ? '' : lock}</span>${own && S.own[i.id] === 1 && !eq ? '<span class="new">NEW</span>' : ''}${eq ? '<span class="eqm">Equipped</span>' : ''}<b>${esc(i.name)}</b><small>${gl ? 'Gilded' : R.n}</small>${own ? '' : `<em>${howTo(i, 1)}</em>`}</button>`; }).join('');
     for (const b of $$('#armGrid .item')) b.onclick = () => { const id = b.dataset.id, it = Prog.BY[id]; if (!it) return;
       if (!(id in S.own) && id !== Prog.trial()) { Sound.S.ui('hover'); armPreview(it, false); for (const x of $$('#armGrid .item.pv')) x.classList.remove('pv'); b.classList.add('pv'); return; }
       equip(id); renderArmory(); armPreview(it, true); const nb = $(`#armGrid [data-id="${id}"]`); if (nb && Input.device !== 'touch') nb.focus({ preventScroll: true }); };
@@ -6505,7 +6542,7 @@ const UI = (() => {
     const n = $('#armNote'); if (!n) return;
     if (!it) { n.className = 'arm-note'; n.innerHTML = IS_TOUCH ? 'Tap an item to wear it · drag the gladiator to turn him' : 'Click an item to wear it · drag the gladiator to turn him'; return; }
     const R = Prog.RAR[it.r]; n.className = 'arm-note' + (own ? ' ok' : ' lockd'); n.style.setProperty('--rc', R.c);
-    n.innerHTML = own ? `<b>${esc(it.name)}</b> equipped` : `<b>${esc(it.name)}</b> · ${R.n} · <span>Locked: preview only. ${howTo(it)}.</span>`;
+    n.innerHTML = own ? `<b>${esc(it.name)}</b> equipped${Prog.S.gilt[it.id] ? ' · gilded' : ''}` : `<b>${esc(it.name)}</b> · ${R.n} · <span>Locked: preview only. ${howTo(it)}.</span>`;
   }
   function armPreview(it, own) {
     if (!display) return; const S = Prog.S, G = display.fakeG; endPreview(); armNote(it, own);
@@ -6516,7 +6553,7 @@ const UI = (() => {
       else if (it.slot === 'explosion' && FX.ready && FX.ko) { const M = Cam.MENU, a = Cam.MENU_YAW + 1.2; FX.ko(it.id, V3(M.x + Math.sin(a) * 1.8, 0, M.z + Math.cos(a) * 1.8), '#ffd24a', 0.45); }
     } catch (e) { console.error(e); }
   }
-  function equip(id) { const S = Prog.S, it = Prog.BY[id]; S.equip[it.slot] = id; if (id in S.own) S.own[id] = 0; Prog.save(); Sound.S.ui('equip'); refreshDisplay(); }
+  function equip(id) { const S = Prog.S, it = Prog.BY[id]; S.equip[it.slot] = id; Prog.setGilt(); if (id in S.own) S.own[id] = 0; Prog.save(); Sound.S.ui('equip'); refreshDisplay(); }
   function refreshDisplay() { if (!display) return; const S = Prog.S; display.setLook({ cos: S.equip, look: S.look }); display.fakeG.cos = S.equip; }
   // the road of rewards: every level as a card, the item on it in plain sight; a tap tries it on
   const CHEST = '<svg class="ic" viewBox="0 0 40 40"><path d="M6 17 Q6 8 14 8 H26 Q34 8 34 17 V20 H6 Z M6 22 H34 V33 H6 Z" fill="C"/><rect x="17" y="18" width="6" height="8" rx="1.5" fill="#2a1606"/><circle cx="20" cy="21.6" r="1.5" fill="C"/></svg>';
@@ -6525,12 +6562,12 @@ const UI = (() => {
     for (let L = 2; L < R.length; L++) {
       const it = Prog.BY[R[L]], done = L <= S.level, nx = rn && rn.L === L, gold = R[L] === '*', c = it ? Prog.RAR[it.r].c : gold ? '#ffd24a' : '#b98d4f', big = it && (L % 5 === 0);
       const f = done ? 1 : L === S.level + 1 ? S.xp / Prog.xpFor(S.level) : 0;
-      h += `<button class="rd${done ? ' done' : ''}${nx ? ' nx' : ''}${big ? ' big' : ''}" ${it ? `data-rid="${it.id}"` : 'tabindex="-1"'} style="--rc:${c};--f:${f.toFixed(3)}"><span class="rb"></span><em>${L}</em>${it ? Prog.icon(it) : CHEST.replace(/C/g, c)}<b>${it ? esc(it.name) : gold ? 'Golden spoils' : 'Spoils'}</b>${done ? '<i class="ok">✓</i>' : ''}</button>`;
+      h += `<button class="rdc${done ? ' done' : ''}${nx ? ' nx' : ''}${big ? ' big' : ''}" ${it ? `data-rid="${it.id}"` : 'tabindex="-1"'} style="--rc:${c};--f:${f.toFixed(3)}"><span class="rb"></span><em>${L}</em>${it ? Prog.icon(it) : CHEST.replace(/C/g, c)}<b>${it ? esc(it.name) : gold ? 'Golden spoils' : 'Spoils'}</b>${done ? '<i class="ok">✓</i>' : ''}</button>`;
     }
     return `<div class="section-t cs-h">${MI.def}Rewards<small>Level ${S.level} · ${S.xp} / ${Prog.xpFor(S.level)} XP</small></div><div class="road" id="road">${h}</div>`;
   }
   function wireRoad() {
-    const r = $('#road'); if (!r) return; const at = r.querySelector('.nx') || r.querySelector('.rd:not(.done)') || r.lastElementChild; r.scrollLeft = Math.max(0, at.offsetLeft - r.clientWidth * 0.42);
+    const r = $('#road'); if (!r) return; const at = r.querySelector('.nx') || r.querySelector('.rdc:not(.done)') || r.lastElementChild; r.scrollLeft = Math.max(0, at.offsetLeft - r.clientWidth * 0.42);
     for (const b of r.querySelectorAll('[data-rid]')) b.onclick = () => { const it = Prog.BY[b.dataset.rid]; armTab = it.slot; Sound.S.ui('click'); show('armory'); if (!(it.id in Prog.S.own)) { armPreview(it, false); const c = $(`#armGrid [data-id="${it.id}"]`); if (c) { c.classList.add('pv'); c.scrollIntoView({ block: 'nearest' }); } } };
   }
   function renderCareer() {
@@ -6606,8 +6643,8 @@ const UI = (() => {
       if (res.promo && !res.tierUp) Tm.set('rankSnd', () => { if (cur === 'results') Sound.S.rankUp(); }, 700);
     } else $('#resRank').innerHTML = `<div class="rank-row"><div class="rn">${training ? 'Training' : 'Unranked'}</div></div><div class="mnote"><span>${training ? "Training doesn't affect rank." : 'Unranked playlist: XP and spoils still count'}</span></div>`;
     const f0 = res.xp0 / Prog.xpFor(res.lvl0);
-    $('#resXp').innerHTML = `<div class="rank-row"><div class="rn">Level <span id="xpLvl">${res.lvl0}</span></div><div class="rd up">+${res.xp} XP</div></div><div class="mbar xp"><i id="xpBar" style="width:${(f0 * 100).toFixed(0)}%"></i></div><ul class="xp-lines">${res.xpLines.map(([n, v]) => `<li>${esc(n)} <b>+${v}</b></li>`).join('')}</ul>`;
-    animXp(res);
+    $('#resXp').innerHTML = `<div class="rank-row"><div class="rn">Level <span id="xpLvl">${res.lvl0}</span></div><div class="rd up">+${res.xp} XP</div></div><div class="mbar xp"><i id="xpBar" style="width:${(f0 * 100).toFixed(0)}%"></i></div><ul class="xp-lines">${res.xpLines.map(([n, v]) => `<li>${esc(n)} <b>+${v}</b></li>`).join('')}</ul>${res.mast ? mastRow(res.mast) : ''}`;
+    animXp(res); if (res.mast) animMast(res.mast);
     $('#resChal').innerHTML = `<div class="rank-row"><div class="rn" style="font-size:19px">Challenges</div></div><ul class="chal" style="margin-top:8px">${(res.chal.length ? res.chal : Prog.S.chal.map((c) => ({ t: c.t, p: c.p, n: c.n }))).map((c) => `<li class="${c.done ? 'done' : ''}">${esc(c.t)}<small>${c.done ? 'Complete!' : c.p + '/' + c.n}</small><div class="cbar"><i style="width:${(100 * c.p / c.n).toFixed(0)}%"></i></div></li>`).join('')}</ul>`;
     // loop-4: near-miss panel + contextual rematch label
     const next = res.next || Prog.nextUp(res.mode), rankLine = next.find((l) => l.rank && !l.place && l.m <= 2 && !l.warn);
@@ -6620,8 +6657,15 @@ const UI = (() => {
     // loop-3 auto-reveal and the loop-8 ceremony are sequenced after the XP fill; both are cancelled by leaving the screen
     const xpMs = 400 + 1050 * res.levelUps;
     if (res.tierUp) Tm.set('promo', () => ceremony(res), Math.max(1350, xpMs + 200));
-    Tm.set('auto', autoReveal, xpMs + 1400);
+    Tm.set('auto', autoReveal, Math.max(xpMs + 1400, res.mast && res.mast.b.k > res.mast.a.k ? 3000 : 0));
     Bus.emit('results', { res, M });
+  }
+  // mastery of the style that was fought with: the bar fills, a new mark lights its pip and says what it brought
+  function mastRow(m) { const up = m.b.k > m.a.k; return `<div class="mrow${up ? ' up' : ''}">${Prog.glyph(m.style)}<div><div class="mhd"><b>${esc(STY[m.style].n)} mastery</b><span id="maPips">${pips(m.a.k)}</span><em>+${m.n}</em></div><span class="mw" id="maBar" style="--f:${m.a.f.toFixed(3)}"></span><small id="maTxt">${m.a.k > 4 ? 'Mastered' : `${m.a.next - m.a.p} to mark ${m.a.k + 1} · ${payName(m.style, m.a.k + 1)}`}</small></div></div>`; }
+  function animMast(m) {
+    const E = () => (cur === 'results' ? [$('#maBar'), $('#maPips'), $('#maTxt')] : []), up = m.b.k > m.a.k;
+    const end = () => { const [b, p, t] = E(); if (!b) return; b.style.transition = up ? 'none' : ''; b.style.setProperty('--f', m.b.f.toFixed(3)); p.innerHTML = pips(m.b.k); t.textContent = up ? `Mark ${m.b.k} reached · ${payName(m.style, m.b.k)}` : m.b.k > 4 ? 'Mastered' : `${m.b.next - m.b.p} to mark ${m.b.k + 1} · ${payName(m.style, m.b.k + 1)}`; if (up) { b.closest('.mrow').classList.add('hit'); Sound.S.levelUp(); } };
+    Tm.set('mast', () => { const [b] = E(); if (!b) return; if (!up) { end(); return; } b.style.setProperty('--f', '1'); Tm.set('mast', end, 750); }, 900);
   }
   function autoReveal() { if (cur !== 'results' || promoOn || !Prog.S.pending.length) return; reveal('results'); }
   function animXp(res) {
@@ -6668,7 +6712,7 @@ const UI = (() => {
   }
   // ---------- reveal
   let revealCur = null;
-  const revItem = (e) => (typeof e === 'string' ? { id: e, gold: false } : { id: e && e.id, gold: !!(e && e.gold), lvl: e && e.lvl });
+  const revItem = (e) => (typeof e === 'string' ? { id: e, gold: false } : Object.assign({}, e, { gold: !!(e && e.gold) }));
   function reveal(after) {
     Tm.clear('auto'); endCeremony();
     revealAfter = after || 'results'; revealQ = Prog.S.pending.slice(); Prog.S.pending.length = 0; Prog.save();
@@ -6677,12 +6721,12 @@ const UI = (() => {
   }
   function nextReveal() {
     const e = revealQ.shift(); if (!e) { revealCur = null; Tm.clear('crate'); if (revealAfter === 'results' && lastRes) { show('results'); $('#btnSpoils').hidden = true; } else show(revealAfter); return; }
-    const { id, gold, lvl } = revItem(e), it = Prog.BY[id]; if (!it) { nextReveal(); return; }
-    const rc = Prog.RAR[it.r].c, crate = $('#crate'), card = $('#rcard');
+    const { id, gold, lvl, mark, style, gilt } = revItem(e), it = Prog.BY[id]; if (!it) { nextReveal(); return; }
+    const rc = gilt ? '#ffd24a' : Prog.RAR[it.r].c, crate = $('#crate'), card = $('#rcard');
     revealCur = { id, gold, it, open: false };
     crate.style.setProperty('--rc', gold ? '#ffd24a' : rc); card.style.setProperty('--rc', rc);
     crate.className = 'crate shake' + (gold ? ' gold' : ''); $('#scr-reveal').classList.remove('opened'); Tm.set('charge', () => { if (revealCur && !revealCur.open) crate.classList.add('charge'); }, gold ? 900 : 550); card.classList.remove('on'); $('#btnEquip').hidden = true; $('#btnRevNext').hidden = true; $('#btnOpenAll').hidden = true;
-    card.innerHTML = `${Prog.icon(it).replace('class="ic"', 'class="rico"')}<div class="rr">${lvl ? `LEVEL ${lvl} REWARD · ` : gold ? 'GOLDEN SPOILS · ' : ''}${Prog.RAR[it.r].n.toUpperCase()}</div><div class="ri">${esc(it.name)}</div><div class="rk">${Prog.SLOTS.find((s) => s.id === it.slot).n.replace(/s$/, '')}</div>`;
+    card.innerHTML = `${Prog.icon(it).replace('class="ic"', 'class="rico"')}<div class="rr">${mark ? `${STY[style].n.toUpperCase()} · MARK ${mark} · ` : lvl ? `LEVEL ${lvl} REWARD · ` : gold ? 'GOLDEN SPOILS · ' : ''}${gilt ? 'GILDED' : Prog.RAR[it.r].n.toUpperCase()}</div><div class="ri${gilt ? ' gilt' : ''}">${gilt ? 'Gilded ' : ''}${esc(it.name)}</div><div class="rk">${Prog.SLOTS.find((s) => s.id === it.slot).n.replace(/s$/, '')}</div>`;
     const pl = Prog.pityLeft(); $('#rfoot').textContent = pl ? `Next Import guaranteed in ${pl} spoil${pl > 1 ? 's' : ''}` : 'Import guaranteed in your next spoils';
     Sound.S.drumroll(gold ? 2 : 1.2); if (gold) Sound.cheer(1.2);
     Tm.set('crate', openCrate, gold ? 2000 : 1300);
@@ -6710,9 +6754,9 @@ const UI = (() => {
     if (!revealCur) return; if (!revealCur.open) openCrate();
     const rest = revealQ.splice(0), row = $('#rrow');
     rest.forEach((e, i) => {
-      const { id } = revItem(e), it = Prog.BY[id]; if (!it) return;
-      const c = el('div', 'rcard plaque', `${Prog.icon(it).replace('class="ic"', 'class="rico"')}<div class="rr">${Prog.RAR[it.r].n.toUpperCase()}</div><div class="ri">${esc(it.name)}</div><div class="rk">${Prog.SLOTS.find((s) => s.id === it.slot).n.replace(/s$/, '')}</div>`);
-      c.style.setProperty('--rc', Prog.RAR[it.r].c);
+      const { id, gilt, mark, style, lvl } = revItem(e), it = Prog.BY[id]; if (!it) return; const rc = gilt ? '#ffd24a' : Prog.RAR[it.r].c;
+      const c = el('div', 'rcard plaque', `${Prog.icon(it).replace('class="ic"', 'class="rico"')}<div class="rr">${mark ? `${STY[style].n.toUpperCase()} MARK ${mark} · ` : lvl ? `LEVEL ${lvl} · ` : ''}${gilt ? 'GILDED' : Prog.RAR[it.r].n.toUpperCase()}</div><div class="ri${gilt ? ' gilt' : ''}">${esc(it.name)}</div><div class="rk">${Prog.SLOTS.find((s) => s.id === it.slot).n.replace(/s$/, '')}</div>`);
+      c.style.setProperty('--rc', rc);
       if (Prog.S.equip[it.slot] !== id) { const b = el('button', 'btn sm', '<span>Equip</span>'); b.onclick = () => { equip(id); b.hidden = true; }; c.appendChild(b); }
       row.appendChild(c);
       Tm.set('row' + i, () => { if (cur === 'reveal') { c.classList.add('on'); Sound.S.reveal(it.r); } }, 300 * (i + 1));
