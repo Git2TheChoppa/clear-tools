@@ -16,7 +16,8 @@ export function createQuality(G) {
     let t = Q.mobile ? (weak ? 'low' : 'medium') : strong ? 'high' : weak ? 'low' : 'medium'; const last = G.save.data.settings.found; if (TIERS[last]) t = last; /* what suited this machine the last time */ const want = G.params.get('q'); if (want && TIERS[want]) t = want; Object.assign(Q, TIERS[t], { tier: t });
   };
   Q.pixelRatio = () => Math.min(Q.px * (Q.mobile ? 1.5 : 1), Math.max(0.5, window.devicePixelRatio || 1)) * Q.scale; // phones have few CSS pixels
-  Q.resize = () => { const w = innerWidth || 1280, h = innerHeight || 720; G.width = w; G.height = h; G.renderer.setPixelRatio(Q.pixelRatio()); G.renderer.setSize(w, h, false); if (G.camera) { G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); } if (G.vm) { G.vm.camera.aspect = w / h; G.vm.camera.updateProjectionMatrix(); } G.events.emit('resize', { w, h, pr: Q.pixelRatio() }); };
+  /** Follows the window, or Q.film = {w, h} in real pixels while a video is being shot behind a closed page. */
+  Q.resize = () => { const f = Q.film, w = f ? f.w : innerWidth || 1280, h = f ? f.h : innerHeight || 720; if (!f) { G.width = w; G.height = h; } G.renderer.setPixelRatio(f ? 1 : Q.pixelRatio()); G.renderer.setSize(w, h, false); if (G.camera) { G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); } if (G.vm) { G.vm.camera.aspect = w / h; G.vm.camera.updateProjectionMatrix(); } if (!f) G.events.emit('resize', { w, h, pr: Q.pixelRatio() }); };
   /** Time a few real frames while loading and settle on a tier before anybody sees the game. `draw` renders one typical frame. */
   Q.bench = (draw) => {
     if (!Q.auto || G.params.has('q')) return; const gl = G.renderer.getContext(), px = new Uint8Array(4), order = ['low', 'medium', 'high'], top = Q.mobile ? 1 : 2, slow = Q.mobile ? 11 : 12.5, fast = Q.mobile ? 3.2 : 4.6;
@@ -26,7 +27,7 @@ export function createQuality(G) {
   let rest = 0, tried = 0, raised = -99;
   /** Feed real frame times. Lowers resolution first, then drops a tier. Climbs back when things calm down, and stops trying where it failed before. */
   Q.tick = (rdt) => {
-    if (!Q.auto || Q.hold || G.params.has('q') || document.hidden || rdt > 0.25) return; acc += rdt; n++; if (acc < 1.2) return; const ms = (acc / n) * 1000; acc = n = 0; rest -= 1.2;
+    if (!Q.auto || Q.hold || Q.film || G.params.has('q') || document.hidden || rdt > 0.25) return; acc += rdt; n++; if (acc < 1.2) return; const ms = (acc / n) * 1000; acc = n = 0; rest -= 1.2;
     if (ms > 21.5) { bad++; good = 0; } else if (ms < 17.8) { good++; bad = 0; } else { bad = Math.max(0, bad - 1); good = 0; }
     if (bad >= 2) {
       bad = 0; if (G.real - raised < 12) rest = 45 * ++tried;
