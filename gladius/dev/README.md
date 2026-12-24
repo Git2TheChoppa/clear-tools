@@ -13,7 +13,7 @@ Every tool says at its top what it does and which options it takes. They need No
 | `node hud-check.js` | nothing overlaps or runs off the screen during a fight |
 | `node save-check.js`, `node prog-check.js` | the career survives; rewards neither get lost nor repeat |
 | `node run-check.js`, `node ball-check.js` | the rules of the Gauntlet and of Harpastum |
-| `node style-duel.js`, `node tactics.js`, `node run-play.js` | balance: the weapons, one-trick players, whole Gauntlet runs |
+| `node style-duel.js`, `node tactics.js`, `node run-play.js`, `node school-play.js` | balance: the weapons, one-trick players, whole Gauntlet runs, team matches with companions |
 | `node gpu-strict.js` | shaders that a phone would answer with black blocks or stray white dots |
 | `node hitch-check.js`, `node cost.js`, `node gpu-mem.js`, `node leak-check.js` | stutter, cost of a frame, graphics memory, leaks |
 | `node sound-check.js` | how loud every sound is, and whether it clicks or clips |
