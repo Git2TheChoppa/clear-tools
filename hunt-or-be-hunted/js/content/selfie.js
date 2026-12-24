@@ -55,4 +55,4 @@ export const LINES = {
   chadArrives: ['My engagement is up nine hundred percent. WHO is posting?', 'That is my phone. That is MY PHONE.', 'They think he is me. They think he is a BETTER me.', 'My mom liked his picture. My own mom.'],
 };
 /** First names for the account. "Two-Beer Terry" is Terry to his followers. */
-export const firstName = (name) => { const w = String(name).replace(/^(Big|Two-Beer|Whispering|Officer|Uncle|Slippery|The|Cousin|Old|Little|Mister|Doctor)\s+/i, '').split(/[\s,]+/)[0]; return w === 'Kyles' ? 'Kyle' : w; };
+export const firstName = (name) => { const w = String(name).replace(/^(Big|Two-Beer|Whispering|Officer|Uncle|Slippery|The|Cousin|Old|Other|Young|Little|Mister|Doctor)\s+/i, '').split(/'s\b|[\s,]+/)[0]; return w === 'Kyles' ? 'Kyle' : w; };

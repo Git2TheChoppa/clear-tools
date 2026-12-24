@@ -63,7 +63,9 @@ node tools/gallery.mjs out --q high                 # photographs every season a
 node tools/shot.mjs a.png "scene=free&season=1&tod=17&pos=-122,-88&yaw=-2.4"
 ```
 
-`node tools/stage.mjs OUTDIR` copies only the files the game really loads, ready to upload to any static host.
+`node tools/strip.mjs strip.jpg --secs 120` turns the first two minutes of a bot's life into one sheet of pictures, which is the quickest way to judge the pace.
+
+The source folder works as it is on any static host. For a copy that loads faster, `node tools/stage.mjs OUTDIR --esbuild DIR` bundles the game into about fifty files (install esbuild in any `DIR` first: `npm i --prefix DIR esbuild`). Add `--root OUTDIR` to any of the tools above to run it on that copy.
 
 Useful address parameters: `?q=low|medium|high|ultra`, `?seed=7`, `?fresh` (ignore saved data), `?stub=name,name` (swap modules for their stand-ins).
 

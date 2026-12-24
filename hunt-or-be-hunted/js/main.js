@@ -84,7 +84,7 @@ async function warmUp() {
 /** Hand every shader to the graphics driver at once and wait without freezing the page. Drivers compile them side by side; one by one, on first use, takes several times as long. */
 async function compileAll(make) {
   const cast = [], R = G.renderer, rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), t0 = performance.now(); for (const f of make) try { cast.push(f()); } catch (e) { console.warn('warm-up', e); }
-  try { for (const m of cast) m.update?.(0.016, { speed: 1, action: 'walk' }); G.sky.update(0.016); R.setRenderTarget(rt); const jobs = [R.compileAsync(G.scene, G.camera), R.compileAsync(G.vm.scene, G.vm.camera)]; R.setRenderTarget(null); jobs.push(R.compileAsync(G.overlay, G.camera)); await Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, 20000))]); } catch (e) { console.warn('warm-up', e); }
+  try { for (const m of cast) m.update?.(0.016, { speed: 1, action: 'walk' }); G.sky.update(0.016); const ask = R.extensions.has('KHR_parallel_shader_compile') ? (s, c) => R.compileAsync(s, c) : (s, c) => R.compile(s, c); R.setRenderTarget(rt); const jobs = [ask(G.scene, G.camera), ask(G.vm.scene, G.vm.camera)]; R.setRenderTarget(null); jobs.push(ask(G.overlay, G.camera)); await Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, 20000))]); } catch (e) { console.warn('warm-up', e); }
   R.setRenderTarget(null); for (const m of cast) m.dispose?.(); rt.dispose(); G.compiled = { ms: Math.round(performance.now() - t0), programs: R.info.programs.length };
 }
 /** People remember what they look like and what they last did, so the replay can cast a double. */
