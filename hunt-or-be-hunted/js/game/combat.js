@@ -1,6 +1,5 @@
 // Hitting things with your face. Charge / swipe / kick contacts, launches, tracking distances, bowling, bullets.
-import * as THREE from 'three';
-import { clamp, lerp, wrapPi, fwdX, fwdZ, dist2 } from '../core/math.js';
+import { clamp, wrapPi, fwdX, fwdZ, dist2 } from '../core/math.js';
 
 const TOSS_BEFORE = 0.26, TOSS_AFTER = 0.34;     // real seconds around impact in which a click becomes an ANTLER TOSS
 /** Bonuses stack up fast. This keeps the hundredth one worth having without throwing people out of the valley. */

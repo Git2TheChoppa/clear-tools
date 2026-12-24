@@ -1,6 +1,5 @@
 // The spine: title -> cold open -> days and seasons -> mounted on a wall -> play on as your calf -> ...
-import * as THREE from 'three';
-import { clamp, lerp, smooth, yawTo, damp, RNG, hashStr, fwdX, fwdZ } from '../core/math.js';
+import { yawTo, RNG, hashStr } from '../core/math.js';
 import { PLACES, LAKE } from '../world/layout.js';
 import { BULL_NAMES } from '../content/names.js';
 import { HUNTERS } from '../content/hunters.js';
@@ -16,7 +15,7 @@ export function createFlow(G) {
   F.freshRun = (o = {}) => ({ v: 1, seed: o.daily ? hashStr('hobh ' + o.daily) : (Math.random() * 1e9) | 0, gen: 1, bull: BULL[o.bull] ? o.bull : 'local', name: o.name || G.rng.pick(BULL_NAMES), coat: BULL[o.bull]?.coat || null, year: 1, season: 0, respect: 0, owned: [0], rivalBoost: {}, cows: [], calves: [], genes: [], roster: {}, fed: 0.4, mass: 380, killer: null, avenged: true, stats: { hunters: 0, best: 0, bestName: '', fights: 0, days: 0 }, ancestors: [], daily: o.daily || null });
   F.saveRun = () => { const r = G.run; if (!r || r.daily) return; r.mass = P.mass; S.data.run = JSON.parse(JSON.stringify({ ...r, prog: { xp: pr.xp, level: pr.level, need: pr.need, perks: pr.perks, loot: pr.loot, genes: pr.genes, respect: pr.respect } })); S.flush(); };
   F.loadRun = (r) => { G.run = JSON.parse(JSON.stringify(r)); pr.reset(); Object.assign(pr, r.prog); P.name = r.name; P.mass = r.mass; P.alive = true; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); };
-  F.begin = (run) => { G.run = run; pr.reset(); pr.genes = run.genes.slice(); P.name = run.name; P.mass = run.mass; P.alive = true; P.locked = null; P.hideRig = false; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); G.trailcam.reset(); G.replay.reset(); G.rng = new RNG(run.seed); if (run.gen === 1 && run.year === 1 && run.season === 0) BULL[run.bull]?.start?.(G, run); };
+  F.begin = (run) => { G.run = run; pr.reset(); pr.genes = run.genes.slice(); P.name = run.name; P.mass = run.mass; P.alive = true; P.locked = null; P.hideRig = false; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); G.trailcam.reset(); G.replay.reset(); G.selfie.reset(); G.rng = new RNG(run.seed); if (run.gen === 1 && run.year === 1 && run.season === 0) BULL[run.bull]?.start?.(G, run); };
 
   // ---------- title ----------
   F.title = async () => {

@@ -1,7 +1,6 @@
 // Boot and main loop. Loads modules with fallbacks, then hands control to game/flow.js.
 import * as THREE from 'three';
 import { G } from './core/context.js';
-import { clamp } from './core/math.js';
 import { createInput } from './core/input.js';
 import { createQuality } from './core/quality.js';
 import { createSave } from './core/save.js';

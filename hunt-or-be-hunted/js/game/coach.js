@@ -1,5 +1,4 @@
 // Teaches one thing at a time, only when it matters, and only until you have done it. Keys live in content/tips.js.
-import { clamp } from '../core/math.js';
 export function createCoach(G) {
   const E = G.events, P = G.player, seen = () => (G.save.data.seen.did ??= {}); let cur = null, left = 0, gap = 0;
   const did = (k) => { const s = seen(); s[k] = (s[k] || 0) + 1; if (cur === k) { cur = null; left = Math.min(left, 0); G.ui.hint?.(null); gap = 1.5; } }; const known = (k, n = 1) => (seen()[k] || 0) >= n;

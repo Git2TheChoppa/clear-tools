@@ -8,7 +8,7 @@ export function createTrailcam(G) {
   T.selfModel = () => { if (!self) { self = G.creatures.spawn('bull', { scale: P.scale, antlers: P.antlers, coat: G.run?.coat, self: true }); self.setVisible(false); } return self; };
   T.refreshSelf = () => { if (self) { self.dispose(); self = null; } };
   function pickSpot(rec) {
-    const b = rec.body.com, yaw = P.charging ? P.chargeYaw : P.yaw, hx = P.pos.x, hz = P.pos.z, hy = P.pos.y + 1.6; const dx = b.x - hx, dz = b.z - hz, l = Math.hypot(dx, dz) || 1; let best = null;
+    const b = rec.body.com, hx = P.pos.x, hz = P.pos.z, hy = P.pos.y + 1.6; const dx = b.x - hx, dz = b.z - hz, l = Math.hypot(dx, dz) || 1; let best = null;
     for (let i = 0; i < 10; i++) { const side = i % 2 ? -1 : 1, fwd = 0.1 + 0.16 * Math.floor(i / 2), dist = 7.5 + (i % 5) * 1.1 + l * 0.35; const x = hx + dx * (0.5 + fwd * 0.3) + (-dz / l) * side * dist, z = hz + dz * (0.5 + fwd * 0.3) + (dx / l) * side * dist; const g = Math.max(G.terrain.heightAt(x, z), 0), y = g + 1.25 + (i % 3) * 0.45; let s = 1; for (const [tx, ty, tz] of [[hx, hy, hz], [b.x, b.y, b.z]]) { const ux = tx - x, uy = ty - y, uz = tz - z, u = Math.hypot(ux, uy, uz); if (G.colliders.raycast(x, y, z, ux / u, uy / u, uz / u, u - 0.6)) s -= 0.45; if (G.terrain.raycast(x, y, z, ux / u, uy / u, uz / u, u - 0.6) >= 0) s -= 0.6; } if (G.colliders.query(x, z, 0.8).length) s -= 0.5; if (!best || s > best.s) best = { x, y, z, s }; if (s >= 1) break; }
     return best;
   }

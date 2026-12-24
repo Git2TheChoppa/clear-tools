@@ -1,6 +1,6 @@
 // The day. Who is out there, what is happening, what you are trying to do, and how angry everybody is.
-import { clamp, lerp, dist2, wrapPi, yawTo } from '../core/math.js';
-import { PULLOFFS, STANDS, TERRITORIES, WALLOWS, PLACES } from '../world/layout.js';
+import { clamp, lerp, dist2, yawTo } from '../core/math.js';
+import { PULLOFFS, STANDS, TERRITORIES, PLACES } from '../world/layout.js';
 import { HUNTERS, EXTRA_NAMES, GARY_ARC } from '../content/hunters.js';
 import { RIVALS, COW_NAMES, CALF_NAMES } from '../content/names.js';
 import { GENES, MUTATIONS } from '../content/genes.js';

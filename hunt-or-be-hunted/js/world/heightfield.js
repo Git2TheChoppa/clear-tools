@@ -1,6 +1,6 @@
 // Terrain DATA (no rendering): heights, biome maps, water levels, surface queries, sight lines.
 // Pure functions of layout.js, so it also runs in Node for tests and map previews.
-import { clamp, lerp, inv, smooth, noise2, fbm2, ridged2, wrapPi } from '../core/math.js';
+import { clamp, lerp, smooth, noise2, fbm2, ridged2 } from '../core/math.js';
 import { WORLD, LAKE, ISLAND, RIVER_IN, RIVER_OUT, ROAD, TERRITORIES, PLACES, WALLOWS } from './layout.js';
 
 const { half, res, cell } = WORLD;

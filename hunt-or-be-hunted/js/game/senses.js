@@ -1,6 +1,6 @@
 // Smell. Hold sniff and everyone with a scent shows up as a drifting plume, through trees. Look straight at one and your nose reads it out line by line.
 import * as THREE from 'three';
-import { clamp, smooth, wrapPi, yawTo } from '../core/math.js';
+import { clamp } from '../core/math.js';
 import { GLSL_GLOBALS, globalUniforms } from '../render/globals.js';
 
 export const SCENT_COLOR = { human: [1, 0.44, 0.1], cow: [1, 0.47, 0.66], rival: [0.95, 0.2, 0.13], predator: [0.66, 0.36, 1], fake: [1, 0.78, 0.12], family: [0.42, 0.84, 1] };

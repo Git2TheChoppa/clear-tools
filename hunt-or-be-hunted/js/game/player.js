@@ -15,7 +15,7 @@ export function createPlayer(G) {
     /** Set by the calendar/progression each time something changes. All multiplicative unless named +. */
     mods: null,
   };
-  const cam = G.camera; let shakeA = 0, shakeT = 0, shakeD = 1, bobY = 0, eyeY = EYE, roll = 0, fov = 78, kickP = 0, kickY = 0, stepPhase = 0, track = null, fallV = 0, landDip = 0, lowBeat = 0;
+  const cam = G.camera; let shakeA = 0, shakeT = 0, shakeD = 1, bobY = 0, eyeY = EYE, roll = 0, fov = 78, kickP = 0, kickY = 0, track = null, fallV = 0, landDip = 0;
   const q = new THREE.Euler(0, 0, 0, 'YXZ');
 
   P.addShake = (a, d = 0.4) => { a *= G.save.data.settings.shakes; if (a > shakeA * (1 - shakeT / shakeD)) { shakeA = a; shakeD = d; shakeT = 0; } };

@@ -9,7 +9,9 @@ const W = 900, H = 1000, SANS = '"National Park", system-ui, sans-serif', FADE =
 export function createSelfie(G) {
   const P = G.player, E = G.events, R = G.rng, cam = new THREE.PerspectiveCamera(60, W / H, 0.08, 1600), v = new THREE.Vector3(), head = new THREE.Vector3(), L = new THREE.Vector3(), U = new THREE.Vector3(), X = new THREE.Vector3();
   let cool = 0, today = {}, queue = 0, told = {}; const used = new Set();
-  const S = { posts: [], last: null, total: Object.keys(SHOTS).length, get phone() { return G.save.data.phone || null; }, get have() { return Object.keys(G.save.data.album || {}).length; } };
+  /** The pose: nose up, body turned, metres of arm, height and side of the face in the picture, and how far off centre a guest stands (rad). */
+  const POSE = { nose: 0.02, turn: 0.31, arm: 1.44, y: -0.1, x: 0.24, guest: 0.33 };
+  const S = { pose: POSE, posts: [], last: null, total: Object.keys(SHOTS).length, get phone() { return G.save.data.phone || null; }, get have() { return Object.keys(G.save.data.album || {}).length; } };
 
   // ---------- getting one ----------
   function give(name, chad) {
@@ -26,9 +28,9 @@ export function createSelfie(G) {
   function pose(m, side, st, turn = 0) {
     const yaw = facing() + turn, pitch = clamp(P.pitch * 0.85 + 0.05, -0.12, 0.42); L.set(fwdX(yaw) * Math.cos(pitch), Math.sin(pitch), fwdZ(yaw) * Math.cos(pitch)); X.set(-fwdZ(yaw), 0, fwdX(yaw)); U.crossVectors(X, L);
     const need = 3.4, back = G.colliders.raycast(P.eye.x, P.eye.y - 0.3, P.eye.z, -fwdX(yaw), 0, -fwdZ(yaw), need), fwd = back ? Math.min(2.4, need - back.t + 0.2) : 0;
-    m.group.position.set(P.pos.x + fwdX(yaw) * fwd, P.pos.y, P.pos.z + fwdZ(yaw) * fwd); m.group.rotation.set(0, yaw + Math.PI - side * 0.31, 0); for (let i = 0; i < 14; i++) m.update(0.05, st); m.group.updateMatrixWorld(true);
+    m.group.position.set(P.pos.x + fwdX(yaw) * fwd, P.pos.y, P.pos.z + fwdZ(yaw) * fwd); m.group.rotation.set(0, yaw + Math.PI - side * POSE.turn, 0); for (let i = 0; i < 14; i++) m.update(0.05, st); m.group.updateMatrixWorld(true);
     if (m.sockets?.head) m.sockets.head.getWorldPosition(head); else head.set(m.group.position.x - fwdX(yaw) * 1.35 * P.scale, P.pos.y + 1.95 * P.scale, m.group.position.z - fwdZ(yaw) * 1.35 * P.scale);
-    const D = 1.3 * P.scale, x = side * 0.22 * D * Math.tan(cam.fov / 114.6) * cam.aspect * 2, y = -0.1 * D; cam.position.copy(head).addScaledVector(L, -D).addScaledVector(X, -x * 0.5).addScaledVector(U, -y); cam.position.y = Math.max(cam.position.y, G.terrain.heightAt(cam.position.x, cam.position.z) + 0.35);
+    const D = POSE.arm * P.scale, x = side * POSE.x * D * Math.tan(cam.fov / 114.6) * cam.aspect * 2, y = POSE.y * D; cam.position.copy(head).addScaledVector(L, -D).addScaledVector(X, -x * 0.5).addScaledVector(U, -y); cam.position.y = Math.max(cam.position.y, G.terrain.heightAt(cam.position.x, cam.position.z) + 0.35);
     cam.up.set(0, 1, 0); cam.lookAt(v.copy(cam.position).add(L)); cam.rotateZ(side * 0.07); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
   }
   /** Is this point in the picture, not behind a tree, and not behind your enormous face? */
@@ -63,31 +65,30 @@ export function createSelfie(G) {
     if (!P.alive || cool > 0 || G.noRender) return null; if (!S.phone) { if (!told.none) { told.none = 1; G.toast('He does not have a telephone. Somebody out there does'); } return null; } cool = 3.2; if (G.combat.launches.some((r) => !r.done && r.by === P)) G.slowmo(0.15, 0.3, 0.3);
     const m = G.trailcam.selfModel(); m.setAntlers?.(P.antlers); m.setLoot?.(G.progression.loot); m.setVisible(true); let canvas, got;
     try {
-      const calm = { speed: 0, action: 'selfie', t: 1.2, k: 0.5, alert: 0.7, headYaw: 0, headPitch: 0.42 }, who = star(); let best = null;
-      for (const side of [1, -1]) { const turn = who === null ? 0 : clamp(who - side * 0.26, -0.7, 0.7); pose(m, side, calm, turn); const q = worth(read()) - Math.abs(turn) * 0.2; if (!best || q > best.q + 0.01) best = { side, turn, q }; }
+      const calm = { speed: 0, action: 'selfie', t: 1.2, k: 0.5, alert: 0.7, headYaw: 0, headPitch: POSE.nose }, who = star(); let best = null;
+      for (const side of [1, -1]) { const turn = who === null ? 0 : clamp(who - side * POSE.guest, -0.75, 0.75); pose(m, side, calm, turn); const q = worth(read()) - Math.abs(turn) * 0.2; if (!best || q > best.q + 0.01) best = { side, turn, q }; }
       pose(m, best.side, calm, best.turn); got = read(); pose(m, best.side, { ...calm, ...mood(got) }, best.turn);
-      const Q = G.quality, rays = Q.rays; Q.rays = false; try { canvas = develop(G.post.snapshot(cam, W, H), cutout(m), got); } finally { Q.rays = rays; }
+      const Q = G.quality, rays = Q.rays; Q.rays = false; try { canvas = develop(G.post.snapshot(cam, W, H), flash(m, best.side), got); } finally { Q.rays = rays; }
     } catch (e) { console.warn('selfie', e); } m.setVisible(false); if (!canvas) return null;
     G.post.fx.flash = Math.max(G.post.fx.flash, 0.55); return publish(canvas, got);
   };
-  /** You alone on black, hugely overexposed: a mask of where the moose is. */
-  function cutout(m) {
-    const off = G.scene.children.filter((o) => o.visible && !o.isLight && o !== m.group && !o.isCamera), bg = G.scene.background, ex = G.post.exposure; for (const o of off) o.visible = false; G.scene.background = null; G.post.exposure = ex * 60;
-    try { return G.post.snapshot(cam, W, H); } finally { for (const o of off) o.visible = true; G.scene.background = bg; G.post.exposure = ex; }
+  /** The same moose on black, lit by nothing but the phone. Laid over the photo it fills in whatever the sun left dark, and touches nothing else. */
+  function flash(m, side) {
+    const { sun, hemi } = G.sky; if (!sun || !hemi) return null; const scene = G.scene, off = scene.children.filter((o) => o.visible && !o.isLight && o !== m.group && !o.isCamera && o !== sun.target), was = [sun.position.clone(), sun.target.position.clone(), sun.color.clone(), sun.intensity, hemi.intensity, scene.environmentIntensity, scene.background], ex = 1 / Math.max(0.02, G.post.exposure);
+    for (const o of off) o.visible = false; scene.background = null; scene.environmentIntensity = 0; sun.target.position.copy(head); sun.position.copy(cam.position).addScaledVector(X, side * -0.45).addScaledVector(U, 0.55); sun.position.sub(head).setLength(30).add(head); sun.color.setRGB(1, 0.93, 0.83); sun.intensity = 21 * ex; hemi.intensity = 2.2 * ex;
+    try { return G.post.snapshot(cam, W, H); } finally { for (const o of off) o.visible = true; [sun.intensity, hemi.intensity, scene.environmentIntensity, scene.background] = was.slice(3); sun.position.copy(was[0]); sun.target.position.copy(was[1]); sun.color.copy(was[2]); }
   }
-  /** Phones brighten a face that has the sun behind it, and flash one in the dark. Only the moose changes. */
-  const WARM = [1.1, 0.98, 0.76];
-  function relight(x, src, mask, fx, fy, max) {
-    const im = x.getImageData(0, 0, W, H), d = im.data, a = src.getContext('2d').getImageData(0, 0, W, H).data, b = mask.getContext('2d').getImageData(0, 0, W, H).data, m = new Uint8Array(W * H); let sum = 0, n = 0;
-    for (let i = 0, k = 0; i < m.length; i++, k += 4) { m[i] = clamp((Math.max(b[k], b[k + 1], b[k + 2]) - 120) * 3, 0, 255); if (m[i] > 200) { const dx = (i % W) - fx, dy = i / W - fy; if (dx * dx + dy * dy < 32000) { sum += a[k] * 0.3 + a[k + 1] * 0.6 + a[k + 2] * 0.1; n++; } } }
-    const more = n > 200 ? clamp(104 / Math.max(5, sum / n) - 1, 0, max) : 0; if (more < 0.08) return;
-    for (let y = 1, i = W; y < H - 1; y++) for (let e = 0; e < W; e++, i++) { const q = Math.min(m[i], m[i - 1], m[i + 1], m[i - W], m[i + W]) / 255; if (q < 0.02) continue; const r = Math.hypot(e - fx, y - fy) / 640, g = 1 + more * q * Math.max(0.2, 1 - r * r), k = i * 4; for (let c = 0; c < 3; c++) { const o = d[k + c] * (1 + (g - 1) * WARM[c]); d[k + c] = o < 150 ? o : 150 + 105 * (1 - Math.exp((150 - o) / 105)); } }
-    x.putImageData(im, 0, 0);
+  const tiny = document.createElement('canvas'); tiny.width = 90; tiny.height = 100; const tx = tiny.getContext('2d', { willReadFrequently: true }), look = (im) => { tx.drawImage(im, 0, 0, 90, 100); return tx.getImageData(0, 0, 90, 100).data; };
+  /** As much flash as the face needs to look like somebody's profile picture, and no more. */
+  function relight(x, src, lit, fx, fy, want) {
+    if (!lit) return; const a = look(src), b = look(lit); let have = 0, add = 0, n = 0; for (let i = 0, k = 0; i < 9000; i++, k += 4) { const f = b[k] * 0.3 + b[k + 1] * 0.6 + b[k + 2] * 0.1; if (f < 14 || Math.hypot((i % 90) * 10 - fx, ((i / 90) | 0) * 10 - fy) > 250) continue; have += a[k] * 0.3 + a[k + 1] * 0.6 + a[k + 2] * 0.1; add += f; n++; }
+    if (n < 60) return; have /= n; add /= n; let k = clamp(((want - have) * 255) / (add * (255 - have)), 0, 2.2); S.flash = +k.toFixed(2); const c = document.createElement('canvas'), y = c.getContext('2d'); c.width = W; c.height = H; y.drawImage(lit, 0, 0); y.globalCompositeOperation = 'destination-in'; const g = y.createRadialGradient(fx, fy, 220, fx, fy, 720); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,.25)'); y.fillStyle = g; y.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'screen'; for (; k > 0.04; k -= 1) { x.globalAlpha = Math.min(1, k); x.drawImage(c, 0, 0); } x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   }
-  function develop(src, mask, got) {
+  function develop(src, lit, got) {
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H; v.copy(head).project(cam); const fx = (v.x * 0.5 + 0.5) * W, fy = (0.5 - v.y * 0.5) * H;
     x.filter = 'contrast(1.06) saturate(1.12)'; x.drawImage(src, 0, 0); x.filter = 'none'; if (got.has('blur')) { x.globalAlpha = 0.24; for (let i = 1; i < 7; i++) x.drawImage(src, i * 9 - 31, Math.sin(i) * 3); x.globalAlpha = 1; sharp(src, 1, 300); }
-    relight(x, src, mask, fx, fy, got.has('night') ? 5 : 3);
+    relight(x, src, lit, fx, fy, got.has('night') ? 118 : 100);
     /** Paint the original back in around the face: sharp in a blurred picture. */
     function sharp(im, a, r) { const k = document.createElement('canvas'); k.width = W; k.height = H; const y = k.getContext('2d'); y.drawImage(im, 0, 0); y.globalCompositeOperation = 'destination-in'; const g = y.createRadialGradient(fx, fy, r * 0.25, fx, fy, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = g; y.fillRect(0, 0, W, H); x.drawImage(k, 0, 0); }
     const g = x.createRadialGradient(W / 2, H / 2, W * 0.45, W / 2, H / 2, W * 0.85); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); x.fillStyle = g; x.fillRect(0, 0, W, H); c.face = { x: fx / W, y: fy / H }; return c;
