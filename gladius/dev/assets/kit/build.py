@@ -50,7 +50,8 @@ def stretch(L):  # worst and mean ratio of the texture's two scales over the par
 def against(p, L):  # does the game mesh look the other way than the sculpt? A bake hides that and inverts the relief. -> share of its area that differs at the same place of the chart, share without any sculpt of its direction nearby
     from scipy.spatial import cKDTree; m = p.fn(.2); t = triangulate(m); fn = lambda v, t: np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); S, G = fn(m.v, t), fn(L['v'], L['t']); w = np.linalg.norm(G, axis=1); near = lambda a, b, k: cKDTree(a).query(b, min(k, len(t)))[1].reshape(len(G), -1); a = (S[near(m.uv[t].mean(1), L['uv'][L['t']].mean(1), 12)].sum(1) * G).sum(1) < 0; b = ((S[near(m.v[t].mean(1), L['v'][L['t']].mean(1), 40)] * G[:, None]).sum(-1) < 0).all(1); return float(w[a].sum() / w.sum()), float(w[b].sum() / w.sum())
 def uv_area(L): u = L['U'][L['t']]; a, b = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; return np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) / 2
-def parts_of(only): return [(id, p) for id, it in kit.ITEMS.items() if not only or id in only or id[0] == '_' for p in it['parts']]  # '_void', '_lining': small charts for everything inside a helmet
+FEAST = set(kit.feast.IDS)  # the pieces of the feast have a pack and a sheet of their own (kitf, kf_a, kf_n, kf_m): they are only built when they are named, and the big kit stays as it is
+def parts_of(only): return [(id, p) for id, it in kit.ITEMS.items() if (id in only if only else id not in FEAST) or id[0] == '_' for p in it['parts']]  # '_void', '_lining': small charts for everything inside a helmet
 def dark(p): return p.kw.get('void')
 def stage_mesh(D, only, px):
     out = []
@@ -223,7 +224,7 @@ def stage_finish(D, only):
     for x, t in ((a, 'a'), (n, 'n'), (m, 'm')): Image.fromarray(x).save(D + '/out/kt_%s.png' % t)
     say('webp quality', webps(D + '/out/'))
     out = assemble(lo, ps)
-    lods(out); n = save(D + '/out/kit.bin', out); pickle.dump(out, open(D + '/game.pkl', 'wb')); sm = [half(g) if g['name'][0] == 'h' else dict(g) for g in out]; lods(sm); say('the same with helmets as right halves (kit_half.bin): %d bytes' % save(D + '/out/kit_half.bin', sm)); sz = {t: os.path.getsize(D + '/out/kt_%s.webp' % t) for t in 'anm'}; say('mesh file %d bytes, %d vertices, %d triangles; webp' % (n, sum(len(g['v']) for g in out), sum(len(g['tri']) for g in out)), sz, 'sum', sum(sz.values()))
+    lods(out); n = save(D + '/out/kit.bin', out); pickle.dump(out, open(D + '/game.pkl', 'wb')); sm = [half(g) if g['name'][0] == 'h' and not kit.ITEMS[g['name']]['info'].get('whole') else dict(g) for g in out]; lods(sm); say('the same with helmets as right halves (kit_half.bin): %d bytes' % save(D + '/out/kit_half.bin', sm)); sz = {t: os.path.getsize(D + '/out/kt_%s.webp' % t) for t in 'anm'}; say('mesh file %d bytes, %d vertices, %d triangles; webp' % (n, sum(len(g['v']) for g in out), sum(len(g['tri']) for g in out)), sz, 'sum', sum(sz.values()))
 def away(P, V, T):  # distance of the points P from the surface (V, T)
     a, b, c = (V[T[:, k]][None] for k in range(3)); d = np.full(len(P), np.inf); n = np.cross(b - a, c - a); nn = np.maximum((n * n).sum(-1), 1e-18)
     for s in range(0, len(P), 256):

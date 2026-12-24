@@ -8,7 +8,7 @@ const SCENES = require('./keyart-scenes.js');
   while (a.length) { const x = a.shift(); if (x.startsWith('--')) o[x.slice(2)] = isNaN(+a[0]) ? a.shift() : +a.shift(); else names = x.split(','); }
   fs.mkdirSync(out, { recursive: true }); let bad = 0;
   for (const n of names) {
-    const s = SCENES[n], G = await (await H.open({ q: o.q, w: s.w || o.w, h: s.h || o.h, dsf: 1, quiet: true, save: { v: 3, level: 30, road: 30, own: {}, equip: {}, stats: { matches: 30 }, settings: { arena: s.preset }, twist: s.twist || 'sudden' } })).boot();
+    const s = SCENES[n], G = await (await H.open({ q: o.q, w: s.w || o.w, h: s.h || o.h, dsf: 1, quiet: true, feast: s.feast, save: { v: 3, level: 30, road: 30, own: {}, equip: {}, stats: { matches: 30 }, settings: { arena: s.preset }, twist: s.twist || 'sudden' } })).boot();
     try {
       await G.match(s.mode, 'play'); await G.step(0.2); await G.page.addStyleTag({ content: 'body>*:not(canvas):not(#gl):not(script), .tag{ opacity:0 !important } canvas{ opacity:1 !important }' });
       await G.ev((s) => {

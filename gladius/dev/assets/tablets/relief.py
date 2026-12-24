@@ -1,4 +1,4 @@
-"""Light the tablets: a height field out of draw.js becomes stone, bronze, iron, porphyry or gold.   python relief.py <drawn dir> <out dir>"""
+"""Light the tablets: a height field out of draw.js becomes stone, bronze, iron, porphyry or gold.   python relief.py <drawn dir> <out dir> [names]"""
 import sys, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -6,10 +6,10 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 N = 704
 # per title: what the plate is made of, what the relief is made of
 MAT = {'ti_recruit': ('lime', 'lime'), 'ti_tiro': ('patina', 'patina'), 'ti_calc': ('iron', 'iron'), 'ti_veteran': ('iron', 'iron'), 'ti_crowd': ('bronze', 'bronze'), 'ti_lion': ('bronze', 'bronze'), 'ti_wall': ('porphyry', 'gold'), 'ti_wreck': ('porphyry', 'gold'),
-       'ti_rudis': ('gold', 'gold'), 'ti_chosen': ('marble', 'gold'), 'ti_m_gladius': ('bronze', 'bronze'), 'ti_m_spear': ('bronze', 'bronze'), 'ti_m_twin': ('bronze', 'bronze'), 'ti_m_maul': ('bronze', 'bronze')}
+       'ti_rudis': ('gold', 'gold'), 'ti_chosen': ('marble', 'gold'), 'ti_m_gladius': ('bronze', 'bronze'), 'ti_m_spear': ('bronze', 'bronze'), 'ti_m_twin': ('bronze', 'bronze'), 'ti_m_maul': ('bronze', 'bronze'), 'ti_saturn': ('verde', 'gold')}
 # albedo, metal, roughness (as the exponent of the highlight), colour in the hollows
-M = {'lime': ((.62, .54, .42), 0, 14, (.24, .18, .12)), 'marble': ((.86, .83, .78), 0, 40, (.40, .33, .27)), 'porphyry': ((.235, .034, .058), .12, 60, (.05, .008, .014)), 'patina': ((.44, .27, .12), .7, 20, (.07, .25, .20)), 'bronze': ((.74, .36, .125), 1, 30, (.075, .028, .010)), 'iron': ((.42, .46, .53), 1, 28, (.045, .042, .048)), 'gold': ((1.0, .535, .13), 1, 40, (.20, .055, .008))}
-FIELD = {'lime': .72, 'marble': .95, 'porphyry': .9, 'patina': .62, 'bronze': .40, 'iron': .42, 'gold': .50}  # the ground behind the relief is never polished: how bright it is beside it
+M = {'lime': ((.62, .54, .42), 0, 14, (.24, .18, .12)), 'marble': ((.86, .83, .78), 0, 40, (.40, .33, .27)), 'porphyry': ((.235, .034, .058), .12, 60, (.05, .008, .014)), 'verde': ((.022, .125, .062), .12, 60, (.004, .024, .012)), 'patina': ((.44, .27, .12), .7, 20, (.07, .25, .20)), 'bronze': ((.74, .36, .125), 1, 30, (.075, .028, .010)), 'iron': ((.42, .46, .53), 1, 28, (.045, .042, .048)), 'gold': ((1.0, .535, .13), 1, 40, (.20, .055, .008))}
+FIELD = {'lime': .72, 'marble': .95, 'porphyry': .9, 'verde': .9, 'patina': .62, 'bronze': .40, 'iron': .42, 'gold': .50}  # the ground behind the relief is never polished: how bright it is beside it
 rng = np.random.default_rng(7)
 def noise(octs):
     o = np.zeros((N, N)); t = 0
@@ -25,7 +25,7 @@ def tablet(i):
     # height in pixels: the plate with its bevel, a raised frame, the relief (grey levels lie lower), letters cut in
     h = 15 * dome(plate, 15) + 7 * dome(frame, 6); lev = nd.gaussian_filter(sym, 1.2); solid = sym > .1; edge = dome(solid, 26)
     h += 21 * edge * (0.45 + 0.55 * nd.gaussian_filter(sym, 2.6)) * solid; letters = dome(text, 8); h -= 8.5 * letters
-    wear = GRAIN * (1.0 if pm in ('lime', 'patina') else .45); h += wear * .9 + FINE * (.42 if pm in ('lime', 'marble', 'porphyry') else .24)
+    wear = GRAIN * (1.0 if pm in ('lime', 'patina') else .45); h += wear * .9 + FINE * (.42 if pm in ('lime', 'marble', 'porphyry', 'verde') else .24)
     if pm == 'lime': h -= 6 * np.clip(GRAIN - 1.35, 0, 1)
     h = nd.gaussian_filter(h, 1.25); gy, gx = np.gradient(h); n = np.dstack([-gx, -gy, np.full_like(h, 1.0)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
     ao = np.clip(1 - np.clip(nd.gaussian_filter(h, 9) - h, 0, 99) / 9, .25, 1) * np.clip(1 - np.clip(nd.gaussian_filter(h, 26) - h, 0, 99) / 34, .4, 1)
@@ -39,14 +39,16 @@ def tablet(i):
         alb, met, gl, low = M[k]; a = np.ones((N, N, 3)) * lin(alb); hol = np.clip(1.35 - ao * 1.25 + (GRAIN * .16 if k in ('patina', 'lime') else 0), 0, 1)[..., None]
         if k == 'marble': a = a * (1 - .20 * np.clip(1 - np.abs(VEIN) * 5, 0, 1)[..., None])
         if k == 'porphyry': a = a + .30 * (nd.gaussian_filter(rng.random((N, N)), 1.5) > .575)[..., None] * lin((.85, .45, .45))
+        if k == 'verde': a = a + .2 * np.clip((nd.gaussian_filter(rng.random((N, N)), 5) - .514) / .016, 0, 1)[..., None] * lin((.42, .62, .40))  # green stone with pale crystals
         if k == 'lime': a = a * (1 + .16 * GRAIN[..., None])
         a = a * (1 - hol * .86) + lin(low) * hol * .86; spec = np.clip(n @ H, 0, 1) ** gl * sh * (1.35 if met else .30 if k != 'lime' else .05)
         d = a * ((1.30 * dif + .24 * fil)[..., None] * lin((1.05, .98, .88)) + .22 * lin((.75, .85, 1.1))); m = a * (env * (.42 + .58 * sh) * ao)[..., None] * 1.25 + a * dif[..., None] * .35
         return (d * (1 - met) + m * met) * ao[..., None] ** .5 + spec[..., None] * (lin(alb) * met + lin((1, .97, .9)) * (1 - met))
     c = shade(pm); top = nd.gaussian_filter(np.maximum(np.maximum(solid.astype(float) * (.35 + .65 * nd.gaussian_filter(sym, 1.5)), frame), 1 - nd.binary_erosion(plate > .5, iterations=14)), 2.0)[..., None]; c = c * (FIELD[pm] + (1 - FIELD[pm]) * top); ink = nd.gaussian_filter(text, .8)[..., None]
     if sm == pm: c = c * (1 - ink * .72)
-    if sm != pm: k = nd.gaussian_filter(np.maximum((solid & (sym > .1)).astype(float), np.maximum(frame, text)), 1.0)[..., None]; g = shade(sm); g = np.maximum(g, lin(M[sm][0]) * .62 * ink) if pm == 'porphyry' else g; c = c * (1 - k) + g * k
+    if sm != pm: k = nd.gaussian_filter(np.maximum((solid & (sym > .1)).astype(float), np.maximum(frame, text)), 1.0)[..., None]; g = shade(sm); g = np.maximum(g, lin(M[sm][0]) * .62 * ink) if pm in ('porphyry', 'verde') else g; c = c * (1 - k) + g * k
     c = c * .60; c = np.clip(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0, 1); c = np.where(c <= .0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 1e-6), 1 / 2.4) - .055)
     a = nd.gaussian_filter(plate, 1.0); s = nd.gaussian_filter(nd.shift(plate, (14, 5)), 10) * .55 * (1 - a); A = a + s; rgb = c * (a / np.maximum(A, 1e-4))[..., None]
     im = Image.fromarray((np.dstack([rgb, A]).clip(0, 1) * 255 + .5).astype(np.uint8), 'RGBA'); return im
-for i in MAT: tablet(i).resize((176, 176), Image.LANCZOS).save(f'{OUT}/{i}.png'); print(i)
+ONLY = sys.argv[3].split(',') if len(sys.argv) > 3 else list(MAT)
+for i in ONLY: tablet(i).resize((176, 176), Image.LANCZOS).save(f'{OUT}/{i}.png'); print(i)

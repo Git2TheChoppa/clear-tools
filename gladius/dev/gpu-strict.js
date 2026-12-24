@@ -19,8 +19,14 @@ const wait = async (G, ok, max = 20) => { for (let t = 0; t < max; t += 0.25) { 
 const fight = (mode, preset, sec) => async (G, look) => { await G.match(mode, 'play'); await G.ev((p) => window.__G.Arena.setPreset(p), preset); for (let t = 0; t < sec; t += 0.5) { await G.play(0.5, t % 6 < 4 ? 'ace' : 'fight'); await look(mode + ' ' + preset); } };
 const PARTS = {
   menus: async (G, look) => { for (const s of ['title', 'armory', 'play', 'career', 'settings', 'help']) { await G.ui(s).catch(() => 0); for (let i = 0; i < 3; i++) { await G.step(0.3); await look(s); } } },
-  presets: async (G, look) => { for (const p of ['noon', 'dusk', 'night', 'storm']) { await G.ui('title'); await G.ev((n) => window.__G.Arena.setPreset(n), p); for (let i = 0; i < 4; i++) { await G.step(0.4); await look('title ' + p); } } },
-  standard: fight('standard', 'dusk', 12), duel: fight('duel', 'noon', 9), spectacle: fight('spectacle', 'night', 9), storm: fight('standard', 'storm', 9), harpastum: fight('harpastum', 'dusk', 10), gauntlet: async (G, look) => {
+  feast: async (G, look) => { // the candles round a parcel, the snowball in every size, its burst
+    await G.ev(() => { const g = window.__G; g.Feast.force('saturnalia'); const f = g.Feast.lay(); f.c = 90; f.got = 8; g.Prog.S.pending.length = 0; g.UI.show('title'); }); for (let i = 0; i < 2; i++) { await G.step(0.5); await look('title'); }
+    await G.ev(() => window.__G.Feast.open()); for (let i = 0; i < 6; i++) { await G.step(0.6); await look('parcel'); }
+    await G.ev(() => { const g = window.__G; g.Prog.S.pending.length = 0; g.UI.show('title'); g.Feast.rolling = true; }); await G.match('harpastum', 'play'); for (const f of [0.04, 0.15, 0.6, 1]) { await G.ev((f) => { window.__G.Harpastum.fat = f; }, f); await G.play(0.3, 'chase'); await look('snowball ' + f); }
+    await G.ev(() => { const H = window.__G.Harpastum; H.fat = 1; H.shoot(window.__G.Match.me, 'heavy', 30, 1); }); for (let i = 0; i < 3; i++) { await G.play(0.12, 'idle'); await look('burst'); }
+  },
+  presets: async (G, look) => { for (const p of ['noon', 'dusk', 'night', 'storm', 'snow']) { await G.ui('title'); await G.ev((n) => window.__G.Arena.setPreset(n), p); for (let i = 0; i < 4; i++) { await G.step(0.4); await look('title ' + p); } } },
+  standard: fight('standard', 'dusk', 12), duel: fight('duel', 'noon', 9), spectacle: fight('spectacle', 'night', 9), storm: fight('standard', 'storm', 9), snow: fight('standard', 'snow', 12), snowball: fight('harpastum', 'snow', 8), harpastum: fight('harpastum', 'dusk', 10), gauntlet: async (G, look) => {
     await G.ev(() => window.__G.Gauntlet.start({})); await wait(G, () => window.__G.Match.phase === 'play', 40); for (let t = 0; t < 4; t += 0.5) { await G.play(0.5, 'ace'); await look('gauntlet'); } },
   omens: async (G, look) => { // every blow of a god, one after the other, in front of the player
     await G.ev(() => window.__G.Gauntlet.start({})); await wait(G, () => window.__G.Match.phase === 'play', 40);

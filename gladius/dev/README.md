@@ -20,6 +20,9 @@ Every tool says at its top what it does and which options it takes. They need No
 
 `GLADIUS=<file>` in front of a command tests another copy of the page.
 
+A feast runs by the calendar of the device. So that a test sees the same page on every day, the harness opens it without one; `open({ feast: 'saturnalia' })` puts one on,
+`open({ feast: 'calendar' })` leaves it to the clock, and `GLADIUS_FEAST=saturnalia` in front of a command does it for any tool. In a browser `?feast=saturnalia` and `?feast=none` do the same.
+
 ## Looking at it
 
 `snap.js` (one scripted picture), `strip.js` (a blow as a film strip), `reel.js` (what the player sees over a whole match), `rigshot.js` (gladiators side by side),

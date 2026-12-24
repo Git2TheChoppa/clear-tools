@@ -28,7 +28,12 @@ The body data is not part of this repository; the scripts read it from the folde
   Taken from an npm package that redistributes them; the data itself is not part of this repository (point `MHDATA` at it to rebuild). Motion capture data in that
   package is not used.
 * **Armour, cloth, hair, helmets, weapons, shields, arena props**: modelled by the Python scripts in this folder, original designs.
+* **Festival pieces** (`kitf`, `kf_a`, `kf_n`, `kf_m`: felt cap, crown of holly, sword of ice): modelled and baked by `kit/feast.py` with `kit/build.py <out> all only=h_pileus,h_holly,s_icicle px=512`.
+  Their pictures for the menus (`picsf`) come from `tablets/`. Original designs, no outside material.
 * **Harpastum ball** (`ballC`, `ballN`, `ballM`: colour, normals, enamel/roughness/metal): drawn from scratch by `ball/bake.py` (numpy, Pillow). No outside material.
+* **Picture of the Saturnalia twist** (`ka_saturnalia`): a scene of the game itself, rendered by `../keyart.js`. No outside material. Everything else of the feast
+  (candles, ribbon, evergreen, table, snowball) is drawn by the page from code.
+* **Golden palm of the Games** (`cupalm`: a picture with a clear ground): modelled and rendered by `palm/palm.py`. Its card picture `ka_cup` is taken from the game itself (`../keyart.js`, scene `cup`).
 * **Tools** used at build time only: Blender (`bpy`, GPL; the output is not covered by the licence of the tool), numpy, scipy, scikit-image, trimesh, xatlas,
   Pillow, meshoptimizer (MIT). None of them is shipped with the game.
 * **three.js** r158 (MIT) is loaded from jsDelivr by the page.

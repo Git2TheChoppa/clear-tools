@@ -10,12 +10,12 @@ const H = require('./harness.js');
       const win = m % 2 === 0, res = P.applyMatch({ mode: ['duel', 'doubles', 'standard'][m % 3], win, me: { stats: Object.assign({}, zero, { ko: 3 + m % 3, as: m % 2, demo: m % 4 === 0 ? 1 : 0, par: 2, de: 2, dmg: 300 }) }, mvp: win && m % 4 === 0, time: 180, margin: win ? 2 : -1 });
       const pend = S.pending.splice(0); if (win && !pend.length) out.empty++;
       for (const e of pend) { const o = typeof e === 'string' ? { id: e } : e, k = o.id + (o.gilt ? '*' : ''); if (seen[k]) out.dup++; seen[k] = 1; if (!P.BY[o.id]) log.push('unknown ' + JSON.stringify(e)); if (o.gilt) out.gilt++; if (o.mark) out.marks[o.style + o.mark] = m; }
-      if (!full && Object.keys(S.own).length === P.ITEMS.length) full = m;
+      if (!full && Object.keys(S.own).length === P.ITEMS.filter((i) => !i.feast).length) full = m;
       if (own0 > Object.keys(S.own).length) log.push('lost items at ' + m);
-      if ([10, 25, 50, 100, 200].includes(m)) log.push(`match ${m}: level ${S.level}, ${Object.keys(S.own).length}/${P.ITEMS.length} items, ${Object.keys(S.gilt).length} gilded`);
+      if ([10, 25, 50, 100, 200].includes(m)) log.push(`match ${m}: level ${S.level}, ${Object.keys(S.own).length}/${P.ITEMS.filter((i) => !i.feast).length} items, ${Object.keys(S.gilt).length} gilded`);
     }
-    out.full = full; out.level = S.level; out.own = Object.keys(S.own).length; out.all = P.ITEMS.length; out.missing = P.ITEMS.filter((i) => !(i.id in S.own)).map((i) => i.id); out.gilded = Object.keys(S.gilt).length; out.mastery = Object.fromEntries(st.map((x) => [x, P.mastery(x).k]));
+    out.full = full; out.level = S.level; out.own = Object.keys(S.own).length; out.all = P.ITEMS.filter((i) => !i.feast).length; out.feast = P.ITEMS.filter((i) => i.feast && i.id in S.own).map((i) => i.id); out.missing = P.ITEMS.filter((i) => !i.feast && !(i.id in S.own)).map((i) => i.id); out.gilded = Object.keys(S.gilt).length; out.mastery = Object.fromEntries(st.map((x) => [x, P.mastery(x).k]));
     const code = P.exportCode(), back = P.readCode(code); out.round = JSON.stringify(back.gilt) === JSON.stringify(S.gilt) && JSON.stringify(back.mastery) === JSON.stringify(S.mastery) && Object.keys(back.own).length === out.own; out.giltMask = S.equip.gilt; out.log = log; return out;
   });
-  console.log(JSON.stringify(r, null, 1)); const n = await G.close(); console.log('page errors', n); process.exit(n || r.dup || !r.round || r.missing.length ? 1 : 0);
+  console.log(JSON.stringify(r, null, 1)); const n = await G.close(); console.log('page errors', n); process.exit(n || r.dup || !r.round || r.missing.length || r.feast.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
