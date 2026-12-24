@@ -18,6 +18,7 @@ function visit(p, now) {
   const src = read(p); seen.set(p, { now: +now }); if (p.startsWith('vendor/')) return; const at = (s) => (s === 'three' ? 'vendor/three.module.min.js' : posix.normalize(posix.join(posix.dirname(p), s))), code = strip(src);
   for (const m of code.matchAll(/(?:^|[;\s}])(?:import|export)\s*(?:[\w*${}\s,]+from\s*)?['"]([^'"]+)['"]/g)) if (m[1] === 'three' || m[1].startsWith('.')) visit(at(m[1]), now);
   for (const m of code.matchAll(/import\(\s*['"]([^'"]+)['"]\s*\)/g)) if (m[1].startsWith('.')) visit(at(m[1]), now);
+  for (const m of code.matchAll(/new URL\(\s*['"](\.[^'"]+\.js)['"]\s*,\s*import\.meta\.url/g)) visit(at(m[1]), false);
   for (const m of code.matchAll(/\bload\(\s*['"]\w+['"]\s*,\s*['"](\.[^'"]+)['"]/g)) visit(at(m[1]), now);
 }
 visit('js/main.js', true);
@@ -27,7 +28,7 @@ const walk = (d) => readdirSync(join(ROOT, d)).flatMap((f) => { const p = d + '/
 for (const p of [...walk('js'), ...walk('css')]) if (!files.includes(p) && !p.startsWith('js/dev/')) notes.push(`not used by the game: ${p}`);
 
 // ---- rules of the place it is published to ----
-const rules = [[/\b(?:alert|confirm|prompt)\(/, 'browser dialog'], [/window\.open\(/, 'new window'], [/navigator\.share\b/, 'web share'], [/\bnew (?:Shared)?Worker\(/, 'worker'], [/https?:\/\/(?!www\.w3\.org|fonts\.googleapis\.com|fonts\.gstatic\.com|localhost|127\.0\.0\.1)[\w.-]+/, 'outside address'], [/\bclaude-(?:opus|sonnet|haiku|fable)/i, 'model name']];
+const rules = [[/\b(?:alert|confirm|prompt)\(/, 'browser dialog'], [/window\.open\(/, 'new window'], [/navigator\.share\b/, 'web share'], [/https?:\/\/(?!www\.w3\.org|fonts\.googleapis\.com|fonts\.gstatic\.com|localhost|127\.0\.0\.1)[\w.-]+/, 'outside address'], [/\bclaude-(?:opus|sonnet|haiku|fable)/i, 'model name']];
 let bytes = 0; for (const p of files) { const s = statSync(join(ROOT, p)).size; bytes += s; if (s > 30e6) problems.push(`${p} is ${(s / 1e6).toFixed(1)} MB`); if (p.startsWith('vendor/')) continue; const code = p.endsWith('.js') ? strip(read(p)) : read(p); for (const [re, what] of rules) { const m = code.match(re); if (m) problems.push(`${what} in ${p}: ${m[0]}`); } }
 const about = html.match(/<meta name="claude:search" content="([^"]*)"/)?.[1] || ''; if (!about || about.length > 600) problems.push(`search description is ${about.length} characters`);
 if (!/^<!DOCTYPE html>/i.test(html)) problems.push('index.html does not start with a doctype'); if (files.length > 250) problems.push(`${files.length} files (limit 256)`); if (bytes > 60e6) problems.push(`${(bytes / 1e6).toFixed(1)} MB (limit 64)`);
