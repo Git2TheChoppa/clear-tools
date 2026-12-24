@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RNG, hashStr, clamp } from '../core/math.js';
 import { EXTRAS, CHARGES, COAT, SMALL } from '../content/wanted.js';
+import { MAYOR } from '../content/mayor.js';
 
 const SANS = '"National Park", "Trebuchet MS", sans-serif', SERIF = '"Newsreader", Georgia, serif';
 export function createWanted(G) {
@@ -51,7 +52,7 @@ export function createWanted(G) {
     const t = { hunters: 0, best: 0, bestName: '', stills: 0, bowls: 0, smashed: 0, goose: 0, cows: 0, deflects: 0, bonks: 0, bellows: 0, wet: 0, apples: 0, wallow: 0, ...run.tally, ...run.stats, loot: pr.loot.slice() }; const units = { dist: (m) => `${m.toFixed(1)} m` };
     const charges = CHARGES.map((c) => ({ w: c.on(t), c })).filter((q) => q.w > 0).sort((a, b) => b.w - a.w).slice(0, 5).map(({ c }) => c.text(t, units)); const lb = Math.round((P.mass * 2.2046) / 10) * 10, sh = P.scale * 2.06, inches = Math.round(sh * 39.37); const kin = []; if (run.cows.length) kin.push(...run.cows.slice(0, 2).map((c) => c.name)); if (run.cows.length > 2) kin.push(`${run.cows.length - 2} more`); if (run.calves.length) kin.push(run.calves.length === 1 ? `a calf named ${run.calves[0].name}` : `${run.calves.length} calves`); if (run.goose?.ally) kin.push('a goose');
     const about = `Male. ${lb.toLocaleString('en-US')} lb, ${Math.floor(inches / 12)}′${inches % 12}″ at the shoulder. ${COAT[run.coat] || COAT.none}. Last seen in: antlers.`; const r = new RNG(hashStr(run.name + run.gen)); const no = `No. ${String(100 + (hashStr(run.name) % 899)).padStart(4, '0')}`;
-    return { name: run.name, about, charges, kin: kin.length ? 'Known associates: ' + kin.join(', ') : '', bounty: bounty(), issued: r.pick(SMALL.issued), warning: r.pick(SMALL.warning), no, line: r.pick(SMALL.plea) };
+    return { name: G.mayor?.title(run) || run.name, about, charges, kin: kin.length ? 'Known associates: ' + kin.join(', ') : '', bounty: bounty(), issued: run.mayor ? MAYOR.issued : r.pick(SMALL.issued), warning: r.pick(SMALL.warning), no, line: r.pick(SMALL.plea) };
   }
   const wrap = (x, text, w) => { const out = []; let line = ''; for (const word of text.split(' ')) { const t = line ? line + ' ' + word : word; if (x.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; } out.push(line); return out; };
   /** Print it. -> canvas, 1080 x 1350 */

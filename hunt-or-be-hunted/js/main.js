@@ -24,6 +24,7 @@ import { createCoach } from './game/coach.js';
 import { createFlow } from './game/flow.js';
 import { createWanted } from './game/wanted.js';
 import { createSites } from './game/sites.js';
+import { createMayor } from './game/mayor.js';
 import { stubs } from './stubs/visual.js';
 import * as aiStubs from './stubs/ai.js';
 import * as uiStub from './stubs/ui.js';
@@ -59,7 +60,7 @@ async function boot() {
   await progress(0.92, 'Tuning the banjo'); G.audio = await load('audio', './audio/audio.js', aiStubs.audio);
   G.player = createPlayer(G); G.progression = createProgression(G); G.combat = createCombat(G); G.interact = createInteract(G);
   G.ai = { hunters: await load('hunters', './ai/hunters.js', aiStubs.hunters), moose: await load('moose', './ai/moose.js', aiStubs.moose), predators: await load('predators', './ai/predators.js', aiStubs.predators), goose: await load('goose', './ai/goose.js', aiStubs.goose) };
-  G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', './world/wildlife.js', aiStubs.wildlife); G.trophies = await load('trophies', './game/trophies.js', aiStubs.trophies); G.ui = await load('ui', './ui/ui.js', uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.wanted = createWanted(G); G.sites = createSites(G); G.progression.recompute();
+  G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', './world/wildlife.js', aiStubs.wildlife); G.trophies = await load('trophies', './game/trophies.js', aiStubs.trophies); G.ui = await load('ui', './ui/ui.js', uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.wanted = createWanted(G); G.sites = createSites(G); G.mayor = createMayor(G); G.progression.recompute();
   registerFood(); addEventListener('resize', () => G.quality.resize()); G.quality.resize(); G.events.emit('quality', G.quality); globalThis.claude?.hot?.snapshot?.(() => ({ v: 1 }));
   await progress(0.95, 'Shaders. It is always shaders'); if (!G.params.has('nowarm')) await warmUp();
   await progress(1, 'Ready'); if (G.params.has('dev') || G.params.has('auto')) globalThis.G = G; globalThis.hobhReady?.();

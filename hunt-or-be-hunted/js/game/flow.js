@@ -51,7 +51,7 @@ export function createFlow(G) {
   }; const bed = {};
   F.dayEnd = async () => {
     const run = G.run, d = D.day; G.state = 'modal'; G.input.enabled = false; G.input.releaseAll(); await G.ui.fade?.(1, 1.1); G.audio.music?.('paper'); run.stats.days++; S.data.records.days++; S.record('respect', pr.respect); S.record('hunters', run.stats.hunters); keepDaily(); const best = G.trailcam.pickBest(); const escaped = d.list.filter((e) => e.status !== 'launched');
-    const film = F.film(G.replay.forPhoto(best)); await G.ui.newspaper({ day: d, run, photo: best, photos: G.trailcam.photos.slice(), film, escaped, respect: pr.respect, level: pr.level, bounty: G.wanted.bounty(), next: run.daily ? null : D.preview() }); G.replay.end();
+    const film = F.film(G.replay.forPhoto(best)); await G.ui.newspaper({ day: d, run, photo: best, photos: G.trailcam.photos.slice(), film, escaped, respect: pr.respect, level: pr.level, bounty: G.wanted.bounty(), next: run.daily ? null : D.preview(), page: G.mayor.page(d, run) }); G.replay.end();
     while (pr.picks > 0) await F.perk(true); advance(); F.saveRun(); D.cleanup(); G.interact.clear();
   };
   /** Loop a clip into a canvas while a paper or menu covers the screen. -> {canvas (live 3:2 picture), clip, video: promise of {blob, ext} | null} or null. */
