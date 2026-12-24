@@ -34,8 +34,12 @@ export function create(G) {
         gl_Position = projectionMatrix * mv; }`,
     fragmentShader: GLSL_GLOBALS + GLSL_FOG + /* glsl */`
       uniform sampler2D map; varying vec2 vUv; varying vec4 vCol; varying vec3 vWP; varying float vLit;
-      void main(){ vec4 t = texture2D(map, vUv); float al = t.a * vCol.a; if (al < 0.004) discard; vec3 light = uSkyAmb.rgb*uSkyAmb.w*0.31831 + uSunCol.rgb*uSunCol.w*0.31831*0.55; vec3 c = t.rgb * vCol.rgb * mix(vec3(1.0), light, vLit); c = applyFog(c, vWP); gl_FragColor = vec4(c, al); #include <tonemapping_fragment>
+      void main(){ vec4 t = texture2D(map, vUv); float al = t.a * vCol.a; if (al < 0.004) discard; vec3 light = uSkyAmb.rgb*uSkyAmb.w*0.31831 + uSunCol.rgb*uSunCol.w*0.31831*0.55; vec3 c = t.rgb * vCol.rgb * mix(vec3(1.0), light, vLit); c = applyFog(c, vWP); gl_FragColor = vec4(c, al);
+      #include <tonemapping_fragment>
+      
+
       #include <colorspace_fragment>
+      
       }`,
   });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 20; G.scene.add(mesh);

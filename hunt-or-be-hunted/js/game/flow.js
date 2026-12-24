@@ -15,7 +15,7 @@ export function createFlow(G) {
   F.freshRun = (o = {}) => ({ v: 1, seed: o.daily ? hashStr('hobh ' + o.daily) : (Math.random() * 1e9) | 0, gen: 1, name: o.name || G.rng.pick(BULL_NAMES), coat: null, year: 1, season: 0, respect: 0, owned: [0], rivalBoost: {}, cows: [], calves: [], genes: [], roster: {}, fed: 0.4, mass: 380, killer: null, avenged: true, stats: { hunters: 0, best: 0, bestName: '', fights: 0, days: 0 }, ancestors: [], daily: o.daily || null });
   F.saveRun = () => { const r = G.run; if (!r || r.daily) return; r.mass = P.mass; S.data.run = JSON.parse(JSON.stringify({ ...r, prog: { xp: pr.xp, level: pr.level, need: pr.need, perks: pr.perks, loot: pr.loot, genes: pr.genes, respect: pr.respect } })); S.flush(); };
   F.loadRun = (r) => { G.run = JSON.parse(JSON.stringify(r)); pr.reset(); Object.assign(pr, r.prog); P.name = r.name; P.mass = r.mass; P.alive = true; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); };
-  F.begin = (run) => { G.run = run; pr.reset(); pr.genes = run.genes.slice(); P.name = run.name; P.mass = run.mass; P.alive = true; P.locked = null; P.hideRig = false; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); G.trailcam.reset(); G.rng = new RNG(run.seed); };
+  F.begin = (run) => { G.run = run; pr.reset(); pr.genes = run.genes.slice(); P.name = run.name; P.mass = run.mass; P.alive = true; P.locked = null; P.hideRig = false; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); G.trailcam.reset(); G.replay.reset(); G.rng = new RNG(run.seed); };
 
   // ---------- title ----------
   F.title = async () => {
@@ -34,16 +34,18 @@ export function createFlow(G) {
 
   // ---------- one season-day ----------
   F.day = async () => {
-    const run = G.run, first = !S.data.seen.coldopen && run.gen === 1 && run.year === 1 && run.season === 0; dead = null; sleeping = false; P.alive = true; P.hp = Math.max(P.hp, P.maxHp * 0.75); const spot = first ? PLACES.start : D.clearSpot(-60 + (run.season % 2) * 60, -118, 40, 30); P.teleport(spot.x, spot.z, yawTo(spot.x, spot.z, LAKE.x, LAKE.z)); G.trailcam.reset(); D.startDay({ coldOpen: first }); F.saveRun(); if (first) G.ui.hint?.('move');
+    const run = G.run, first = !S.data.seen.coldopen && run.gen === 1 && run.year === 1 && run.season === 0; dead = null; sleeping = false; P.alive = true; P.hp = Math.max(P.hp, P.maxHp * 0.75); const spot = first ? PLACES.start : D.clearSpot(-60 + (run.season % 2) * 60, -118, 40, 30); P.teleport(spot.x, spot.z, yawTo(spot.x, spot.z, LAKE.x, LAKE.z)); G.trailcam.reset(); G.replay.reset(); D.startDay({ coldOpen: first }); F.saveRun(); if (first) G.ui.hint?.('move');
     G.state = 'play'; G.input.enabled = true; G.vm.visible = true; if (first) F.coldOpen(); else { D.hold = false; G.ui.fade?.(1, 0); G.audio.music?.('ambient'); await wait(0.1); G.ui.fade?.(0, 1.6); G.ui.dayCard?.({ season: run.season, year: run.year, name: run.name, list: D.day.list, objectives: D.day.objectives }); G.narrate([N.autumn, N.winter, N.spring, N.summer][run.season][0], { delay: 2.5 }); }
     bed.item = G.interact.add({ at: P.pos, r: 9, prio: -2, label: 'Bed down until ' + ['winter', 'spring', 'summer', 'autumn'][run.season], hold: 1.3, can: () => D.canBed() && P.speed < 1.5, done: () => { sleeping = true; } });
     await until(() => dead || sleeping || D.day.over); G.interact.remove(bed.item); if (dead) return 'dead'; D.day.over = true; return 'slept';
   }; const bed = {};
   F.dayEnd = async () => {
     const run = G.run, d = D.day; G.state = 'modal'; G.input.enabled = false; G.input.releaseAll(); await G.ui.fade?.(1, 1.1); G.audio.music?.('paper'); run.stats.days++; S.data.records.days++; S.record('respect', pr.respect); S.record('hunters', run.stats.hunters); keepDaily(); const best = G.trailcam.pickBest(); const escaped = d.list.filter((e) => e.status !== 'launched');
-    await G.ui.newspaper({ day: d, run, photo: best, photos: G.trailcam.photos.slice(), escaped, respect: pr.respect, level: pr.level });
+    const film = F.film(G.replay.forPhoto(best)); await G.ui.newspaper({ day: d, run, photo: best, photos: G.trailcam.photos.slice(), film, escaped, respect: pr.respect, level: pr.level }); G.replay.end();
     while (pr.picks > 0) await F.perk(true); advance(); F.saveRun(); D.cleanup(); G.interact.clear();
   };
+  /** Loop a clip into a canvas while a paper or menu covers the screen. -> {canvas (live 3:2 picture), clip, video: promise of {blob, ext} | null} or null. */
+  F.film = (clip, w = 960) => { if (!clip || G.noRender) return null; const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = Math.round((w * 2) / 3); if (!G.replay.begin(clip, { frame: canvas, record: true })) return null; return { canvas, clip, video: clip.video }; };
   /** A daily hunt is one autumn day, same valley and people for everyone. Keep the best try. */
   function keepDaily() { const run = G.run; if (!run.daily) return; const o = S.data.daily[run.daily], v = { respect: pr.respect, best: run.stats.best, bestName: run.stats.bestName, hunters: run.stats.hunters, name: run.name }; if (!o || v.respect > o.respect) S.data.daily[run.daily] = v; const ks = Object.keys(S.data.daily).sort(); while (ks.length > 30) delete S.data.daily[ks.shift()]; S.flush(); }
   function advance() { const run = G.run; run.season++; if (run.season > 3) { run.season = 0; run.year++; } for (const c of run.calves) c.age++; const grown = run.calves.filter((c) => c.age >= 5); run.calves = run.calves.filter((c) => c.age < 5); for (const g of grown) E.emit('calf:grown', { calf: g }); P.hp = P.maxHp; P.stamina = 100; pr.recompute(); }

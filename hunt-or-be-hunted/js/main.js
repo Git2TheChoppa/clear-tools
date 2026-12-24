@@ -16,6 +16,7 @@ import { createProgression } from './game/progression.js';
 import { createInteract } from './game/interact.js';
 import { createDirector } from './game/director.js';
 import { createTrailcam } from './game/trailcam.js';
+import { createReplay } from './game/replay.js';
 import { createSenses } from './game/senses.js';
 import { createHud } from './game/hud.js';
 import { createNarrator } from './game/narrator.js';
@@ -50,19 +51,21 @@ async function boot() {
   await progress(0.3, 'Filling the lake'); G.ground = await load('ground', './world/ground.js', stubs.ground);
   await progress(0.42, 'Planting eleven thousand trees'); G.veg = await load('veg', './world/vegetation.js', stubs.veg);
   await progress(0.62, 'Combing the moose'); G.creatures = await load('creatures', './actors/creatures.js', stubs.creatures);
-  await progress(0.72, 'Issuing hunting licences'); G.humans = await load('humans', './actors/humans.js', stubs.humans);
+  await progress(0.72, 'Issuing hunting licences'); G.humans = await load('humans', './actors/humans.js', stubs.humans); remember(G.humans);
   await progress(0.8, 'Polishing your antlers'); G.viewmodel = await load('viewmodel', './actors/viewmodel.js', stubs.viewmodel);
   await progress(0.86, 'Pitching tents'); G.props = await load('props', './world/props.js', stubs.props); G.fx = (await import('./render/fx.js')).create(G);
   await progress(0.92, 'Tuning the banjo'); G.audio = await load('audio', './audio/audio.js', aiStubs.audio);
   G.player = createPlayer(G); G.progression = createProgression(G); G.combat = createCombat(G); G.interact = createInteract(G);
   G.ai = { hunters: await load('hunters', './ai/hunters.js', aiStubs.hunters), moose: await load('moose', './ai/moose.js', aiStubs.moose), predators: await load('predators', './ai/predators.js', aiStubs.predators) };
-  G.director = createDirector(G); G.trailcam = createTrailcam(G); G.wildlife = await load('wildlife', './world/wildlife.js', aiStubs.wildlife); G.trophies = await load('trophies', './game/trophies.js', aiStubs.trophies); G.ui = await load('ui', './ui/ui.js', uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.progression.recompute();
+  G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', './world/wildlife.js', aiStubs.wildlife); G.trophies = await load('trophies', './game/trophies.js', aiStubs.trophies); G.ui = await load('ui', './ui/ui.js', uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.progression.recompute();
   registerFood(); addEventListener('resize', () => G.quality.resize()); G.quality.resize(); G.events.emit('quality', G.quality); globalThis.claude?.hot?.snapshot?.(() => ({ v: 1 }));
   await progress(0.97, 'Shaders. It is always shaders'); if (!G.params.has('nowarm')) { try { G.sky.update?.(0.016); G.post.render(); } catch (e) { console.error('warm', e); } }
   await progress(1, 'Ready'); if (G.params.has('dev') || G.params.has('auto')) globalThis.G = G; G.booted = true; globalThis.hobhReady?.();
   if (G.params.has('scene')) (await import('./dev/scene.js')).setup(G); else G.flow.run(); G.input.bot = G.params.has('bot') ? (await import('./dev/bot.js')).createBot(G) : null;
   if (!G.params.has('manual')) requestAnimationFrame(tick);
 }
+/** People remember what they look like and what they last did, so the replay can cast a double. */
+function remember(H) { const spawn = H.spawn; H.spawn = (o = {}) => { const m = spawn.call(H, o); if (!m) return m; m.spec = o; m.last = {}; const up = m.update; m.update = (dt, st = {}) => { m.last.action = st.action; m.last.speed = st.speed; return up.call(m, dt, st); }; return m; }; }
 /** Plants are edible: a chewing interactable that follows whichever edible is nearest. */
 function registerFood() { let e = null; const at = { x: 0, z: 0 }; const P = G.player, names = { willow: 'willow', aspen: 'aspen shoots', fireweed: 'fireweed', lily: 'water lily', birch: 'dwarf birch', berry: 'blueberries', apple: 'fermented apples', mushroom: 'suspicious mushroom', pondweed: 'pondweed', lichen: 'lichen' }; let tick = 0; G.interact.add({ at, r: 3, repeat: true, hold: 0.62, eat: true, label: () => 'Eat ' + (names[e?.kind] || e?.kind || 'plants'), can: () => { if (++tick % 6 === 0 || !e || e.amount <= 0.05) e = G.veg.nearestEdible(P.pos.x, P.pos.z, 3); if (!e) return false; at.x = e.x; at.z = e.z; return P.swim < 0.5 || e.kind === 'lily' || e.kind === 'pondweed'; }, done: () => { const a = G.veg.bite(e, 0.34); if (a > 0) { G.viewmodel.bite?.(); G.events.emit('eat', { kind: e.kind, amount: a * 3, x: e.x, y: e.y, z: e.z }); } } }); const keep = G.interact.clear; const food = [...G.interact.list][0]; G.interact.clear = () => { keep(); G.interact.add(food); for (const w of layout.WALLOWS) G.interact.add({ x: w.x, z: w.z, r: w.r, label: 'Roll in the mud', hold: 1.4, can: () => (w.used ?? -1) !== G.director.day, done: () => { w.used = G.director.day; G.viewmodel.splatter?.('mud', 1); G.events.emit('wallow', { w }); } }); }; G.interact.clear(); }
 
@@ -72,12 +75,12 @@ function tick(now) { requestAnimationFrame(tick); const rdt = Math.min(0.1, last
 G.step = (rdt, { render = !G.noRender } = {}) => {
   G.frame++; G.rdt = rdt; G.real += rdt; G.input.begin();
   if (G._slow) { const s = G._slow; s.t += rdt; G.timeScale = s.t < s.hold ? s.scale : s.t < s.hold + s.ease ? s.scale + (1 - s.scale) * ((s.t - s.hold) / s.ease) ** 2 : 1; if (s.t >= s.hold + s.ease) G._slow = null; } else G.timeScale = 1;
-  let dt = rdt * G.timeScale; if (G._stop > 0) { G._stop -= rdt; dt *= 0.04; } const playing = G.state === 'play'; if (!playing && G.state !== 'title' && G.state !== 'mounted') dt = 0; G.dt = dt; G.time += dt; const uc = G.u.uClock.value; uc[0] = G.time; uc[1] = G.real; uc[2] = G.env.night; uc[3] = G.player.sniff;
+  let dt = rdt * G.timeScale; if (G._stop > 0) { G._stop -= rdt; dt *= 0.04; } const playing = G.state === 'play'; if (G.replay.stage) dt = G.replay.update(rdt); else if (!playing && G.state !== 'title' && G.state !== 'mounted') dt = 0; G.dt = dt; G.time += dt; const uc = G.u.uClock.value; uc[0] = G.time; uc[1] = G.real; uc[2] = G.env.night; uc[3] = G.player.sniff;
   if (playing && G.input.pressed('pause') && !G.player.locked?.noPause) openPause(); if (playing && G.input.pressed('map')) openMap();
-  if (playing && G.state === 'play') { const n = dt > 0.034 ? Math.ceil(dt / 0.034) : 1, h = dt / n; for (let i = 0; i < n; i++) { G.player.update(h); G.player.locked?.update?.(h); G.interact.update(h); G.director.update(h); G.ai.hunters.update(h); G.ai.moose.update(h); G.ai.predators.update(h); for (const a of G.actors.slice()) if (!a.removed) a.update(h); G.physics.update(h); G.combat.update(h); G.progression.update(h); if (i < n - 1) { G.input.look.x = G.input.look.y = 0; } } G.trailcam.update(); G.senses.update(dt); G.hudModel.update(dt); G.coach.update(dt); }
-  else if (G.state === 'title') G.flow.titleCam(rdt); else if (G.state === 'modal') G.player._sync(0);
+  if (playing && G.state === 'play') { const n = dt > 0.034 ? Math.ceil(dt / 0.034) : 1, h = dt / n; for (let i = 0; i < n; i++) { G.player.update(h); G.player.locked?.update?.(h); G.interact.update(h); G.director.update(h); G.ai.hunters.update(h); G.ai.moose.update(h); G.ai.predators.update(h); for (const a of G.actors.slice()) if (!a.removed) a.update(h); G.physics.update(h); G.combat.update(h); G.progression.update(h); G.replay.record(h); if (i < n - 1) { G.input.look.x = G.input.look.y = 0; } } G.trailcam.update(); G.senses.update(dt); G.hudModel.update(dt); G.coach.update(dt); }
+  else if (G.state === 'title') G.flow.titleCam(rdt); else if (G.state === 'modal' && !G.replay.stage) G.player._sync(0);
   runTasks(playing ? dt : 0, rdt); G.flow.update();
-  if (render) { G.sky.update(dt); G.ground.update?.(dt); G.veg.update?.(dt); G.creatures.update?.(dt); G.humans.update?.(dt); G.props.update?.(dt); G.wildlife.update?.(dt); G.senses.draw(dt); G.fx.update(dt); if (G.vm.visible) G.viewmodel.update(dt, G.player); G.audio.update?.(rdt); G.ui.update(rdt); G.post.update?.(rdt); G.renderer.info.reset(); const room = G.flow.room; if (room?.scene) G.post.render({ scene: room.scene, camera: room.camera, vm: false, overlay: false }); else G.post.render(); G.quality.tick(rdt); }
+  if (render) { G.sky.update(dt); G.ground.update?.(dt); G.veg.update?.(dt); G.creatures.update?.(dt); G.humans.update?.(dt); G.props.update?.(dt); G.wildlife.update?.(dt); G.senses.draw(dt); G.fx.update(dt); if (G.vm.visible) G.viewmodel.update(dt, G.player); G.audio.update?.(rdt); G.ui.update(rdt); G.post.update?.(rdt); G.renderer.info.reset(); const room = G.flow.room; if (room?.scene) G.post.render({ scene: room.scene, camera: room.camera, vm: false, overlay: false }); else G.post.render(); G.replay.capture(); G.quality.tick(rdt); }
   else { G.sky.update(dt); G.ui.update(rdt); }
   G.input.end();
 };
