@@ -35,7 +35,10 @@ import * as lines from './content/lines.js';
 const forced = new Set((G.params.get('stub') || '').split(',').filter(Boolean)); if (forced.has('all')) ['sky', 'ground', 'veg', 'creatures', 'humans', 'viewmodel', 'props', 'audio', 'ui', 'hunters', 'moose', 'predators', 'goose', 'wildlife', 'post'].forEach((k) => forced.add(k));
 G.content = { HUNTERS, lines };
 /** Load the real module, or its stub if it is missing, broken, or switched off with ?stub=name. */
-async function load(name, path, stub) { if (!forced.has(name)) { try { const m = await import(path); const inst = await m.create(G); if (inst) return inst; } catch (e) { console.error(`[module ${name}] using fallback for ${path}: ${e?.stack || e}`); G.failed.push(name); } } return stub(G); }
+async function load(name, get, stub) {
+  const t0 = performance.now(); let inst = null; if (!forced.has(name)) try { inst = await (await get()).create(G); } catch (e) { console.error(`[module ${name}] using the fallback: ${e?.stack || e}`); G.failed.push(name); }
+  inst ||= stub(G); (G.bootMs ??= {})[name] = Math.round(performance.now() - t0); return inst;
+}
 const progress = (p, label) => { globalThis.hobhProgress?.(p, label); return new Promise((r) => setTimeout(r, 0)); };
 
 // ---- timed waits that respect pause, slow motion and headless stepping ----
@@ -50,18 +53,18 @@ async function boot() {
   G.input = createInput(G, canvas); G.input.sens = G.save.data.settings.sens; G.input.invertY = G.save.data.settings.invertY;
   G.env = { tod: 7, season: 0, night: 0, sunDir: new THREE.Vector3(0.5, 0.5, 0.5), mist: 0.4, rain: 0, snowfall: 0, snowCover: 0, wet: 0, windDir: 0.9, windStrength: 0.3 };
   await progress(0.08, 'Raising the mountains'); G.layout = layout; G.terrain = buildHeightfield(); G.colliders = createColliders(G); G.physics = createPhysics(G); G.sight = (a, b) => sightLine(G, a.x, a.y, a.z, b.x, b.y, b.z);
-  G.post = await load('post', './render/post.js', stubs.post);
-  await progress(0.2, 'Lighting the sky'); G.sky = await load('sky', './world/sky.js', stubs.sky);
-  await progress(0.3, 'Filling the lake'); G.ground = await load('ground', './world/ground.js', stubs.ground);
-  await progress(0.42, 'Planting eleven thousand trees'); G.veg = await load('veg', './world/vegetation.js', stubs.veg);
-  await progress(0.62, 'Combing the moose'); G.creatures = await load('creatures', './actors/creatures.js', stubs.creatures);
-  await progress(0.72, 'Issuing hunting licences'); G.humans = await load('humans', './actors/humans.js', stubs.humans); remember(G.humans);
-  await progress(0.8, 'Polishing your antlers'); G.viewmodel = await load('viewmodel', './actors/viewmodel.js', stubs.viewmodel);
-  await progress(0.86, 'Pitching tents'); G.props = await load('props', './world/props.js', stubs.props); G.fx = (await import('./render/fx.js')).create(G);
-  await progress(0.92, 'Tuning the banjo'); G.audio = await load('audio', './audio/audio.js', aiStubs.audio);
+  G.post = await load('post', () => import('./render/post.js'), stubs.post);
+  await progress(0.2, 'Lighting the sky'); G.sky = await load('sky', () => import('./world/sky.js'), stubs.sky);
+  await progress(0.3, 'Filling the lake'); G.ground = await load('ground', () => import('./world/ground.js'), stubs.ground);
+  await progress(0.42, 'Planting eleven thousand trees'); G.veg = await load('veg', () => import('./world/vegetation.js'), stubs.veg);
+  await progress(0.62, 'Combing the moose'); G.creatures = await load('creatures', () => import('./actors/creatures.js'), stubs.creatures);
+  await progress(0.72, 'Issuing hunting licences'); G.humans = await load('humans', () => import('./actors/humans.js'), stubs.humans); remember(G.humans);
+  await progress(0.8, 'Polishing your antlers'); G.viewmodel = await load('viewmodel', () => import('./actors/viewmodel.js'), stubs.viewmodel);
+  await progress(0.86, 'Pitching tents'); G.props = await load('props', () => import('./world/props.js'), stubs.props); G.fx = (await import('./render/fx.js')).create(G);
+  await progress(0.92, 'Tuning the banjo'); G.audio = await load('audio', () => import('./audio/audio.js'), aiStubs.audio);
   G.player = createPlayer(G); G.progression = createProgression(G); G.combat = createCombat(G); G.interact = createInteract(G);
-  G.ai = { hunters: await load('hunters', './ai/hunters.js', aiStubs.hunters), moose: await load('moose', './ai/moose.js', aiStubs.moose), predators: await load('predators', './ai/predators.js', aiStubs.predators), goose: await load('goose', './ai/goose.js', aiStubs.goose) };
-  G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', './world/wildlife.js', aiStubs.wildlife); G.trophies = await load('trophies', './game/trophies.js', aiStubs.trophies); G.ui = await load('ui', './ui/ui.js', uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.wanted = createWanted(G); G.sites = createSites(G); G.mayor = createMayor(G); G.selfie = createSelfie(G); G.salt = createSalt(G); G.progression.recompute();
+  G.ai = { hunters: await load('hunters', () => import('./ai/hunters.js'), aiStubs.hunters), moose: await load('moose', () => import('./ai/moose.js'), aiStubs.moose), predators: await load('predators', () => import('./ai/predators.js'), aiStubs.predators), goose: await load('goose', () => import('./ai/goose.js'), aiStubs.goose) };
+  G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', () => import('./world/wildlife.js'), aiStubs.wildlife); G.trophies = await load('trophies', () => import('./game/trophies.js'), aiStubs.trophies); G.ui = await load('ui', () => import('./ui/ui.js'), uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.wanted = createWanted(G); G.sites = createSites(G); G.mayor = createMayor(G); G.selfie = createSelfie(G); G.salt = createSalt(G); G.progression.recompute();
   registerFood(); addEventListener('resize', () => G.quality.resize()); G.quality.resize(); G.events.emit('quality', G.quality); globalThis.claude?.hot?.snapshot?.(() => ({ v: 1 }));
   await progress(0.95, 'Shaders. It is always shaders'); if (!G.params.has('nowarm')) await warmUp();
   await progress(1, 'Ready'); if (G.params.has('dev') || G.params.has('auto')) globalThis.G = G; globalThis.hobhReady?.();
