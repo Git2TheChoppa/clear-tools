@@ -92,6 +92,6 @@ export function createFlow(G) {
     }
   };
   /** Called every rendered frame. */
-  F.update = () => { if (G.state === 'play' && pr.picks > 0 && !modal && !P.locked && P.alive && !P.charging && G.timeScale > 0.9 && !D.hold && G.combat.launches.every((r) => r.done || r.t > 2.2) && D.quiet > 1.5) F.perk(); if (F.room) F.room.update?.(G.rdt); };
+  F.update = () => { if (G.state === 'play' && pr.picks > 0 && !modal && !P.locked && P.alive && !P.charging && !G.salt?.stuck && G.timeScale > 0.9 && !D.hold && G.combat.launches.every((r) => r.done || r.t > 2.2) && D.quiet > 1.5) F.perk(); if (F.room) F.room.update?.(G.rdt); };
   return F;
 }

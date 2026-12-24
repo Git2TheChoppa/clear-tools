@@ -10,7 +10,7 @@ export function createPlayer(G) {
     hp: 100, maxHp: 100, stamina: 100, maxStamina: 100, mass: 380, rack: 92, musk: 10, senses: 1,
     speed: 0, gait: 0, grounded: true, vy: 0, swim: 0, underwater: 0, diving: false, breath: 1,
     windup: 0, winding: false, charging: false, chargeT: 0, chargeDur: 0, chargeYaw: 0, chargePower: 0, chargeSpeed: 0, chargeHits: 0, swipeT: 0, swipeSide: 1, kickT: 0, bellowT: 0, stun: 0, pressAt: -9,
-    still: 0, sneaking: false, galloping: false, sniff: 0, cover: 0, visibility: 0.5, noise: 0, lit: 1,
+    still: 0, eating: 0, eatLow: 0.6, lick: 0, sneaking: false, galloping: false, sniff: 0, cover: 0, visibility: 0.5, noise: 0, lit: 1,
     antlers: { size: 0.8, points: 8, seed: 7, velvet: 0, left: true, right: true }, effects: {}, locked: null, hideRig: false, god: false, lastHurt: -99, hurtDir: null,
     /** Set by the calendar/progression each time something changes. All multiplicative unless named +. */
     mods: null,
@@ -62,6 +62,7 @@ export function createPlayer(G) {
       if (I.pressed('jump') && P.grounded && !P.charging) { P.vy = 5.4; P.grounded = false; P.stamina -= 6; G.events.emit('player:jump'); }
       if (P.charging && my < -0.5) P.endCharge('cancel');
     } else if (!live) { P.winding = false; P.windup = 0; }
+    P.eating = damp(P.eating, P.eatingNow ? P.eatLow : live || P.locked ? P.lick : 0, 6, dt); P.lick = 0;
     P.sniff = damp(P.sniff, live && I.down('sniff') && !P.charging ? 1 : 0, 7, dt);
     // --- horizontal motion ---
     const depth = T.waterDepthAt(P.pos.x, P.pos.z), wl = T.waterHeightAt(P.pos.x, P.pos.z); const wade = smooth(0.4, 1.4, depth); P.swim = damp(P.swim, depth > 1.75 ? 1 : 0, 6, dt);

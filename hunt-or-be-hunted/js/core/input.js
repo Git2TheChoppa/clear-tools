@@ -44,7 +44,7 @@ export function createInput(G, canvas) {
   document.addEventListener('pointerlockerror', refused);
   addEventListener('touchstart', () => { I.device = 'touch'; }, { passive: true });
   const padPrev = {};
-  const PAD = { 7: 'attack', 6: 'sniff', 0: 'jump', 1: 'sneak', 2: 'use', 3: 'bellow', 5: 'kick', 4: 'kick', 10: 'sprint', 8: 'map', 9: 'pause' };
+  const PAD = { 7: 'attack', 6: 'sniff', 0: 'jump', 1: 'sneak', 2: 'use', 3: 'bellow', 5: 'kick', 4: 'kick', 10: 'sprint', 8: 'map', 9: 'pause', 12: 'photo' };
   function pollPad(add) { const g = navigator.getGamepads?.()?.[0]; if (!g) return; const dz = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84); add(dz(g.axes[0] || 0), -dz(g.axes[1] || 0)); const lx = dz(g.axes[2] || 0), ly = dz(g.axes[3] || 0); if (lx || ly) I.device = 'pad'; I.look.x += lx * Math.abs(lx) * 0.055 * I.sens; I.look.y += ly * Math.abs(ly) * 0.036 * I.sens * (I.invertY ? -1 : 1); for (const b in PAD) { const on = g.buttons[b]?.pressed || g.buttons[b]?.value > 0.4; if (on && !padPrev[b]) { I.device = 'pad'; I.press(PAD[b], 'pad' + b); } else if (!on && padPrev[b]) I.release(PAD[b], 'pad' + b); padPrev[b] = on; } }
   return I;
 }
