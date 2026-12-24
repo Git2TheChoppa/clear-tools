@@ -4,10 +4,10 @@ import { clamp, lerp, wrapPi, fwdX, fwdZ, dist2 } from '../core/math.js';
 
 const TOSS_BEFORE = 0.26, TOSS_AFTER = 0.34;     // real seconds around impact in which a click becomes an ANTLER TOSS
 export function createCombat(G) {
-  const P = G.player, bullets = [], launches = [], hitSet = new Set(); let combo = 0, comboT = 0, toss = null, bumpCool = 0;
+  const P = G.player, bullets = [], launches = [], hitSet = new Set(); let combo = 0, comboT = 0, toss = null, bumpCool = 0, clicks = 0, clickAt = -9;
   const C = { launches, bullets, combo: 0, last: null };
   const E = G.events;
-  E.on('player:charge:start', () => hitSet.clear()); E.on('player:swipe', () => { hitSet.clear(); sw = 0.2; }); E.on('player:kick', () => { hitSet.clear(); kk = 0.16; }); let sw = 0, kk = 0;
+  E.on('player:charge:start', () => { hitSet.clear(); clicks = 0; clickAt = -9; }); E.on('player:swipe', () => { hitSet.clear(); sw = 0.2; }); E.on('player:kick', () => { hitSet.clear(); kk = 0.16; }); let sw = 0, kk = 0;
 
   /** Central hit entry. The target's onHit(hit) may return {absorb:true} to shrug it off, or {launch:false} to handle it itself. */
   C.hit = (a, h) => {
@@ -17,7 +17,7 @@ export function createCombat(G) {
   /** Send a launchable actor flying. hit: {power 0..1, dirX, dirZ, kind, perfect, by, up?} */
   C.launch = (a, h) => {
     const m = P.mods, mine = h.by === P; const mass = mine ? Math.pow(P.mass / 380, 0.28) : 1; let v = (7.9 + 6.6 * clamp(h.power, 0, 1.3)) * (mine ? m.launch : 1) * mass / Math.pow(a.massK || 1, 0.5); if (h.kind === 'kick') v *= m.kick; if (h.perfect) v *= 1.2 * m.toss;
-    const ang = h.up ?? (h.perfect ? 0.72 : 0.58) + (Math.random() - 0.5) * 0.1; const s = a.pos; const spin = { x: -h.dirZ * (3 + Math.random() * 5) * (Math.random() < 0.75 ? 1 : -1), y: (Math.random() - 0.5) * 8, z: h.dirX * (3 + Math.random() * 5) };
+    const ang = h.up ?? (h.perfect ? 0.72 : 0.58) + (Math.random() - 0.5) * 0.1; const s = a.pos; const lop = mine && h.kind !== 'kick' && P.antlers.size > 0.2 && P.antlers.left !== P.antlers.right ? (P.antlers.left ? 0.34 : -0.34) : 0; if (lop) { const c = Math.cos(lop), q = Math.sin(lop), x = h.dirX; h.dirX = x * c - h.dirZ * q; h.dirZ = x * q + h.dirZ * c; } const spin = { x: -h.dirZ * (3 + Math.random() * 5) * (Math.random() < 0.75 ? 1 : -1), y: (Math.random() - 0.5) * 8, z: h.dirX * (3 + Math.random() * 5) };
     const rec = { actor: a, name: a.name, kind: h.kind, by: h.by, power: h.power, perfect: !!h.perfect, x: s.x, z: s.z, y: s.y, t: 0, real: G.real, dist: 0, maxH: 0, landing: null, done: false, bowled: 0, sneaky: !!h.sneaky, combo: 0 };
     a.launchedAt = G.time; const body = a.model.ragdoll({ vel: { x: h.dirX * v * Math.cos(ang), y: v * Math.sin(ang), z: h.dirZ * v * Math.cos(ang) }, spin, onContact: (kind, sp, it) => contact(rec, kind, sp, it) }); rec.body = body; a.body = body; launches.push(rec); C.last = rec;
     if (mine) { combo++; comboT = 7 * m.comboTime; rec.combo = combo; C.combo = combo; if (combo > 1) E.emit('combo', { n: combo }); }
@@ -25,17 +25,17 @@ export function createCombat(G) {
   };
   function contact(rec, kind, sp, it) {
     const p = rec.body.com; E.emit('body:contact', { rec, kind, speed: sp, x: p.x, y: p.y, z: p.z, it });
-    if (rec.landing || rec.t < 0.12) return; if (kind === 'stuck') { rec.landing = 'tree'; rec.airT = rec.t; } else if (kind === 'ground' || kind === 'water') { rec.landing = kind; rec.airT = rec.t; rec.flight = Math.hypot(p.x - rec.x, p.z - rec.z); E.emit('launch:land', rec); } else if ((kind === 'building' || kind === 'vehicle') && it && p.y > it.y + it.h - 0.6) { rec.landing = 'roof'; rec.airT = rec.t; E.emit('launch:land', rec); }
+    if (rec.landing || rec.t < 0.12) return; if (kind === 'stuck') { rec.landing = 'tree'; rec.airT = rec.t; } else if (kind === 'ground' || kind === 'water') { rec.landing = kind; rec.airT = rec.t; rec.flight = Math.hypot(p.x - rec.x, p.z - rec.z); E.emit('launch:land', rec); } else if (it?.ref?.landing) { rec.landing = it.ref.landing; rec.airT = rec.t; it.ref.onLand?.(rec); E.emit('launch:land', rec); } else if ((kind === 'building' || kind === 'vehicle') && it && p.y > it.y + it.h - 0.6) { rec.landing = 'roof'; rec.airT = rec.t; E.emit('launch:land', rec); }
   }
   /** Click landed inside the toss window after impact: boost everyone from that impact. */
   function doToss() { for (const r of toss.recs) { r.perfect = true; const b = r.body, k = 0.17 * P.mods.toss; b.push(b.vel.x * k, Math.max(2.2, b.vel.y * 0.3), b.vel.z * k); } E.emit('player:toss', { recs: toss.recs }); P.recoil(0.12); G.slowmo(0.18, 0.28, 0.6); toss = null; }
 
   function strike(a, kind, power, dirX, dirZ) {
-    if (hitSet.has(a)) return; hitSet.add(a); const early = G.real - P.pressAt < TOSS_BEFORE && G.real - P.pressAt > 0.0 && P.chargeT > 0.25; const perfect = kind === 'charge' && early; const sneaky = !!a.unaware;
+    if (hitSet.has(a)) return; hitSet.add(a); const perfect = kind === 'charge' && clicks === 1 && G.real - clickAt < TOSS_BEFORE; const sneaky = !!a.unaware;
     const r = C.hit(a, { kind, power, dirX, dirZ, perfect, sneaky }); const absorbed = r?.absorb; const big = kind === 'charge';
     if (absorbed) { if (big) { P.bonk(0.7); } return; }
     G.hitstop(big ? 85 : 45); P.addShake(big ? 0.95 : 0.45, 0.35); P.recoil(big ? 0.13 : 0.06); G.viewmodel?.impact?.(big ? 1 : 0.5);
-    if (r?.body) { if (big || power > 0.6) { G.slowmo(0.2, 0.32, 0.55); P.trackBody(r.body, 1.7); if (kind === 'charge') { if (perfect) E.emit('player:toss', { recs: [r] }); else { toss ??= { t: G.real, recs: [] }; toss.recs.push(r); } } } }
+    if (r?.body) { if (big || power > 0.6) { G.slowmo(0.2, 0.32, 0.55); P.trackBody(r.body, 1.7); if (kind === 'charge') { if (perfect) E.emit('player:toss', { recs: [r] }); else if (!clicks) { toss ??= { t: G.real, recs: [] }; toss.recs.push(r); } else E.emit('toss:early', { rec: r }); } } }
     P.chargeHits++; E.emit('player:hit', { target: a, kind, power, perfect, rec: r?.body ? r : null }); if (big && !P.mods.plow) { P.chargeT = Math.max(P.chargeT, P.chargeDur - 0.5); P.chargeSpeed *= 0.72; }
   }
   /** Called by the player controller when the body touches a solid. */
@@ -69,6 +69,7 @@ export function createCombat(G) {
 
   C.update = (dt) => {
     bumpCool = Math.max(0, bumpCool - dt); if (comboT > 0 && (comboT -= dt) <= 0) { if (combo > 1) E.emit('combo:end', { n: combo }); combo = C.combo = 0; }
+    if (P.charging && P.chargeT > 0.12 && !toss && G.input.pressed('attack')) { clicks++; clickAt = G.real; }
     if (toss) { if (G.input.pressed('attack')) doToss(); else if (G.real - toss.t > TOSS_AFTER + 0.1) toss = null; } C.tossOpen = toss ? clamp(1 - (G.real - toss.t) / (TOSS_AFTER + 0.1)) : 0;
     // contacts
     if (P.alive && !P.locked) {

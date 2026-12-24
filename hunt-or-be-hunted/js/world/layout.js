@@ -14,14 +14,14 @@ export const ROAD = { w: 2.7, pts: [[520, 30], [440, 22], [360, 40], [290, 30], 
 
 /** Territory 0 is yours from birth. The other seven each have a resident bull. */
 export const TERRITORIES = [
-  { id: 0, key: 'lake',     name: 'Loon Lake',        x: 10,   z: 5,    forest: 0.50, decid: 0.40, grass: 0.55 },
-  { id: 1, key: 'meadow',   name: 'The Big Meadow',   x: -290, z: -20,  forest: 0.05, decid: 0.75, grass: 1.00 },
-  { id: 2, key: 'cathedral',name: 'Birch Cathedral',  x: -270, z: 310,  forest: 0.72, decid: 0.95, grass: 0.55 },
-  { id: 3, key: 'spruce',   name: 'Blackspruce',      x: -10,  z: -300, forest: 0.96, decid: 0.04, grass: 0.20 },
-  { id: 4, key: 'ridge',    name: 'Widowmaker Ridge', x: -292, z: -292, forest: 0.40, decid: 0.10, grass: 0.45 },
-  { id: 5, key: 'burn',     name: 'The Burn',         x: 325,  z: -235, forest: 0.30, decid: 0.30, grass: 0.80 },
-  { id: 6, key: 'bog',      name: 'Mosquito Bog',     x: 295,  z: 265,  forest: 0.22, decid: 0.15, grass: 0.75 },
-  { id: 7, key: 'pines',    name: 'Whispering Pines', x: 30,   z: 330,  forest: 0.62, decid: 0.15, grass: 0.40 },
+  { id: 0, key: 'lake',     name: 'Loon Lake',        x: 10,   z: 5,    forest: 0.50, decid: 0.40, grass: 0.55, perk: 'Home' },
+  { id: 1, key: 'meadow',   name: 'The Big Meadow',   x: -290, z: -20,  forest: 0.05, decid: 0.75, grass: 1.00, bonus: { mul: { speed: 1.08 } }, perk: 'Room to run: +8% speed' },
+  { id: 2, key: 'cathedral',name: 'Birch Cathedral',  x: -270, z: 310,  forest: 0.72, decid: 0.95, grass: 0.55, bonus: { mul: { xp: 1.1 } }, perk: 'A better class of forest: +10% Respect' },
+  { id: 3, key: 'spruce',   name: 'Blackspruce',      x: -10,  z: -300, forest: 0.96, decid: 0.04, grass: 0.20, bonus: { mul: { stealth: 0.88 } }, perk: 'Dark in there: 12% harder to spot' },
+  { id: 4, key: 'ridge',    name: 'Widowmaker Ridge', x: -292, z: -292, forest: 0.40, decid: 0.10, grass: 0.45, bonus: { mul: { launch: 1.1 } }, perk: 'King of the hill: +10% launch power' },
+  { id: 5, key: 'burn',     name: 'The Burn',         x: 325,  z: -235, forest: 0.30, decid: 0.30, grass: 0.80, bonus: { mul: { armor: 0.92 } }, perk: 'Fireproof, mostly: 8% less damage' },
+  { id: 6, key: 'bog',      name: 'Mosquito Bog',     x: 295,  z: 265,  forest: 0.22, decid: 0.15, grass: 0.75, bonus: { mul: { heal: 1.25, swim: 1.2 } }, perk: 'All you can eat: food heals 25% more' },
+  { id: 7, key: 'pines',    name: 'Whispering Pines', x: 30,   z: 330,  forest: 0.62, decid: 0.15, grass: 0.40, bonus: { add: { slots: 1 } }, perk: 'So much garbage: +1 antler slot' },
 ];
 
 /** Named spots. r = clearing radius with no trees, flat = blend radius for flattened ground (0 = leave alone). */

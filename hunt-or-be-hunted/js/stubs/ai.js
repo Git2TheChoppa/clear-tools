@@ -40,3 +40,5 @@ export function predators(G) { return { spawnWolves(n, x, z, target) { return []
 export function audio(G) { return { play() {}, music() {}, update() {}, resume() {}, setVolumes() {} }; }
 /** Ambient animals with no gameplay weight: loons, ducks, jays, squirrels, dragonflies, distant geese. */
 export function wildlife(G) { return { update() {} }; }
+/** Trophies: things worth bragging about. list [{id,name,desc,hidden,got,when}]; emits 'trophy' {t}. */
+export function trophies(G) { return { list: [], update() {} }; }

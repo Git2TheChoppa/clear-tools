@@ -1,6 +1,6 @@
 // The spine: title -> cold open -> days and seasons -> mounted on a wall -> play on as your calf -> ...
 import * as THREE from 'three';
-import { clamp, lerp, smooth, yawTo, damp, RNG, fwdX, fwdZ } from '../core/math.js';
+import { clamp, lerp, smooth, yawTo, damp, RNG, hashStr, fwdX, fwdZ } from '../core/math.js';
 import { PLACES, LAKE } from '../world/layout.js';
 import { BULL_NAMES } from '../content/names.js';
 import { HUNTERS } from '../content/hunters.js';
@@ -12,7 +12,7 @@ export function createFlow(G) {
   const wait = (s) => G.wait(s), until = (f) => G.until(f);
 
   // ---------- run state ----------
-  F.freshRun = (o = {}) => ({ v: 1, seed: (Math.random() * 1e9) | 0, gen: 1, name: o.name || G.rng.pick(BULL_NAMES), coat: null, year: 1, season: 0, respect: 0, owned: [0], rivalBoost: {}, cows: [], calves: [], genes: [], roster: {}, fed: 0.4, mass: 380, killer: null, avenged: true, stats: { hunters: 0, best: 0, bestName: '', fights: 0, days: 0 }, ancestors: [], daily: o.daily || null });
+  F.freshRun = (o = {}) => ({ v: 1, seed: o.daily ? hashStr('hobh ' + o.daily) : (Math.random() * 1e9) | 0, gen: 1, name: o.name || G.rng.pick(BULL_NAMES), coat: null, year: 1, season: 0, respect: 0, owned: [0], rivalBoost: {}, cows: [], calves: [], genes: [], roster: {}, fed: 0.4, mass: 380, killer: null, avenged: true, stats: { hunters: 0, best: 0, bestName: '', fights: 0, days: 0 }, ancestors: [], daily: o.daily || null });
   F.saveRun = () => { const r = G.run; if (!r || r.daily) return; r.mass = P.mass; S.data.run = JSON.parse(JSON.stringify({ ...r, prog: { xp: pr.xp, level: pr.level, need: pr.need, perks: pr.perks, loot: pr.loot, genes: pr.genes, respect: pr.respect } })); S.flush(); };
   F.loadRun = (r) => { G.run = JSON.parse(JSON.stringify(r)); pr.reset(); Object.assign(pr, r.prog); P.name = r.name; P.mass = r.mass; P.alive = true; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); };
   F.begin = (run) => { G.run = run; pr.reset(); pr.genes = run.genes.slice(); P.name = run.name; P.mass = run.mass; P.alive = true; P.locked = null; P.hideRig = false; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); G.trailcam.reset(); G.rng = new RNG(run.seed); };
@@ -40,10 +40,12 @@ export function createFlow(G) {
     await until(() => dead || sleeping || D.day.over); G.interact.remove(bed.item); if (dead) return 'dead'; D.day.over = true; return 'slept';
   }; const bed = {};
   F.dayEnd = async () => {
-    const run = G.run, d = D.day; G.state = 'modal'; G.input.enabled = false; G.input.releaseAll(); await G.ui.fade?.(1, 1.1); G.audio.music?.('paper'); run.stats.days++; S.data.records.days++; S.record('respect', pr.respect); S.record('hunters', run.stats.hunters); const best = G.trailcam.pickBest(); const escaped = d.list.filter((e) => e.status !== 'launched');
+    const run = G.run, d = D.day; G.state = 'modal'; G.input.enabled = false; G.input.releaseAll(); await G.ui.fade?.(1, 1.1); G.audio.music?.('paper'); run.stats.days++; S.data.records.days++; S.record('respect', pr.respect); S.record('hunters', run.stats.hunters); keepDaily(); const best = G.trailcam.pickBest(); const escaped = d.list.filter((e) => e.status !== 'launched');
     await G.ui.newspaper({ day: d, run, photo: best, photos: G.trailcam.photos.slice(), escaped, respect: pr.respect, level: pr.level });
     while (pr.picks > 0) await F.perk(true); advance(); F.saveRun(); D.cleanup(); G.interact.clear();
   };
+  /** A daily hunt is one autumn day, same valley and people for everyone. Keep the best try. */
+  function keepDaily() { const run = G.run; if (!run.daily) return; const o = S.data.daily[run.daily], v = { respect: pr.respect, best: run.stats.best, bestName: run.stats.bestName, hunters: run.stats.hunters, name: run.name }; if (!o || v.respect > o.respect) S.data.daily[run.daily] = v; const ks = Object.keys(S.data.daily).sort(); while (ks.length > 30) delete S.data.daily[ks.shift()]; S.flush(); }
   function advance() { const run = G.run; run.season++; if (run.season > 3) { run.season = 0; run.year++; } for (const c of run.calves) c.age++; const grown = run.calves.filter((c) => c.age >= 5); run.calves = run.calves.filter((c) => c.age < 5); for (const g of grown) E.emit('calf:grown', { calf: g }); P.hp = P.maxHp; P.stamina = 100; pr.recompute(); }
 
   // ---------- instincts ----------
@@ -53,20 +55,25 @@ export function createFlow(G) {
   E.on('player:death', ({ by, kind }) => { if (dead) return; dead = { by, kind }; });
   F.death = async () => {
     const run = G.run, by = dead.by, def = by?.def; G.input.releaseAll(); G.slowmo(0.22, 1.2, 1); G.audio.music?.('silence'); await G.waitReal(2.6); await G.ui.fade?.(1, 0.9); G.state = 'mounted'; G.input.enabled = false; G.input.unlock();
-    const heirs = run.calves.slice(); const pregnant = run.cows.find((c) => c.pregnant); if (!heirs.length && pregnant) heirs.push({ ...D.makeCalf(pregnant), unborn: true }); const photo = G.trailcam.pickBest(); const human = by?.kind === 'hunter' && def; const killer = human ? { id: def.id, name: by.name } : null;
+    keepDaily(); const heirs = run.daily ? [] : run.calves.slice(); const pregnant = run.cows.find((c) => c.pregnant); if (!heirs.length && pregnant && !run.daily) heirs.push({ ...D.makeCalf(pregnant), unborn: true }); const photo = G.trailcam.pickBest(); const human = by?.kind === 'hunter' && def; const killer = human ? { id: def.id, name: by.name } : null;
     const entry = { name: run.name, gen: run.gen, year: run.year, season: run.season, respect: pr.respect, hunters: run.stats.hunters, best: run.stats.best, bestName: run.stats.bestName, by: by?.name || (by?.kind === 'wolf' ? 'Wolves' : by?.kind === 'bear' ? 'A bear' : 'Bad luck'), loot: pr.loot.slice(), antlers: { ...P.antlers }, when: Date.now() }; S.data.hall.unshift(entry); S.data.hall.length = Math.min(S.data.hall.length, 24); S.record('gen', run.gen); S.record('respect', pr.respect); S.record('hunters', run.stats.hunters);
     D.cleanup(); G.interact.clear(); G.vm.visible = false; F.room = human && G.props.room ? G.props.room.enter({ def, name: by.name, antlers: { ...P.antlers }, loot: pr.loot.slice(), moose: run.name, photos: G.trailcam.photos }) : null; E.emit('mounted', { entry, killer }); G.audio.music?.('mounted'); G.ui.fade?.(0, 1.4);
     const r = await G.ui.mounted({ entry, killer, def: human ? def : null, heirs, run, photo, hasRoom: !!F.room }); await G.ui.fade?.(1, 0.7); G.props.room?.exit?.(); F.room = null;
-    if (!r || r.action !== 'heir' || !heirs.length) { S.data.run = null; S.flush(); return false; }
+    if (!r || r.action !== 'heir' || !heirs.length) { if (!run.daily) S.data.run = null; S.flush(); return false; }
     const calf = r.calf || heirs[0]; const keep = pr.perks.slice().sort((a, b) => ['common', 'rare', 'legendary'].indexOf(PERK[b].rarity) - ['common', 'rare', 'legendary'].indexOf(PERK[a].rarity)).slice(0, Math.ceil(pr.perks.length / 2)); const next = { ...run, gen: run.gen + 1, name: calf.name, father: run.name, genes: calf.genes, coat: calf.genes.includes('albino') ? 'white' : calf.genes.includes('melan') ? 'black' : null, year: run.year + 2, season: 0, calves: [], cows: [], owned: run.owned.filter((t) => t === 0 || G.rng.chance(0.55)), killer: killer ? { ...killer, father: run.name } : null, avenged: !killer, mass: 370, fed: 0.45, ancestors: [...run.ancestors, { name: run.name, by: entry.by, hunters: run.stats.hunters }], stats: { ...run.stats } };
     const resp = pr.respect, lvl = Math.max(1, Math.ceil(pr.level / 2)); F.begin(next); pr.respect = resp; pr.level = lvl; pr.perks = keep; pr.recompute(); P.hp = P.maxHp; F.saveRun(); await G.ui.heirCard?.({ run: next, calf, keep: keep.map((k) => PERK[k]) }); return true;
   };
+
+  // ---------- challenge links: #beat-342-enormoose means "beat Enormoose's 34.2 m" ----------
+  const readHash = () => { const m = /^#beat-(\d{1,5})-([a-z0-9-]{1,40})$/i.exec(globalThis.location?.hash || ''); G.challenge = m ? { dist: m[1] / 10, name: m[2].split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '), beaten: false } : null; }; readHash(); addEventListener('hashchange', readHash);
+  /** The hash that dares somebody to beat a distance. */
+  F.challengeHash = (dist, name) => `#beat-${Math.max(1, Math.round(dist * 10))}-${String(name).normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'a-moose'}`;
 
   // ---------- main loop ----------
   F.run = async () => {
     for (;;) {
       const c = F.auto || (await F.title()); F.auto = null; if (c.action === 'continue' && S.data.run) F.loadRun(S.data.run); else F.begin(F.freshRun({ name: c.name, daily: c.daily }));
-      for (;;) { const r = await F.day(); if (r === 'dead') { if (!(await F.death())) break; } else await F.dayEnd(); if (F.quit) { F.quit = false; break; } }
+      for (;;) { const r = await F.day(); if (F.quit) { F.quit = false; await G.ui.fade?.(1, 0.4); break; } if (r === 'dead') { if (!(await F.death())) break; } else await F.dayEnd(); if (G.run.daily) break; }
     }
   };
   /** Called every rendered frame. */

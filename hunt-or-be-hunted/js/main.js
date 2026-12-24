@@ -19,6 +19,7 @@ import { createTrailcam } from './game/trailcam.js';
 import { createSenses } from './game/senses.js';
 import { createHud } from './game/hud.js';
 import { createNarrator } from './game/narrator.js';
+import { createCoach } from './game/coach.js';
 import { createFlow } from './game/flow.js';
 import { stubs } from './stubs/visual.js';
 import * as aiStubs from './stubs/ai.js';
@@ -55,7 +56,7 @@ async function boot() {
   await progress(0.92, 'Tuning the banjo'); G.audio = await load('audio', './audio/audio.js', aiStubs.audio);
   G.player = createPlayer(G); G.progression = createProgression(G); G.combat = createCombat(G); G.interact = createInteract(G);
   G.ai = { hunters: await load('hunters', './ai/hunters.js', aiStubs.hunters), moose: await load('moose', './ai/moose.js', aiStubs.moose), predators: await load('predators', './ai/predators.js', aiStubs.predators) };
-  G.director = createDirector(G); G.trailcam = createTrailcam(G); G.wildlife = await load('wildlife', './world/wildlife.js', aiStubs.wildlife); G.ui = await load('ui', './ui/ui.js', uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.progression.recompute();
+  G.director = createDirector(G); G.trailcam = createTrailcam(G); G.wildlife = await load('wildlife', './world/wildlife.js', aiStubs.wildlife); G.trophies = await load('trophies', './game/trophies.js', aiStubs.trophies); G.ui = await load('ui', './ui/ui.js', uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.progression.recompute();
   registerFood(); addEventListener('resize', () => G.quality.resize()); G.quality.resize(); G.events.emit('quality', G.quality); globalThis.claude?.hot?.snapshot?.(() => ({ v: 1 }));
   await progress(0.97, 'Shaders. It is always shaders'); if (!G.params.has('nowarm')) { try { G.sky.update?.(0.016); G.post.render(); } catch (e) { console.error('warm', e); } }
   await progress(1, 'Ready'); if (G.params.has('dev') || G.params.has('auto')) globalThis.G = G; G.booted = true; globalThis.hobhReady?.();
@@ -73,7 +74,7 @@ G.step = (rdt, { render = !G.noRender } = {}) => {
   if (G._slow) { const s = G._slow; s.t += rdt; G.timeScale = s.t < s.hold ? s.scale : s.t < s.hold + s.ease ? s.scale + (1 - s.scale) * ((s.t - s.hold) / s.ease) ** 2 : 1; if (s.t >= s.hold + s.ease) G._slow = null; } else G.timeScale = 1;
   let dt = rdt * G.timeScale; if (G._stop > 0) { G._stop -= rdt; dt *= 0.04; } const playing = G.state === 'play'; if (!playing && G.state !== 'title' && G.state !== 'mounted') dt = 0; G.dt = dt; G.time += dt; const uc = G.u.uClock.value; uc[0] = G.time; uc[1] = G.real; uc[2] = G.env.night; uc[3] = G.player.sniff;
   if (playing && G.input.pressed('pause') && !G.player.locked?.noPause) openPause(); if (playing && G.input.pressed('map')) openMap();
-  if (playing && G.state === 'play') { const n = dt > 0.034 ? Math.ceil(dt / 0.034) : 1, h = dt / n; for (let i = 0; i < n; i++) { G.player.update(h); G.player.locked?.update?.(h); G.interact.update(h); G.director.update(h); G.ai.hunters.update(h); G.ai.moose.update(h); G.ai.predators.update(h); for (const a of G.actors.slice()) if (!a.removed) a.update(h); G.physics.update(h); G.combat.update(h); G.progression.update(h); if (i < n - 1) { G.input.look.x = G.input.look.y = 0; } } G.trailcam.update(); G.senses.update(dt); G.hudModel.update(dt); }
+  if (playing && G.state === 'play') { const n = dt > 0.034 ? Math.ceil(dt / 0.034) : 1, h = dt / n; for (let i = 0; i < n; i++) { G.player.update(h); G.player.locked?.update?.(h); G.interact.update(h); G.director.update(h); G.ai.hunters.update(h); G.ai.moose.update(h); G.ai.predators.update(h); for (const a of G.actors.slice()) if (!a.removed) a.update(h); G.physics.update(h); G.combat.update(h); G.progression.update(h); if (i < n - 1) { G.input.look.x = G.input.look.y = 0; } } G.trailcam.update(); G.senses.update(dt); G.hudModel.update(dt); G.coach.update(dt); }
   else if (G.state === 'title') G.flow.titleCam(rdt); else if (G.state === 'modal') G.player._sync(0);
   runTasks(playing ? dt : 0, rdt); G.flow.update();
   if (render) { G.sky.update(dt); G.ground.update?.(dt); G.veg.update?.(dt); G.creatures.update?.(dt); G.humans.update?.(dt); G.props.update?.(dt); G.wildlife.update?.(dt); G.senses.draw(dt); G.fx.update(dt); if (G.vm.visible) G.viewmodel.update(dt, G.player); G.audio.update?.(rdt); G.ui.update(rdt); G.post.update?.(rdt); G.renderer.info.reset(); const room = G.flow.room; if (room?.scene) G.post.render({ scene: room.scene, camera: room.camera, vm: false, overlay: false }); else G.post.render(); G.quality.tick(rdt); }
