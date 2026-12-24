@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { G } from './core/context.js';
 import { createInput } from './core/input.js';
 import { createQuality } from './core/quality.js';
+import { createWarmup } from './core/warmup.js';
 import { createSave } from './core/save.js';
 import { createColliders, sightLine } from './core/colliders.js';
 import { buildHeightfield } from './world/heightfield.js';
@@ -39,7 +40,7 @@ async function load(name, get, stub) {
   const t0 = performance.now(); let inst = null; if (!forced.has(name)) try { inst = await (await get()).create(G); } catch (e) { console.error(`[module ${name}] using the fallback: ${e?.stack || e}`); G.failed.push(name); }
   inst ||= stub(G); (G.bootMs ??= {})[name] = Math.round(performance.now() - t0); return inst;
 }
-const progress = (p, label) => { globalThis.hobhProgress?.(p, label); return new Promise((r) => setTimeout(r, 0)); };
+const bootPage = document.getElementById('boot'); const progress = (p, label) => { if (document.getElementById('boot')) globalThis.hobhProgress?.(p, label); return new Promise((r) => setTimeout(r, 0)); };
 
 // ---- timed waits that respect pause, slow motion and headless stepping ----
 const tasks = []; G.wait = (s) => new Promise((r) => tasks.push({ t: s, r })); G.waitReal = (s) => new Promise((r) => tasks.push({ t: s, r, real: true })); G.until = (f) => new Promise((r) => tasks.push({ f, r }));
@@ -52,40 +53,29 @@ async function boot() {
   installGlobals(G); G.save = createSave(G); G.quality = createQuality(G); G.quality.detect(); const sq = G.save.data.settings.quality; if (sq !== 'auto' && !G.params.has('q')) { Object.assign(G.quality, (await import('./core/quality.js')).TIERS[sq], { tier: sq, auto: false }); }
   G.input = createInput(G, canvas); G.input.sens = G.save.data.settings.sens; G.input.invertY = G.save.data.settings.invertY;
   G.env = { tod: 7, season: 0, night: 0, sunDir: new THREE.Vector3(0.5, 0.5, 0.5), mist: 0.4, rain: 0, snowfall: 0, snowCover: 0, wet: 0, windDir: 0.9, windStrength: 0.3 };
-  await progress(0.08, 'Raising the mountains'); G.layout = layout; G.terrain = buildHeightfield(); G.colliders = createColliders(G); G.physics = createPhysics(G); G.sight = (a, b) => sightLine(G, a.x, a.y, a.z, b.x, b.y, b.z);
+  await progress(0.05, 'Raising the mountains'); G.layout = layout; G.terrain = buildHeightfield(); G.colliders = createColliders(G); G.physics = createPhysics(G); G.sight = (a, b) => sightLine(G, a.x, a.y, a.z, b.x, b.y, b.z);
   G.post = await load('post', () => import('./render/post.js'), stubs.post);
-  await progress(0.2, 'Lighting the sky'); G.sky = await load('sky', () => import('./world/sky.js'), stubs.sky);
-  await progress(0.3, 'Filling the lake'); G.ground = await load('ground', () => import('./world/ground.js'), stubs.ground);
-  await progress(0.42, 'Planting eleven thousand trees'); G.veg = await load('veg', () => import('./world/vegetation.js'), stubs.veg);
-  await progress(0.62, 'Combing the moose'); G.creatures = await load('creatures', () => import('./actors/creatures.js'), stubs.creatures);
-  await progress(0.72, 'Issuing hunting licences'); G.humans = await load('humans', () => import('./actors/humans.js'), stubs.humans); remember(G.humans);
-  await progress(0.8, 'Polishing your antlers'); G.viewmodel = await load('viewmodel', () => import('./actors/viewmodel.js'), stubs.viewmodel);
-  await progress(0.86, 'Pitching tents'); G.props = await load('props', () => import('./world/props.js'), stubs.props); G.fx = (await import('./render/fx.js')).create(G);
-  await progress(0.92, 'Tuning the banjo'); G.audio = await load('audio', () => import('./audio/audio.js'), aiStubs.audio);
+  await progress(0.1, 'Lighting the sky'); G.sky = await load('sky', () => import('./world/sky.js'), stubs.sky);
+  await progress(0.14, 'Filling the lake'); G.ground = await load('ground', () => import('./world/ground.js'), stubs.ground);
+  await progress(0.26, 'Planting eleven thousand trees'); G.veg = await load('veg', () => import('./world/vegetation.js'), stubs.veg);
+  await progress(0.38, 'Combing the moose'); G.creatures = await load('creatures', () => import('./actors/creatures.js'), stubs.creatures);
+  await progress(0.44, 'Issuing hunting licences'); G.humans = await load('humans', () => import('./actors/humans.js'), stubs.humans); remember(G.humans);
+  await progress(0.47, 'Polishing your antlers'); G.viewmodel = await load('viewmodel', () => import('./actors/viewmodel.js'), stubs.viewmodel);
+  await progress(0.5, 'Pitching tents'); G.props = await load('props', () => import('./world/props.js'), stubs.props); G.fx = (await import('./render/fx.js')).create(G);
+  await progress(0.55, 'Tuning the banjo'); G.audio = await load('audio', () => import('./audio/audio.js'), aiStubs.audio);
   G.player = createPlayer(G); G.progression = createProgression(G); G.combat = createCombat(G); G.interact = createInteract(G);
   G.ai = { hunters: await load('hunters', () => import('./ai/hunters.js'), aiStubs.hunters), moose: await load('moose', () => import('./ai/moose.js'), aiStubs.moose), predators: await load('predators', () => import('./ai/predators.js'), aiStubs.predators), goose: await load('goose', () => import('./ai/goose.js'), aiStubs.goose) };
   G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', () => import('./world/wildlife.js'), aiStubs.wildlife); G.trophies = await load('trophies', () => import('./game/trophies.js'), aiStubs.trophies); G.ui = await load('ui', () => import('./ui/ui.js'), uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.wanted = createWanted(G); G.sites = createSites(G); G.mayor = createMayor(G); G.selfie = createSelfie(G); G.salt = createSalt(G); G.progression.recompute();
   registerFood(); addEventListener('resize', () => G.quality.resize()); G.quality.resize(); G.events.emit('quality', G.quality); globalThis.claude?.hot?.snapshot?.(() => ({ v: 1 }));
-  await progress(0.95, 'Shaders. It is always shaders'); if (!G.params.has('nowarm')) await warmUp();
+  const free = G.params.has('scene'), warm = G.params.has('nowarm') ? null : createWarmup(G); G.ready = () => (warm ? wait(warm) : null); if (!free) G.flow.run(); await progress(0.6, 'Shaders. It is always shaders'); await warm?.start((k) => progress(0.6 + 0.4 * k)); if (free) await warm?.done();
   await progress(1, 'Ready'); if (G.params.has('dev') || G.params.has('auto')) globalThis.G = G; globalThis.hobhReady?.();
-  if (G.params.has('scene')) (await import('./dev/scene.js')).setup(G); else G.flow.run(); G.input.bot = G.params.has('bot') ? (await import('./dev/bot.js')).createBot(G) : null; G.booted = true;
+  if (free) (await import('./dev/scene.js')).setup(G); G.input.bot = G.params.has('bot') ? (await import('./dev/bot.js')).createBot(G) : null; G.booted = true;
   if (!G.params.has('manual')) requestAnimationFrame(tick);
 }
-/** Show every kind of animal and person to the graphics card once, so shaders compile now and not in the middle of the first charge. */
-async function warmUp() {
-  const { spawnGoose } = await import('./actors/goose.js');
-  const c = G.camera, p = layout.PLACES.start, y = G.terrain.heightAt(p.x, p.z); let i = 0; const draw = () => { G.sky.update(0.016); for (const k of ['ground', 'veg', 'creatures', 'humans', 'props']) G[k].update?.(0.016); G.viewmodel.update(0.016, G.player); G.fx.update(0.016); G.renderer.info.reset(); G.post.render(); };
-  const stage = (make) => { const cast = []; for (const f of make) try { const m = f(), a = -2.4 + ((i % 9) - 4) * 0.13, d = 8 + (i++ % 3) * 2, x = p.x - Math.sin(a) * d, z = p.z - Math.cos(a) * d; m.group.position.set(x, G.terrain.heightAt(x, z), z); m.update?.(0.016, { speed: 1, action: 'walk' }); cast.push(m); } catch (e) { console.warn('warm-up', e); } try { draw(); } catch (e) { console.error('warm-up', e); } for (const m of cast) m.dispose?.(); };
-  const animals = ['bull', 'cow', 'calf', 'wolf', 'bear', 'costume'].map((k) => () => G.creatures.spawn(k, k === 'bull' ? { antlers: { size: 1, points: 12, seed: 3 } } : {})).concat(() => spawnGoose(G)), people = Object.values(HUNTERS).map((d) => () => G.humans.spawn({ ...d.outfit, scale: d.scale, armed: d.weapon !== 'none', weapon: d.weapon }));
-  c.position.set(p.x, y + 2.2, p.z); c.rotation.set(0, -2.4, 0, 'YXZ'); c.updateMatrixWorld(); G.fx.burst({ x: p.x + 6, y: y + 1.5, z: p.z + 6, n: 4 }); await compileAll([...animals, ...people]); stage([]); await progress(0.97);
-  stage(animals); await progress(0.985);
-  stage(people); G.fx.clear(); await progress(0.99); G.quality.bench(draw);
-}
-/** Hand every shader to the graphics driver at once and wait without freezing the page. Drivers compile them side by side; one by one, on first use, takes several times as long. */
-async function compileAll(make) {
-  const cast = [], R = G.renderer, rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), t0 = performance.now(); for (const f of make) try { cast.push(f()); } catch (e) { console.warn('warm-up', e); }
-  try { for (const m of cast) m.update?.(0.016, { speed: 1, action: 'walk' }); G.sky.update(0.016); const ask = R.extensions.has('KHR_parallel_shader_compile') ? (s, c) => R.compileAsync(s, c) : (s, c) => R.compile(s, c); R.setRenderTarget(rt); const jobs = [ask(G.scene, G.camera), ask(G.vm.scene, G.vm.camera)]; R.setRenderTarget(null); jobs.push(ask(G.overlay, G.camera)); await Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, 20000))]); } catch (e) { console.warn('warm-up', e); }
-  R.setRenderTarget(null); for (const m of cast) m.dispose?.(); rt.dispose(); G.compiled = { ms: Math.round(performance.now() - t0), programs: R.info.programs.length };
+/** Play was pressed. Usually everything is ready by then. If not, bring the loading page back until it is. */
+async function wait(warm) {
+  let page = null, at = 0; const late = setTimeout(() => { page = bootPage?.cloneNode(true); if (!page) return; document.getElementById('boot')?.remove(); page.classList.remove('done', 'failed'); document.body.append(page); progress(at, 'Getting Gary out of the car'); }, 400);
+  await warm.done((k) => { at = k; progress(k); }); clearTimeout(late); if (page) { page.classList.add('done'); setTimeout(() => page.remove(), 900); }
 }
 /** People remember what they look like and what they last did, so the replay can cast a double. */
 function remember(H) { const spawn = H.spawn; H.spawn = (o = {}) => { const m = spawn.call(H, o); if (!m) return m; m.spec = o; m.last = {}; const up = m.update; m.update = (dt, st = {}) => { m.last.action = st.action; m.last.speed = st.speed; return up.call(m, dt, st); }; return m; }; }

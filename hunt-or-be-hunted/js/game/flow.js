@@ -86,7 +86,7 @@ export function createFlow(G) {
   // ---------- main loop ----------
   F.run = async () => {
     for (;;) {
-      const c = F.auto || (await F.title()); F.auto = null; if (c.action === 'continue' && S.data.run) F.loadRun(S.data.run); else F.begin(F.freshRun({ name: c.name, daily: c.daily, bull: c.daily ? null : c.bull }));
+      const c = F.auto || (await F.title()); F.auto = null; if (!G.params.has('auto')) await G.ui.fade?.(1, 0.35); await G.ready?.(); if (c.action === 'continue' && S.data.run) F.loadRun(S.data.run); else F.begin(F.freshRun({ name: c.name, daily: c.daily, bull: c.daily ? null : c.bull }));
       for (;;) { const r = await F.day(); if (F.quit) { F.quit = false; await G.ui.fade?.(1, 0.4); break; } if (r === 'dead') { if (!(await F.death())) break; } else await F.dayEnd(); if (G.run.daily) break; }
     }
   };

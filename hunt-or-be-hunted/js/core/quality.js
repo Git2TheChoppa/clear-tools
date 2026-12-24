@@ -8,12 +8,12 @@ export const TIERS = {
 export function createQuality(G) {
   const Q = { tier: 'high', auto: true, scale: 1, mobile: false, ...TIERS.high };
   let acc = 0, n = 0, bad = 0, good = 0;
-  Q.set = (tier, auto = false) => { Object.assign(Q, TIERS[tier], { tier, auto, scale: 1 }); G.events.emit('quality', Q); Q.resize(); };
+  Q.set = (tier, auto = false) => { Object.assign(Q, TIERS[tier], { tier, auto, scale: 1 }); if (auto) { G.save.data.settings.found = tier; G.save.flush(); } G.events.emit('quality', Q); Q.resize(); };
   Q.detect = () => {
     const ua = navigator.userAgent || ''; Q.mobile = /Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
     let gpu = ''; try { const gl = G.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); } catch { /* fine */ }
     Q.gpu = gpu; const strong = /RTX|RX (6|7|8|9)\d{3}|Apple M\d|GTX 1[06]\d0|Radeon Pro|Arc/i.test(gpu), weak = /Intel(?!.*(Iris|Arc|Xe))|UHD|HD Graphics|SwiftShader|llvmpipe|Mali-[GT][3-6]|Adreno \(TM\) [3-5]/i.test(gpu);
-    let t = Q.mobile ? (weak ? 'low' : 'medium') : strong ? 'high' : weak ? 'low' : 'medium'; const want = G.params.get('q'); if (want && TIERS[want]) t = want; Object.assign(Q, TIERS[t], { tier: t });
+    let t = Q.mobile ? (weak ? 'low' : 'medium') : strong ? 'high' : weak ? 'low' : 'medium'; const last = G.save.data.settings.found; if (TIERS[last]) t = last; /* what suited this machine the last time */ const want = G.params.get('q'); if (want && TIERS[want]) t = want; Object.assign(Q, TIERS[t], { tier: t });
   };
   Q.pixelRatio = () => Math.min(Q.px * (Q.mobile ? 1.5 : 1), Math.max(0.5, window.devicePixelRatio || 1)) * Q.scale; // phones have few CSS pixels
   Q.resize = () => { const w = innerWidth || 1280, h = innerHeight || 720; G.width = w; G.height = h; G.renderer.setPixelRatio(Q.pixelRatio()); G.renderer.setSize(w, h, false); if (G.camera) { G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); } if (G.vm) { G.vm.camera.aspect = w / h; G.vm.camera.updateProjectionMatrix(); } G.events.emit('resize', { w, h, pr: Q.pixelRatio() }); };
@@ -26,7 +26,7 @@ export function createQuality(G) {
   let rest = 0, tried = 0, raised = -99;
   /** Feed real frame times. Lowers resolution first, then drops a tier. Climbs back when things calm down, and stops trying where it failed before. */
   Q.tick = (rdt) => {
-    if (!Q.auto || G.params.has('q') || document.hidden || rdt > 0.25) return; acc += rdt; n++; if (acc < 1.2) return; const ms = (acc / n) * 1000; acc = n = 0; rest -= 1.2;
+    if (!Q.auto || Q.hold || G.params.has('q') || document.hidden || rdt > 0.25) return; acc += rdt; n++; if (acc < 1.2) return; const ms = (acc / n) * 1000; acc = n = 0; rest -= 1.2;
     if (ms > 21.5) { bad++; good = 0; } else if (ms < 17.8) { good++; bad = 0; } else { bad = Math.max(0, bad - 1); good = 0; }
     if (bad >= 2) {
       bad = 0; if (G.real - raised < 12) rest = 45 * ++tried;
