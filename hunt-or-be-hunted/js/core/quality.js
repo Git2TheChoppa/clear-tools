@@ -15,7 +15,7 @@ export function createQuality(G) {
     Q.gpu = gpu; const strong = /RTX|RX (6|7|8|9)\d{3}|Apple M\d|GTX 1[06]\d0|Radeon Pro|Arc/i.test(gpu), weak = /Intel(?!.*(Iris|Arc|Xe))|UHD|HD Graphics|SwiftShader|llvmpipe|Mali-[GT][3-6]|Adreno \(TM\) [3-5]/i.test(gpu);
     let t = Q.mobile ? (weak ? 'low' : 'medium') : strong ? 'high' : weak ? 'low' : 'medium'; const want = G.params.get('q'); if (want && TIERS[want]) t = want; Object.assign(Q, TIERS[t], { tier: t });
   };
-  Q.pixelRatio = () => Math.min(Q.px, Math.max(0.5, (window.devicePixelRatio || 1) * (Q.mobile ? 0.62 : 1))) * Q.scale;
+  Q.pixelRatio = () => Math.min(Q.px * (Q.mobile ? 1.5 : 1), Math.max(0.5, window.devicePixelRatio || 1)) * Q.scale; // phones have few CSS pixels
   Q.resize = () => { const w = innerWidth || 1280, h = innerHeight || 720; G.width = w; G.height = h; G.renderer.setPixelRatio(Q.pixelRatio()); G.renderer.setSize(w, h, false); if (G.camera) { G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); } if (G.vm) { G.vm.camera.aspect = w / h; G.vm.camera.updateProjectionMatrix(); } G.events.emit('resize', { w, h, pr: Q.pixelRatio() }); };
   /** Feed real frame times. Lowers resolution first, then drops a tier; climbs back slowly. */
   Q.tick = (rdt) => {

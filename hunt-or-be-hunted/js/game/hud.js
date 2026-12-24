@@ -1,4 +1,12 @@
-// Fills G.hud with plain data every step. The UI only reads it. Shape: see docs/CONTRACT.md section 6.
+// Fills G.hud with plain data every step. The UI only reads it.
+//   prompt  null | {action, label, hold, progress 0..1}
+//   threats [{id, name, kind, angle (rad from view centre, + = right), dist, level 0..1 aim progress, aiming, detect 0..1}]
+//   scents  [{id, kind human|cow|rival|predator|fake|family, name, x,y,z, dist, strength 0..1, focus, lines, total}]   while sniffing
+//   markers [{id, type hunter|cow|call|rival|calf|danger|wallow|place|loot, x,z, angle, dist, label, pulse, fade}]     compass
+//   launch  null | {name, dist, height, perfect, done, landing, record, t, bowled}      toss 0..1 = click now for an antler toss
+//   fight   null | {phase stare|charge|lock|won|lost, name, title, level, you, them, push -1..1, balance -1..1, opening 0..1, surge 0..1}   by game/fight.js
+//   court   null | {phase intro|dance|won|lost, name, gene, beats, time, bpm, interest 0..1}                             by game/court.js
+//   combo n · alert 0..5 · clock {tod, season, year, left} · zone {name, owned} · wind {angle, strength} · still 0..1 (you are a tree)
 import { clamp, wrapPi, yawTo, smooth } from '../core/math.js';
 import { TERRITORIES } from '../world/layout.js';
 export function createHud(G) {

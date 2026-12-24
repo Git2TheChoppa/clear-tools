@@ -99,7 +99,7 @@ export function createReplay(G) {
   }
   /** Record one round of the loop. s.clip.video resolves to {blob, ext} or null. */
   function film(s) {
-    const make = s.frame.captureStream && globalThis.MediaRecorder; const type = make && ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)); if (!type) { s.clip.video = Promise.resolve(null); return; }
+    const make = s.frame.captureStream && globalThis.MediaRecorder; const type = make && ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t)); if (!type) { s.clip.video = Promise.resolve(null); return; }
     s.clip.video = new Promise((done) => {
       try {
         const st = s.frame.captureStream(30), sound = G.audio.tape?.(); if (sound) for (const t of sound.getAudioTracks()) st.addTrack(t); const rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 6e6 }), bits = [];

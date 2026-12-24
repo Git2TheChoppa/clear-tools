@@ -1,5 +1,5 @@
 // G is the one shared context object. Every module receives it and hangs its public API on it.
-// See docs/CONTRACT.md for who owns what.
+// See README.md for the map of the code.
 import * as THREE from 'three';
 import { Emitter } from './events.js';
 import { RNG } from './math.js';
@@ -33,7 +33,7 @@ export const G = {
     uPlayerP: v4(),            // xyz player ground position, w speed
   },
 
-  // Plain-data HUD model. Game code writes it every frame, ui/ only reads it. Shape in docs/CONTRACT.md
+  // Plain-data HUD model. Game code writes it every frame, ui/ only reads it. Shape at the top of js/game/hud.js
   hud: {},
 
   addActor(a) { this.actors.push(a); return a; },

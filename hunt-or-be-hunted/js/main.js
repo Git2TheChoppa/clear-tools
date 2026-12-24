@@ -59,10 +59,18 @@ async function boot() {
   G.ai = { hunters: await load('hunters', './ai/hunters.js', aiStubs.hunters), moose: await load('moose', './ai/moose.js', aiStubs.moose), predators: await load('predators', './ai/predators.js', aiStubs.predators) };
   G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', './world/wildlife.js', aiStubs.wildlife); G.trophies = await load('trophies', './game/trophies.js', aiStubs.trophies); G.ui = await load('ui', './ui/ui.js', uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.progression.recompute();
   registerFood(); addEventListener('resize', () => G.quality.resize()); G.quality.resize(); G.events.emit('quality', G.quality); globalThis.claude?.hot?.snapshot?.(() => ({ v: 1 }));
-  await progress(0.97, 'Shaders. It is always shaders'); if (!G.params.has('nowarm')) { try { G.sky.update?.(0.016); G.post.render(); } catch (e) { console.error('warm', e); } }
-  await progress(1, 'Ready'); if (G.params.has('dev') || G.params.has('auto')) globalThis.G = G; G.booted = true; globalThis.hobhReady?.();
-  if (G.params.has('scene')) (await import('./dev/scene.js')).setup(G); else G.flow.run(); G.input.bot = G.params.has('bot') ? (await import('./dev/bot.js')).createBot(G) : null;
+  await progress(0.95, 'Shaders. It is always shaders'); if (!G.params.has('nowarm')) await warmUp();
+  await progress(1, 'Ready'); if (G.params.has('dev') || G.params.has('auto')) globalThis.G = G; globalThis.hobhReady?.();
+  if (G.params.has('scene')) (await import('./dev/scene.js')).setup(G); else G.flow.run(); G.input.bot = G.params.has('bot') ? (await import('./dev/bot.js')).createBot(G) : null; G.booted = true;
   if (!G.params.has('manual')) requestAnimationFrame(tick);
+}
+/** Show every kind of animal and person to the graphics card once, so shaders compile now and not in the middle of the first charge. */
+async function warmUp() {
+  const c = G.camera, p = layout.PLACES.start, y = G.terrain.heightAt(p.x, p.z); let i = 0; const draw = () => { G.sky.update(0.016); for (const k of ['ground', 'veg', 'creatures', 'humans', 'props']) G[k].update?.(0.016); G.viewmodel.update(0.016, G.player); G.fx.update(0.016); G.renderer.info.reset(); G.post.render(); };
+  const stage = (make) => { const cast = []; for (const f of make) try { const m = f(), a = -2.4 + ((i % 9) - 4) * 0.13, d = 8 + (i++ % 3) * 2, x = p.x - Math.sin(a) * d, z = p.z - Math.cos(a) * d; m.group.position.set(x, G.terrain.heightAt(x, z), z); m.update?.(0.016, { speed: 1, action: 'walk' }); cast.push(m); } catch (e) { console.warn('warm-up', e); } try { draw(); } catch (e) { console.error('warm-up', e); } for (const m of cast) m.dispose?.(); };
+  c.position.set(p.x, y + 2.2, p.z); c.rotation.set(0, -2.4, 0, 'YXZ'); c.updateMatrixWorld(); G.fx.burst({ x: p.x + 6, y: y + 1.5, z: p.z + 6, n: 4 }); stage([]); await progress(0.97);
+  stage(['bull', 'cow', 'calf', 'wolf', 'bear', 'costume'].map((k) => () => G.creatures.spawn(k, k === 'bull' ? { antlers: { size: 1, points: 12, seed: 3 } } : {}))); await progress(0.985);
+  stage(Object.values(HUNTERS).map((d) => () => G.humans.spawn({ ...d.outfit, scale: d.scale, armed: d.weapon !== 'none', weapon: d.weapon }))); G.fx.clear();
 }
 /** People remember what they look like and what they last did, so the replay can cast a double. */
 function remember(H) { const spawn = H.spawn; H.spawn = (o = {}) => { const m = spawn.call(H, o); if (!m) return m; m.spec = o; m.last = {}; const up = m.update; m.update = (dt, st = {}) => { m.last.action = st.action; m.last.speed = st.speed; return up.call(m, dt, st); }; return m; }; }

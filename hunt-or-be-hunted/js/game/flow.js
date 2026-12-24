@@ -26,10 +26,19 @@ export function createFlow(G) {
   F.titleCam = (dt) => { F.titleT += dt; const s = F.titleSpot, a = -0.5 + Math.sin(F.titleT * 0.05) * 0.22, r = 9.5 + Math.sin(F.titleT * 0.037) * 1.2; const base = Math.atan2(s.cz - LAKE.z, s.cx - LAKE.x) + a; const x = s.x + Math.cos(base) * r, z = s.z + Math.sin(base) * r, y = Math.max(G.terrain.heightAt(x, z), 0) + 1.5 + Math.sin(F.titleT * 0.09) * 0.25; const c = G.camera; c.position.set(x, y, z); c.lookAt(s.x + (LAKE.x - s.x) * 0.06, y + 0.55, s.z + (LAKE.z - s.z) * 0.06); if (c.fov !== 46) { c.fov = 46; c.updateProjectionMatrix(); } c.updateMatrixWorld(); F.titleMoose?.update(dt, { speed: 0, action: Math.sin(F.titleT * 0.13) > 0.2 ? 'graze' : 'idle', t: F.titleT, headYaw: Math.sin(F.titleT * 0.21) * 0.4 }); };
 
   // ---------- cold open ----------
+  /** The first minute ever: Gary, a sandwich, and you. Everything here gives up quietly if the run ends or changes underneath it. */
   F.coldOpen = async () => {
-    D.hold = true; const g = PLACES.garyLog, s = PLACES.start; const yaw = yawTo(s.x, s.z, g.x, g.z); P.teleport(s.x, s.z, yaw + 0.5); G.ui.fade?.(1, 0); const entry = D.day.list.find((e) => e.id === 'gary'); entry.status = 'here'; const gary = G.ai.hunters.spawn(HUNTERS.gary, { x: g.x, z: g.z, yaw: yawTo(g.x, g.z, LAKE.x, LAKE.z), activity: 'sandwich', oblivious: true }); gary.entry = entry; entry.actor = gary; F.gary = gary;
-    G.state = 'play'; G.input.enabled = true; G.audio.music?.('ambient'); await wait(0.4); G.ui.fade?.(0, 2.4); G.narrate(N.open[0], { hold: 5 }); await wait(5.2); if (!gary.launchedAt) { G.narrate(N.open[1], { hold: 5.2 }); G.ui.hint?.('look', { at: gary.pos }); await Promise.race([wait(5.6), until(() => gary.launchedAt)]); } if (!gary.launchedAt) { G.narrate(N.open[2], { hold: 3 }); G.ui.hint?.('charge'); }
-    E.emit('coldopen:ready'); await until(() => gary.launchedAt || !P.alive); G.ui.hint?.(null); await wait(1.0); G.ui.titleSlam?.(); E.emit('title:slam'); await wait(3.4); G.narrate(N.firstLaunch[0]); await wait(2.6); S.data.seen.coldopen = 1; S.flush(); D.hold = false; for (const e of D.day.list) if (e.status === 'waiting' && !e.boss) { e.at = Math.min(e.at, e.id === 'rookie' ? D.day.t + 1 : e.at); } G.ui.list?.(D.day.list); await wait(3); G.ui.hint?.('sniff'); await wait(9); G.ui.hint?.(null);
+    const run = G.run, day = D.day, gone = () => G.run !== run || D.day !== day || !P.alive; D.hold = true; const g = PLACES.garyLog, s = PLACES.start; P.teleport(s.x, s.z, yawTo(s.x, s.z, g.x, g.z) + 0.5); G.ui.fade?.(1, 0);
+    const entry = day.list.find((e) => e.id === 'gary'); entry.status = 'here'; const gary = G.ai.hunters.spawn(HUNTERS.gary, { x: g.x, z: g.z, yaw: yawTo(g.x, g.z, LAKE.x, LAKE.z), activity: 'sandwich', oblivious: true }); gary.entry = entry; entry.actor = gary; const hit = () => gary.launchedAt || G.run.stats.hunters > 0;
+    /** Wait, but not once he is airborne or the scene is over. */
+    const beat = (secs) => { const t = G.time + secs; return until(() => G.time >= t || hit() || gone()); };
+    G.state = 'play'; G.input.enabled = true; G.audio.music?.('ambient'); await wait(0.4); G.ui.fade?.(0, 2.4); if (gone()) return;
+    G.narrate(N.open[0], { hold: 5 }); await beat(5.2); if (gone()) return;
+    if (!hit()) { G.narrate(N.open[1], { hold: 5.2 }); G.ui.hint?.('look', { at: gary.pos }); await beat(5.6); } if (gone()) return;
+    if (!hit()) { G.narrate(N.open[2], { hold: 3 }); G.ui.hint?.('charge'); } E.emit('coldopen:ready');
+    await beat(75); if (gone()) return; if (!hit()) { D.hold = false; G.ui.hint?.(null); await until(() => hit() || gone()); if (gone()) return; }
+    G.ui.hint?.(null); await wait(1.0); if (gone()) return; G.ui.titleSlam?.(); E.emit('title:slam'); await wait(3.4); if (gone()) return; G.narrate(N.firstLaunch[0]); await wait(2.6); S.data.seen.coldopen = 1; S.flush(); D.hold = false; if (gone()) return;
+    for (const e of day.list) if (e.status === 'waiting' && !e.boss) { e.at = Math.min(e.at, day.t + 1); break; } G.ui.list?.(day.list); await wait(3); if (gone()) return; G.ui.hint?.('sniff'); await wait(9); if (!gone()) G.ui.hint?.(null);
   };
 
   // ---------- one season-day ----------
@@ -67,9 +76,12 @@ export function createFlow(G) {
   };
 
   // ---------- challenge links: #beat-342-enormoose means "beat Enormoose's 34.2 m" ----------
-  const readHash = () => { const m = /^#beat-(\d{1,5})-([a-z0-9-]{1,40})$/i.exec(globalThis.location?.hash || ''); G.challenge = m ? { dist: m[1] / 10, name: m[2].split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '), beaten: false } : null; }; readHash(); addEventListener('hashchange', readHash);
+  let own = ''; const readHash = () => { const h = globalThis.location?.hash || ''; if (h && h === own) return; const m = /^#beat-(\d{1,5})-([a-z0-9-]{1,40})$/i.exec(h); G.challenge = m ? { dist: m[1] / 10, name: m[2].split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '), beaten: false } : null; }; readHash(); addEventListener('hashchange', readHash);
   /** The hash that dares somebody to beat a distance. */
   F.challengeHash = (dist, name) => `#beat-${Math.max(1, Math.round(dist * 10))}-${String(name).normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'a-moose'}`;
+
+  /** Put a dare into this page's address, so the page's own Share > Copy link carries it. */
+  F.dare = (dist, name) => { own = F.challengeHash(dist, name); try { location.hash = own; } catch { /* sandboxed */ } return own; };
 
   // ---------- main loop ----------
   F.run = async () => {
