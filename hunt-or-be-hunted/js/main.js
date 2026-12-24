@@ -28,7 +28,7 @@ import * as uiStub from './stubs/ui.js';
 import { HUNTERS } from './content/hunters.js';
 import * as lines from './content/lines.js';
 
-const forced = new Set((G.params.get('stub') || '').split(',').filter(Boolean)); if (forced.has('all')) ['sky', 'ground', 'veg', 'creatures', 'humans', 'viewmodel', 'props', 'audio', 'ui', 'hunters', 'moose', 'predators', 'wildlife', 'post'].forEach((k) => forced.add(k));
+const forced = new Set((G.params.get('stub') || '').split(',').filter(Boolean)); if (forced.has('all')) ['sky', 'ground', 'veg', 'creatures', 'humans', 'viewmodel', 'props', 'audio', 'ui', 'hunters', 'moose', 'predators', 'goose', 'wildlife', 'post'].forEach((k) => forced.add(k));
 G.content = { HUNTERS, lines };
 /** Load the real module, or its stub if it is missing, broken, or switched off with ?stub=name. */
 async function load(name, path, stub) { if (!forced.has(name)) { try { const m = await import(path); const inst = await m.create(G); if (inst) return inst; } catch (e) { console.error(`[module ${name}] using fallback for ${path}: ${e?.stack || e}`); G.failed.push(name); } } return stub(G); }
@@ -56,7 +56,7 @@ async function boot() {
   await progress(0.86, 'Pitching tents'); G.props = await load('props', './world/props.js', stubs.props); G.fx = (await import('./render/fx.js')).create(G);
   await progress(0.92, 'Tuning the banjo'); G.audio = await load('audio', './audio/audio.js', aiStubs.audio);
   G.player = createPlayer(G); G.progression = createProgression(G); G.combat = createCombat(G); G.interact = createInteract(G);
-  G.ai = { hunters: await load('hunters', './ai/hunters.js', aiStubs.hunters), moose: await load('moose', './ai/moose.js', aiStubs.moose), predators: await load('predators', './ai/predators.js', aiStubs.predators) };
+  G.ai = { hunters: await load('hunters', './ai/hunters.js', aiStubs.hunters), moose: await load('moose', './ai/moose.js', aiStubs.moose), predators: await load('predators', './ai/predators.js', aiStubs.predators), goose: await load('goose', './ai/goose.js', aiStubs.goose) };
   G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', './world/wildlife.js', aiStubs.wildlife); G.trophies = await load('trophies', './game/trophies.js', aiStubs.trophies); G.ui = await load('ui', './ui/ui.js', uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.progression.recompute();
   registerFood(); addEventListener('resize', () => G.quality.resize()); G.quality.resize(); G.events.emit('quality', G.quality); globalThis.claude?.hot?.snapshot?.(() => ({ v: 1 }));
   await progress(0.95, 'Shaders. It is always shaders'); if (!G.params.has('nowarm')) await warmUp();
@@ -66,10 +66,11 @@ async function boot() {
 }
 /** Show every kind of animal and person to the graphics card once, so shaders compile now and not in the middle of the first charge. */
 async function warmUp() {
+  const { spawnGoose } = await import('./actors/goose.js');
   const c = G.camera, p = layout.PLACES.start, y = G.terrain.heightAt(p.x, p.z); let i = 0; const draw = () => { G.sky.update(0.016); for (const k of ['ground', 'veg', 'creatures', 'humans', 'props']) G[k].update?.(0.016); G.viewmodel.update(0.016, G.player); G.fx.update(0.016); G.renderer.info.reset(); G.post.render(); };
   const stage = (make) => { const cast = []; for (const f of make) try { const m = f(), a = -2.4 + ((i % 9) - 4) * 0.13, d = 8 + (i++ % 3) * 2, x = p.x - Math.sin(a) * d, z = p.z - Math.cos(a) * d; m.group.position.set(x, G.terrain.heightAt(x, z), z); m.update?.(0.016, { speed: 1, action: 'walk' }); cast.push(m); } catch (e) { console.warn('warm-up', e); } try { draw(); } catch (e) { console.error('warm-up', e); } for (const m of cast) m.dispose?.(); };
   c.position.set(p.x, y + 2.2, p.z); c.rotation.set(0, -2.4, 0, 'YXZ'); c.updateMatrixWorld(); G.fx.burst({ x: p.x + 6, y: y + 1.5, z: p.z + 6, n: 4 }); stage([]); await progress(0.97);
-  stage(['bull', 'cow', 'calf', 'wolf', 'bear', 'costume'].map((k) => () => G.creatures.spawn(k, k === 'bull' ? { antlers: { size: 1, points: 12, seed: 3 } } : {}))); await progress(0.985);
+  stage(['bull', 'cow', 'calf', 'wolf', 'bear', 'costume'].map((k) => () => G.creatures.spawn(k, k === 'bull' ? { antlers: { size: 1, points: 12, seed: 3 } } : {})).concat(() => spawnGoose(G))); await progress(0.985);
   stage(Object.values(HUNTERS).map((d) => () => G.humans.spawn({ ...d.outfit, scale: d.scale, armed: d.weapon !== 'none', weapon: d.weapon }))); G.fx.clear();
 }
 /** People remember what they look like and what they last did, so the replay can cast a double. */

@@ -13,7 +13,7 @@ export function createBot(G) {
   function choose() {
     const hurt = P.hp < P.maxHp * 0.5, live = G.actors.filter((a) => a.alive && !a.launchedAt && !bored(a));
     const by = (test) => live.filter(test).map((a) => ({ a, d: near(a) })).sort((p, q) => p.d - q.d)[0];
-    const wild = by((a) => a.kind === 'wolf' || a.kind === 'bear'); if (wild && wild.d < 32) return { id: 'predator', a: wild.a };
+    const wild = by((a) => a.kind === 'wolf' || a.kind === 'bear' || (a.kind === 'goose' && !a.ally && a.state !== 'leave' && a.state !== 'land')); if (wild && wild.d < 32) return { id: 'predator', a: wild.a };
     const angry = by((a) => a.kind === 'bull' && (a.fighting || G.hud.fight)); if (angry && angry.d < 60) return { id: 'fight', a: angry.a };
     const man = by((a) => a.kind === 'hunter'); const food = G.veg.nearestEdible(P.pos.x, P.pos.z, hurt ? 45 : 14);
     if (hurt && food && !(man && man.d < 45)) return { id: 'eat', x: food.x, z: food.z };
@@ -31,6 +31,7 @@ export function createBot(G) {
   const bot = (I) => {
     const dt = G.rdt; I.move.x = I.move.y = 0;
     if (G.state !== 'play' || !P.alive) { I.setMove(0, 0); return; }
+    if (G.ai.goose?.actor?.state === 'latch' && Math.random() < skill * dt * 2) { hold = 0; I.release('attack', 'bot'); I.tap('attack'); return; }
     if (P.locked) { I.release('attack', 'bot'); hold = 0; P.locked.bot?.(I, skill); return; }
     if ((think -= dt) <= 0) {
       think = 0.35; const g = choose(); if (g.a !== goal?.a || g.id !== goal?.id) giveUp = g.id === 'hunt' ? 70 : g.id === 'court' ? 45 : 60; goal = g; if (Math.random() < 0.02) eatFor = 9;

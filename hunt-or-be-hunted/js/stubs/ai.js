@@ -37,6 +37,8 @@ export function moose(G) {
   };
 }
 export function predators(G) { return { spawnWolves(n, x, z, target) { return []; }, spawnBear(x, z, target) { return null; }, update() {}, clear() {} }; }
+/** The goose: arrive() brings it in once. */
+export function goose(G) { return { actor: null, arrive() { return null; } }; }
 export function audio(G) { return { play() {}, music() {}, update() {}, resume() {}, setVolumes() {} }; }
 /** Ambient animals with no gameplay weight: loons, ducks, jays, squirrels, dragonflies, distant geese. */
 export function wildlife(G) { return { update() {} }; }

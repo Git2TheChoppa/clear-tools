@@ -15,7 +15,7 @@ export function createReplay(G) {
   const them = () => { const m = new Map(); for (const a of G.actors) if (a.kind === 'hunter' && a.alive && !a.launchedAt && Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) < 26) { const s = a.model?.last || {}; m.set(a, { t: G.time, x: a.pos.x, y: a.pos.y, z: a.pos.z, yaw: a.yaw || 0, speed: a.speed || 0, action: s.action || 'idle' }); } return m; };
   const track = (r) => ({ rec: r, name: r.name, spec: r.actor.model?.spec || null, pre: past.map((q) => q.them.get(r.actor)).filter(Boolean), at: G.time, times: [], poses: [], ended: false });
   E.on('launch:start', (r) => {
-    if (r.by !== P || G.noRender) return;
+    if (r.by !== P || G.noRender || r.actor.kind !== 'hunter') return;
     if (live && G.time - live.at < 2.5) { if (live.tracks.length < 3) live.tracks.push(track(r)); return; }
     if (live) return; const e = G.env;
     live = { rec: r, at: G.time, tod: e.tod, season: G.run.season, year: G.run.year, moose: G.run.name, antlers: { ...P.antlers }, loot: G.progression.loot.slice(), mine: past.map((q) => q.me), tracks: [track(r)] };

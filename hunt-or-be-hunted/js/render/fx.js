@@ -31,7 +31,7 @@ export function create(G) {
         float a = aMisc.y, s = sin(a), co = cos(a); vec2 q = mat2(co,-s,s,co) * position.xy; vec4 mv;
         if (aMisc.z > 1.5) { vec3 w = aPos.xyz + vec3(q.x, 0.0, q.y) * aPos.w; vWP = w; mv = viewMatrix * vec4(w,1.0); }
         else { float fl = aMisc.z > 0.5 ? abs(cos(a*2.7 + aPos.y*3.0))*0.85+0.15 : 1.0; q.x *= fl; mv = viewMatrix * vec4(aPos.xyz,1.0); mv.xy += q * aPos.w; vWP = aPos.xyz; }
-        gl_Position = projectionMatrix * mv; }`,
+        vCol.a *= smoothstep(0.35, 1.1, -mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: GLSL_GLOBALS + GLSL_FOG + /* glsl */`
       uniform sampler2D map; varying vec2 vUv; varying vec4 vCol; varying vec3 vWP; varying float vLit;
       void main(){ vec4 t = texture2D(map, vUv); float al = t.a * vCol.a; if (al < 0.004) discard; vec3 light = uSkyAmb.rgb*uSkyAmb.w*0.31831 + uSunCol.rgb*uSunCol.w*0.31831*0.55; vec3 c = t.rgb * vCol.rgb * mix(vec3(1.0), light, vLit); c = applyFog(c, vWP); gl_FragColor = vec4(c, al);
