@@ -56,7 +56,7 @@ export function createDirector(G) {
   };
   function applySeason(s) {
     const a = P.antlers, run = G.run, prime = clamp(0.72 + run.year * 0.1 + run.fed * 0.25, 0.5, 1.6) * (run.genes?.includes('rack') ? 1.15 : 1);
-    if (s === 0) { a.size = prime; a.velvet = 0; a.left = a.right = true; a.points = Math.round(6 + prime * 9 + Math.min(8, run.year)); run.fed = 0; } else if (s === 1) { a.velvet = 0; } else if (s === 2) { a.size = 0.08; a.velvet = 1; a.left = a.right = true; } else { a.size = Math.max(a.size, clamp(0.45 + run.fed * 0.3, 0.4, 1.2)); a.velvet = 1; }
+    if (s === 0) { a.size = prime; a.velvet = 0; a.left = a.right = true; a.points = Math.round(6 + prime * 9 + Math.min(8, run.year)); run.fed = 0; if (P.mods.half) a.right = false; } else if (s === 1) { a.velvet = 0; } else if (s === 2) { a.size = 0.08; a.velvet = 1; a.left = true; a.right = !P.mods.half; } else { a.size = Math.max(a.size, clamp(0.45 + run.fed * 0.3, 0.4, 1.2)); a.velvet = 1; }
     pr.syncAntlers();
   }
   const objective = (o) => ({ done: false, n: 0, need: 1, xp: 40, ...o });

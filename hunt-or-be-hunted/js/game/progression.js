@@ -3,13 +3,14 @@ import { PERKS } from '../content/perks.js';
 import { LOOT } from '../content/loot.js';
 import { GENES, MUTATIONS } from '../content/genes.js';
 import { TERRITORIES } from '../world/layout.js';
+import { BULL } from './bulls.js';
 import { clamp } from '../core/math.js';
 
 /** Every modifier in the game. Multiplicative ones start at 1, additive at 0, flags at false. */
 export const BASE = {
   launch: 1, toss: 1, kick: 1, bowl: 1, windup: 1, chargeTime: 1, chargeSpeed: 1, steer: 1, reach: 1, speed: 1, swim: 1, breath: 1, stamina: 1, regen: 1, armor: 1, stealth: 1, quiet: 1, sniff: 1, heal: 1, xp: 1, timber: 1, comboTime: 1,
   hp: 0, musk: 0, slots: 0, hesitate: 0, pan: 0,
-  plow: false, deflect: false, returnFire: false, treeform: false, radar: false, dad: false, adrenal: false, doom: false, orange: false, glow: false, kevin: false, moon: false,
+  plow: false, deflect: false, returnFire: false, treeform: false, radar: false, dad: false, adrenal: false, doom: false, orange: false, glow: false, kevin: false, moon: false, half: false,
 };
 export const need = (lvl) => Math.round(45 + 34 * (lvl - 1) + 7 * (lvl - 1) ** 1.6);
 const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
@@ -20,11 +21,11 @@ export function createProgression(G) {
   const R = {
     xp: 0, level: 1, need: need(1), perks: [], loot: [], genes: [], picks: 0, respect: 0, temp: {},
     recompute() {
-      const m = { ...BASE }; const apply = (d) => { if (!d) return; for (const k in d.mul || {}) m[k] *= d.mul[k]; for (const k in d.add || {}) m[k] += d.add[k]; for (const f of d.flag || []) m[f] = true; };
-      R.perks.forEach((id) => apply(PERK[id])); R.loot.forEach((id) => apply(ITEM[id])); R.genes.forEach((id) => apply(GENE[id])); G.run?.owned.forEach((t) => apply(TERRITORIES[t].bonus)); Object.values(R.temp).forEach(apply);
+      const m = { ...BASE }, bull = BULL[G.run?.bull]; const apply = (d) => { if (!d) return; for (const k in d.mul || {}) m[k] *= d.mul[k]; for (const k in d.add || {}) m[k] += d.add[k]; for (const f of d.flag || []) m[f] = true; };
+      apply(bull); R.perks.forEach((id) => apply(PERK[id])); R.loot.forEach((id) => apply(ITEM[id])); R.genes.forEach((id) => apply(GENE[id])); G.run?.owned.forEach((t) => apply(TERRITORIES[t].bonus)); Object.values(R.temp).forEach(apply);
       if (m.dad) m.launch *= 1 + 0.08 * (G.run?.calves?.length || 0);
       const a = P.antlers, rackK = a.size * ((a.left ? 0.5 : 0) + (a.right ? 0.5 : 0)); m.launch *= 0.72 + 0.35 * rackK; m.reach *= 0.9 + 0.14 * rackK; m.slots += 3 + Math.floor((a.points || 0) / 7);
-      P.mods = m; const r = P.hp / P.maxHp; P.maxHp = Math.round(100 + m.hp + (R.level - 1) * 5 + clamp((P.mass - 380) * 0.08, -10, 30)); P.hp = Math.min(P.maxHp, Math.max(P.hp, r * P.maxHp)); P.musk = Math.round(10 + m.musk + (R.temp.musk?.v || 0) + (G.run ? G.run.owned.length * 3 : 0)); P.rack = Math.round(60 + 62 * a.size); let sc = 1; for (const g of R.genes) sc *= GENE[g]?.scale || 1; P.scale = clamp(0.92 + (P.mass - 380) * 0.0004, 0.86, 1.12) * sc;
+      P.mods = m; const r = P.hp / P.maxHp; P.maxHp = Math.round(100 + m.hp + (R.level - 1) * 5 + clamp((P.mass - 380) * 0.08, -10, 30)); P.hp = Math.min(P.maxHp, Math.max(P.hp, r * P.maxHp)); P.musk = Math.round(10 + m.musk + (R.temp.musk?.v || 0) + (G.run ? G.run.owned.length * 3 : 0)); P.rack = Math.round(60 + 62 * a.size); let sc = bull?.scale || 1; for (const g of R.genes) sc *= GENE[g]?.scale || 1; P.scale = clamp(clamp(0.92 + (P.mass - 380) * 0.0004, 0.86, 1.12) * sc, 0.62, 1.3);
       E.emit('mods', m); return m;
     },
     /** Award Respect. label shows in the feed. */

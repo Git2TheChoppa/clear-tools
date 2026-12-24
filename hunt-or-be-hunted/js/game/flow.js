@@ -6,16 +6,17 @@ import { BULL_NAMES } from '../content/names.js';
 import { HUNTERS } from '../content/hunters.js';
 import { N } from '../content/lines.js';
 import { PERK } from './progression.js';
+import { createBulls, BULL } from './bulls.js';
 
 export function createFlow(G) {
-  const E = G.events, P = G.player, D = G.director, pr = G.progression, S = G.save; const F = { titleT: 0 }; let modal = false, dead = null, sleeping = false;
+  const E = G.events, P = G.player, D = G.director, pr = G.progression, S = G.save; const F = { titleT: 0, bulls: createBulls(G) }; let modal = false, dead = null, sleeping = false;
   const wait = (s) => G.wait(s), until = (f) => G.until(f);
 
   // ---------- run state ----------
-  F.freshRun = (o = {}) => ({ v: 1, seed: o.daily ? hashStr('hobh ' + o.daily) : (Math.random() * 1e9) | 0, gen: 1, name: o.name || G.rng.pick(BULL_NAMES), coat: null, year: 1, season: 0, respect: 0, owned: [0], rivalBoost: {}, cows: [], calves: [], genes: [], roster: {}, fed: 0.4, mass: 380, killer: null, avenged: true, stats: { hunters: 0, best: 0, bestName: '', fights: 0, days: 0 }, ancestors: [], daily: o.daily || null });
+  F.freshRun = (o = {}) => ({ v: 1, seed: o.daily ? hashStr('hobh ' + o.daily) : (Math.random() * 1e9) | 0, gen: 1, bull: BULL[o.bull] ? o.bull : 'local', name: o.name || G.rng.pick(BULL_NAMES), coat: BULL[o.bull]?.coat || null, year: 1, season: 0, respect: 0, owned: [0], rivalBoost: {}, cows: [], calves: [], genes: [], roster: {}, fed: 0.4, mass: 380, killer: null, avenged: true, stats: { hunters: 0, best: 0, bestName: '', fights: 0, days: 0 }, ancestors: [], daily: o.daily || null });
   F.saveRun = () => { const r = G.run; if (!r || r.daily) return; r.mass = P.mass; S.data.run = JSON.parse(JSON.stringify({ ...r, prog: { xp: pr.xp, level: pr.level, need: pr.need, perks: pr.perks, loot: pr.loot, genes: pr.genes, respect: pr.respect } })); S.flush(); };
   F.loadRun = (r) => { G.run = JSON.parse(JSON.stringify(r)); pr.reset(); Object.assign(pr, r.prog); P.name = r.name; P.mass = r.mass; P.alive = true; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); };
-  F.begin = (run) => { G.run = run; pr.reset(); pr.genes = run.genes.slice(); P.name = run.name; P.mass = run.mass; P.alive = true; P.locked = null; P.hideRig = false; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); G.trailcam.reset(); G.replay.reset(); G.rng = new RNG(run.seed); };
+  F.begin = (run) => { G.run = run; pr.reset(); pr.genes = run.genes.slice(); P.name = run.name; P.mass = run.mass; P.alive = true; P.locked = null; P.hideRig = false; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); G.trailcam.reset(); G.replay.reset(); G.rng = new RNG(run.seed); if (run.gen === 1 && run.year === 1 && run.season === 0) BULL[run.bull]?.start?.(G, run); };
 
   // ---------- title ----------
   F.title = async () => {
@@ -71,7 +72,7 @@ export function createFlow(G) {
     D.cleanup(); G.interact.clear(); G.vm.visible = false; F.room = human && G.props.room ? G.props.room.enter({ def, name: by.name, antlers: { ...P.antlers }, loot: pr.loot.slice(), moose: run.name, photos: G.trailcam.photos }) : null; E.emit('mounted', { entry, killer }); G.audio.music?.('mounted'); G.ui.fade?.(0, 1.4);
     const r = await G.ui.mounted({ entry, killer, def: human ? def : null, heirs, run, photo, hasRoom: !!F.room }); await G.ui.fade?.(1, 0.7); G.props.room?.exit?.(); F.room = null;
     if (!r || r.action !== 'heir' || !heirs.length) { if (!run.daily) S.data.run = null; S.flush(); return false; }
-    const calf = r.calf || heirs[0]; const keep = pr.perks.slice().sort((a, b) => ['common', 'rare', 'legendary'].indexOf(PERK[b].rarity) - ['common', 'rare', 'legendary'].indexOf(PERK[a].rarity)).slice(0, Math.ceil(pr.perks.length / 2)); const next = { ...run, gen: run.gen + 1, name: calf.name, father: run.name, genes: calf.genes, coat: calf.genes.includes('albino') ? 'white' : calf.genes.includes('melan') ? 'black' : null, year: run.year + 2, season: 0, calves: [], cows: [], owned: run.owned.filter((t) => t === 0 || G.rng.chance(0.55)), killer: killer ? { ...killer, father: run.name } : null, avenged: !killer, mass: 370, fed: 0.45, ancestors: [...run.ancestors, { name: run.name, by: entry.by, hunters: run.stats.hunters }], stats: { ...run.stats } };
+    const calf = r.calf || heirs[0]; const keep = pr.perks.slice().sort((a, b) => ['common', 'rare', 'legendary'].indexOf(PERK[b].rarity) - ['common', 'rare', 'legendary'].indexOf(PERK[a].rarity)).slice(0, Math.ceil(pr.perks.length / 2)); const next = { ...run, gen: run.gen + 1, name: calf.name, father: run.name, genes: calf.genes, coat: calf.genes.includes('albino') ? 'white' : calf.genes.includes('melan') ? 'black' : run.coat, year: run.year + 2, season: 0, calves: [], cows: [], owned: run.owned.filter((t) => t === 0 || G.rng.chance(0.55)), killer: killer ? { ...killer, father: run.name } : null, avenged: !killer, mass: 370, fed: 0.45, ancestors: [...run.ancestors, { name: run.name, by: entry.by, hunters: run.stats.hunters }], stats: { ...run.stats } };
     const resp = pr.respect, lvl = Math.max(1, Math.ceil(pr.level / 2)); F.begin(next); pr.respect = resp; pr.level = lvl; pr.perks = keep; pr.recompute(); P.hp = P.maxHp; F.saveRun(); await G.ui.heirCard?.({ run: next, calf, keep: keep.map((k) => PERK[k]) }); return true;
   };
 
@@ -86,7 +87,7 @@ export function createFlow(G) {
   // ---------- main loop ----------
   F.run = async () => {
     for (;;) {
-      const c = F.auto || (await F.title()); F.auto = null; if (c.action === 'continue' && S.data.run) F.loadRun(S.data.run); else F.begin(F.freshRun({ name: c.name, daily: c.daily }));
+      const c = F.auto || (await F.title()); F.auto = null; if (c.action === 'continue' && S.data.run) F.loadRun(S.data.run); else F.begin(F.freshRun({ name: c.name, daily: c.daily, bull: c.daily ? null : c.bull }));
       for (;;) { const r = await F.day(); if (F.quit) { F.quit = false; await G.ui.fade?.(1, 0.4); break; } if (r === 'dead') { if (!(await F.death())) break; } else await F.dayEnd(); if (G.run.daily) break; }
     }
   };
