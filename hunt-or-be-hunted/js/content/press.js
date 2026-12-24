@@ -1,0 +1,12 @@
+// Everything that is printed: the front page after each day, the plaque under your head, share text. First version: right API, few jokes. The content owner fills it.
+// Pure functions of their input. rng is a core/math RNG so the same day prints the same page.
+const m = (d) => `${Math.round(d)} m`; const SEASON = ['autumn', 'winter', 'spring', 'summer'];
+/**
+ * ctx = {day (director day: season, year, list[{name,title,status}], stats{hunters,best,bestName,bestLanding,perfect,eaten,fights,cows,calves,hitsTaken,shots,bonks,smashed,deflects,bowls,maxCombo}, cleared, perfect), run (name, year, gen, cows, calves, owned, stats), photo ({name,dist,landing}|null), respect, level, rng}
+ * -> {paper, tagline, date, price, weather, headline, deck, caption, lead:[paragraphs], side:[{title, body}], quote:{text, by}, classifieds:[string], ad:{title, body}, nextHeadline}
+ */
+export function frontPage({ day, run, photo, rng }) { const s = day.stats, best = s.bestName || 'Local man'; return { paper: 'The Lake Moosehead Gazette', tagline: 'All the news that fits between hunting seasons', date: `${SEASON[day.season]}, year ${day.year}`, price: '75 cents', weather: 'Fog, then moose', headline: s.best > 30 ? `${best} lands ${m(s.best)} away, "fine"` : s.hunters ? `Moose sends ${s.hunters} home early` : 'Quiet day; moose suspected', deck: `Witnesses describe "${run.name}" as large and unreasonable`, caption: photo ? `${photo.name}, moments before landing ${m(photo.dist)} away.` : 'File photo.', lead: [`${best} was treated for bruising and embarrassment.`], side: [{ title: 'Also today', body: `${s.shots} shots fired. ${s.hitsTaken} connected.` }], quote: { text: 'It looked right at me.', by: best }, classifieds: ['For sale: one tree stand. Slightly lower than before.'], ad: { title: "Bev's Diner", body: 'Pie. Coffee. A view of the road.' } }; }
+/** Brass plaque under the mounted head. entry = hall entry {name, gen, year, respect, hunters, best, bestName, by}. -> [lines] */
+export function plaque(entry) { return [entry.name, `Taken by ${entry.by}`, `${entry.hunters} hunters launched. Longest ${m(entry.best)}`]; }
+/** Share text. kind: 'day' | 'death' | 'launch' | 'daily'. ctx as frontPage plus {rec, entry}. Two or three short lines, no hashtags. */
+export function shareText(kind, ctx) { const n = ctx.run?.name || 'A moose'; return `${n} launched ${ctx.rec?.name || ctx.day?.stats.bestName || 'a hunter'} ${m(ctx.rec?.dist ?? ctx.day?.stats.best ?? 0)}.\nHunt or be Hunted`; }

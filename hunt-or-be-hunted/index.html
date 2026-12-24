@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hunt or Be Hunted</title>
+<meta name="claude:search" content="A first-person 3D game where you are a bull moose. Charge and launch hunters with your antlers before they shoot you, fight rival bulls for territory, court cows, raise calves and carry on as your heir when you get mounted on a wall. Realistic forest, dry comedy, roguelite moose RPG.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Hunt or Be Hunted game view"></canvas>
+<div id="boot"><div class="boot-in"><h1>Hunt or Be Hunted</h1><p id="boot-label">Waking up the valley</p><div class="bar"><i id="boot-bar"></i></div><p id="boot-fact">A bull moose can run 35 miles an hour. You cannot.</p></div></div>
+<script>
+{ const b = document.getElementById('boot'), bar = document.getElementById('boot-bar'), lab = document.getElementById('boot-label');
+  window.hobhProgress = (p, t) => { bar.style.width = Math.round(p * 100) + '%'; if (t) lab.textContent = t; };
+  window.hobhReady = () => { b.classList.add('done'); setTimeout(() => b.remove(), 900); };
+  window.hobhFail = (e) => { lab.textContent = 'This browser could not start the 3D view. Try a recent Chrome, Edge, Safari or Firefox with hardware acceleration on.'; }; }
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
