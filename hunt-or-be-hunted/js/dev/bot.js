@@ -1,18 +1,67 @@
-// A mediocre human, simulated. Used for balance runs (tools/sim.mjs) and for the attract mode. Reads the world, writes virtual input.
+// A mediocre human, simulated. Used for balance runs (tools/sim.mjs). Reads the world, writes virtual input.
+// It wants things in a sensible order: do not die, launch people, meet a cow, win a fight, eat, go to bed.
 import { wrapPi, dist2, clamp, yawTo } from '../core/math.js';
+
 export function createBot(G) {
-  const P = G.player; let hold = 0, t = 0, wander = 0, target = null, react = 0, eatT = 0; const skill = parseFloat(G.params.get('bot')) || 0.6;
-  const S = { log: [] };
+  const P = G.player, skill = parseFloat(G.params.get('bot')) || 0.6;
+  const S = { goal: 'wander', time: {} };
+  let hold = 0, wander = 0, think = 0, goal = null, giveUp = 0, eatFor = 0, rest = 0;
+  const cooldown = new Map();                       // actors it is bored of, until when
+  const near = (a) => dist2(a.pos.x, a.pos.z, P.pos.x, P.pos.z);
+  const bored = (a) => (cooldown.get(a) || 0) > G.time;
+
+  function choose() {
+    const hurt = P.hp < P.maxHp * 0.5, live = G.actors.filter((a) => a.alive && !a.launchedAt && !bored(a));
+    const by = (test) => live.filter(test).map((a) => ({ a, d: near(a) })).sort((p, q) => p.d - q.d)[0];
+    const wild = by((a) => a.kind === 'wolf' || a.kind === 'bear'); if (wild && wild.d < 32) return { id: 'predator', a: wild.a };
+    const angry = by((a) => a.kind === 'bull' && (a.fighting || G.hud.fight)); if (angry && angry.d < 60) return { id: 'fight', a: angry.a };
+    const man = by((a) => a.kind === 'hunter'); const food = G.veg.nearestEdible(P.pos.x, P.pos.z, hurt ? 45 : 14);
+    if (hurt && food && !(man && man.d < 45)) return { id: 'eat', x: food.x, z: food.z };
+    if (man && man.d < 75) return { id: 'hunt', a: man.a };
+    if (G.director.canBed() && !(man && man.d < 90)) return { id: 'bed' };
+    const cow = by((a) => a.kind === 'cow' && !a.family && !a.hidden); if (cow && cow.d < 230 && G.run.cows.length < 3 && P.hp > 45) return { id: 'court', a: cow.a };
+    const wants = G.director.day?.objectives.some((o) => o.id === 'claim' && !o.done);
+    if (wants && P.hp > P.maxHp * 0.8) { const bull = by((a) => a.kind === 'bull' && !a.family && (a.rival?.level || 1) <= 1 + G.progression.level / 2); if (bull && bull.d < 330) return { id: 'fight', a: bull.a }; }
+    if (man && man.d < 190) return { id: 'hunt', a: man.a };
+    if (food && eatFor > 0) return { id: 'eat', x: food.x, z: food.z };
+    const listed = G.director.day?.list.find((e) => e.status === 'here' && e.actor?.alive && !bored(e.actor)); if (listed) return { id: 'hunt', a: listed.actor };
+    return { id: 'wander' };
+  }
+
   const bot = (I) => {
-    const dt = G.rdt; t += dt; if (G.state !== 'play' || !P.alive) { I.setMove(0, 0); return; } I.move.x = I.move.y = 0; if (P.locked) { P.locked.bot?.(I, skill); return; }
-    const foes = G.actors.filter((a) => a.alive && !a.launchedAt && (a.kind === 'hunter' || a.kind === 'wolf' || a.kind === 'bear')).map((a) => ({ a, d: dist2(a.pos.x, a.pos.z, P.pos.x, P.pos.z) })).sort((p, q) => p.d - q.d); react -= dt; if (react <= 0) { react = 0.35; target = foes[0]?.d < 170 ? foes[0] : null; }
-    const hurt = P.hp < P.maxHp * 0.5; let gx, gz, go = 1, sprint = false; const food = G.veg.nearestEdible(P.pos.x, P.pos.z, hurt ? 45 : 14);
-    if (target?.a.alive && !(hurt && food && target.d > 45)) { gx = target.a.pos.x; gz = target.a.pos.z; target.d = dist2(gx, gz, P.pos.x, P.pos.z); sprint = target.d > 24 && P.stamina > 35; }
-    else if (food && (hurt || eatT > 0 || Math.random() < 0.004)) { eatT = 2; gx = food.x; gz = food.z; } else { const l = G.director.day?.list.find((e) => e.status === 'here' && e.actor?.alive); if (l) { gx = l.actor.pos.x; gz = l.actor.pos.z; sprint = P.stamina > 60; } else { wander += (Math.random() - 0.5) * dt * 2; gx = P.pos.x + Math.sin(wander) * 30; gz = P.pos.z + Math.cos(wander) * 30; if (Math.hypot(gx, gz) > 380) wander += Math.PI; } }
-    const want = yawTo(P.pos.x, P.pos.z, gx, gz), err = wrapPi(want - P.yaw); I.look.x = -clamp(err, -3.2 * dt, 3.2 * dt) * (0.7 + 0.3 * Math.random()); I.look.y = P.pitch * 0.1; I.move.y = go; if (sprint && Math.abs(err) < 0.7) I.press('sprint', 'bot'); else I.release('sprint', 'bot');
-    if (target?.a.alive && !P.charging) { if (hold > 0) { hold += dt; if (hold > 0.85 && Math.abs(err) < 0.16 && target.d < 26) { I.release('attack', 'bot'); hold = 0; } else if (hold > 2.5) { I.release('attack', 'bot'); hold = 0; } } else if (target.d < 32 && Math.abs(err) < 0.5 && P.stamina > 25 && P.stun <= 0) { I.press('attack', 'bot'); hold = 0.01; } } else if (hold > 0) { I.release('attack', 'bot'); hold = 0; }
+    const dt = G.rdt; I.move.x = I.move.y = 0;
+    if (G.state !== 'play' || !P.alive) { I.setMove(0, 0); return; }
+    if (P.locked) { I.release('attack', 'bot'); hold = 0; P.locked.bot?.(I, skill); return; }
+    if ((think -= dt) <= 0) {
+      think = 0.35; const g = choose(); if (g.a !== goal?.a || g.id !== goal?.id) giveUp = g.id === 'hunt' ? 70 : g.id === 'court' ? 45 : 60; goal = g; if (Math.random() < 0.02) eatFor = 9;
+      S.goal = g.id;
+    }
+    S.time[S.goal] = (S.time[S.goal] || 0) + dt; eatFor -= dt;
+    if (goal.a && (giveUp -= dt) <= 0) { cooldown.set(goal.a, G.time + 40); think = 0; }
+
+    // ---- where to, and how fast ----
+    let gx, gz, go = 1, sprint = false, sneak = false, attack = false, d = 99;
+    if (goal.a) { gx = goal.a.pos.x; gz = goal.a.pos.z; d = near(goal.a); }
+    if (goal.id === 'hunt' || goal.id === 'predator') { attack = true; sprint = d > 26 && P.stamina > 35; const aim = goal.a.aiming || 0; if (aim > 0.35 && d > 18) { const side = Math.sin(G.time * 1.7) > 0 ? 1 : -1, l = Math.hypot(gx - P.pos.x, gz - P.pos.z) || 1, k = skill * 14; const nx = -(gz - P.pos.z) / l, nz = (gx - P.pos.x) / l; gx += nx * side * k; gz += nz * side * k; sprint = P.stamina > 10; } }
+    else if (goal.id === 'fight') { attack = d < 34; sprint = d > 60 && P.stamina > 45; if (d < 26 && !G.hud.fight && P.bellowT <= 0) I.tap('bellow'); }
+    else if (goal.id === 'court') { if (d < 4) go = 0; else if (d < 16) { go = 0.5; sneak = d < 9; } else sprint = d > 90 && P.stamina > 60; }
+    else if (goal.id === 'eat') { gx = goal.x; gz = goal.z; if (dist2(gx, gz, P.pos.x, P.pos.z) < 2.2) go = 0; }
+    else if (goal.id === 'bed') { go = 0; }
+    if (gx === undefined) { if ((rest -= dt) < -14) rest = 3; if (rest > 0) go = 0; wander += (Math.random() - 0.5) * dt * 2; gx = P.pos.x + Math.sin(wander) * 30; gz = P.pos.z + Math.cos(wander) * 30; if (Math.hypot(gx, gz) > 380) wander += Math.PI; }
+
+    // ---- hands ----
+    const want = yawTo(P.pos.x, P.pos.z, gx, gz), err = wrapPi(want - P.yaw), rate = (1.8 + 2.2 * skill) * dt;
+    I.look.x = -clamp(err, -rate, rate) * (0.7 + 0.3 * Math.random()); I.look.y = P.pitch * 0.1; I.move.y = Math.abs(err) > 1.9 ? 0.2 : go;
+    if (sprint && Math.abs(err) < 0.7) I.press('sprint', 'bot'); else I.release('sprint', 'bot');
+    if (sneak) I.press('sneak', 'bot'); else I.release('sneak', 'bot');
+    if (attack && !P.charging && P.stun <= 0) {
+      const behind = Math.abs(err) > 2.0 && d < 4; if (behind && P.kickT <= 0 && Math.random() < skill * 0.2) I.tap('kick');
+      if (hold > 0) { hold += dt; const lined = hold > 0.85 && Math.abs(err) < 0.16 && d < 26; if (lined || hold > 2.5) { I.release('attack', 'bot'); hold = 0; } }
+      else if (d < 32 && Math.abs(err) < 0.5 && P.stamina > 25) { I.press('attack', 'bot'); hold = 0.01; }
+    } else if (hold > 0) { I.release('attack', 'bot'); hold = 0; }
     if (G.combat.tossOpen > 0 && Math.random() < skill * 0.12) I.tap('attack');
-    eatT -= dt; const c = G.interact.current; if (c && (c.eat ? (hurt || eatT > 0) && (!target || target.d > 40) : true) && !(target && target.d < 30)) { I.press('use', 'bot'); I.move.y = 0; } else I.release('use', 'bot');
+    const c = G.interact.current, danger = goal.id === 'hunt' && d < 40;
+    if (c && !danger && (!c.eat || goal.id === 'eat' || (eatFor > 0 && goal.id !== 'court'))) { I.press('use', 'bot'); I.move.y = 0; } else I.release('use', 'bot');
   };
   bot.state = S; return bot;
 }
