@@ -7,6 +7,7 @@ import { GENES, MUTATIONS } from '../content/genes.js';
 import { N } from '../content/lines.js';
 import { LOOT } from '../content/loot.js';
 import { NOISES } from '../content/noises.js';
+import { TOMORROW, ARRIVING } from '../content/tomorrow.js';
 
 /** [start hour, end hour, length in seconds] for autumn, winter, spring, summer */
 export const DAYS = [[6.9, 21.0, 400], [8.0, 19.5, 270], [6.0, 21.0, 270], [5.6, 22.2, 320]];
@@ -130,6 +131,11 @@ export function createDirector(G) {
   /** Late winter: one antler lets go. You will be lopsided for a while. */
   function shed(d) { d.shed = true; const right = R.chance(0.5); P.antlers[right ? 'right' : 'left'] = false; pr.syncAntlers(); P.recoil(0.05, right ? 0.2 : -0.2); P.addShake(0.6, 0.4); E.emit('antler:shed', { side: right ? 1 : -1, last: false }); }
   E.on('player:bonk', () => { const d = D.day; if (d?.season === 1 && !d.shed && d.t / d.len > 0.3 && P.antlers.size > 0.3 && R.chance(0.5)) shed(d); });
+  /** A look at the next season for the paper: {season, year, title, text, arriving}. */
+  D.preview = () => {
+    const run = G.run, s = (run.season + 1) % 4, y = run.year + (s === 0 ? 1 : 0), T = TOMORROW[s], ids = pickList(s, y).flatMap((g) => g.split('+')), known = [...new Set(ids.filter((id) => !HUNTERS[id].generic))].sort((a, b) => (run.roster[a] ? 1 : 0) - (run.roster[b] ? 1 : 0)), names = known.slice(0, 3).map((id) => HUNTERS[id].name + (run.roster[id] ? ' (again)' : '')), rest = ids.length - names.length;
+    const who = names.length ? [...names, ...(rest > 0 ? [rest === 1 ? 'one more' : `${rest} more`] : [])].join('; ').replace(/; ([^;]*)$/, ' and $1').replace(/; /g, ', ') : `${ids.length} strangers`; return { season: s, year: y, title: T.title, text: R.pick(T.lines), arriving: R.pick(ARRIVING).replace('{who}', who) };
+  };
   D.canBed = () => D.day && !D.day.over && !D.hold && (D.day.t / D.day.len > 0.8 || D.day.cleared) && hunters().every((h) => h.detect < 0.4);
   D.finish = () => { if (D.day.over) return; D.day.over = true; E.emit('day:end', { day: D.day }); };
   D.cleanup = () => { G.ai.hunters.clear(); G.ai.moose.clear(); G.ai.predators.clear(); for (const a of G.actors.slice()) G.removeActor(a); timers.length = 0; };
