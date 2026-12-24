@@ -17,12 +17,21 @@ export function createQuality(G) {
   };
   Q.pixelRatio = () => Math.min(Q.px * (Q.mobile ? 1.5 : 1), Math.max(0.5, window.devicePixelRatio || 1)) * Q.scale; // phones have few CSS pixels
   Q.resize = () => { const w = innerWidth || 1280, h = innerHeight || 720; G.width = w; G.height = h; G.renderer.setPixelRatio(Q.pixelRatio()); G.renderer.setSize(w, h, false); if (G.camera) { G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); } if (G.vm) { G.vm.camera.aspect = w / h; G.vm.camera.updateProjectionMatrix(); } G.events.emit('resize', { w, h, pr: Q.pixelRatio() }); };
-  /** Feed real frame times. Lowers resolution first, then drops a tier; climbs back slowly. */
+  /** Time a few real frames while loading and settle on a tier before anybody sees the game. `draw` renders one typical frame. */
+  Q.bench = (draw) => {
+    if (!Q.auto || G.params.has('q')) return; const gl = G.renderer.getContext(), px = new Uint8Array(4), order = ['low', 'medium', 'high'], top = Q.mobile ? 1 : 2, slow = Q.mobile ? 11 : 12.5, fast = Q.mobile ? 3.2 : 4.6;
+    const once = () => { const t = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; }; const measure = () => { once(); const t = []; for (let i = 0; i < 5; i++) { t.push(once()); if (t[i] > 70) return t[i]; } return t.sort((a, b) => a - b)[2]; };
+    for (let k = 0; k < 2; k++) { const ms = (Q.ms = measure()), i = order.indexOf(Q.tier); if (ms > slow && i > 0) Q.set(order[Math.max(0, i - (ms > slow * 2.6 ? 2 : 1))], true); else if (!k && ms < fast && i < top) Q.set(order[i + 1], true); else break; } if (Q.tier === 'low' && Q.ms > 24) { Q.scale = 0.7; Q.resize(); }
+  };
+  let rest = 0, tried = 0, raised = -99;
+  /** Feed real frame times. Lowers resolution first, then drops a tier. Climbs back when things calm down, and stops trying where it failed before. */
   Q.tick = (rdt) => {
-    if (!Q.auto || G.params.has('q') || document.hidden || rdt > 0.25) return; acc += rdt; n++; if (acc < 1.2) return; const ms = (acc / n) * 1000; acc = n = 0;
-    if (ms > 21.5) { bad++; good = 0; } else if (ms < 13.5) { good++; bad = 0; } else { bad = Math.max(0, bad - 1); good = 0; }
-    if (bad >= 2) { bad = 0; if (Q.scale > 0.72) { Q.scale = Math.max(0.7, Q.scale - 0.12); Q.resize(); } else { const o = ['low', 'medium', 'high', 'ultra'], i = o.indexOf(Q.tier); if (i > 0 && ms > 24) { const keep = Q.scale; Q.set(o[i - 1], true); Q.scale = Math.min(1, keep + 0.15); Q.resize(); } } }
-    else if (good >= 5 && Q.scale < 1) { good = 0; Q.scale = Math.min(1, Q.scale + 0.08); Q.resize(); }
+    if (!Q.auto || G.params.has('q') || document.hidden || rdt > 0.25) return; acc += rdt; n++; if (acc < 1.2) return; const ms = (acc / n) * 1000; acc = n = 0; rest -= 1.2;
+    if (ms > 21.5) { bad++; good = 0; } else if (ms < 17.8) { good++; bad = 0; } else { bad = Math.max(0, bad - 1); good = 0; }
+    if (bad >= 2) {
+      bad = 0; if (G.real - raised < 12) rest = 45 * ++tried;
+      if (Q.scale > 0.72) { Q.scale = Math.max(0.7, Q.scale - 0.12); Q.resize(); } else { const o = ['low', 'medium', 'high', 'ultra'], i = o.indexOf(Q.tier); if (i > 0 && ms > 24) { const keep = Q.scale; Q.set(o[i - 1], true); Q.scale = Math.min(1, keep + 0.15); Q.resize(); } }
+    } else if (good >= 6 && Q.scale < 1 && rest <= 0) { good = 0; raised = G.real; Q.scale = Math.min(1, Q.scale + 0.08); Q.resize(); }
   };
   return Q;
 }

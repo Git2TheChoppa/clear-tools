@@ -74,7 +74,7 @@ async function warmUp() {
   const stage = (make) => { const cast = []; for (const f of make) try { const m = f(), a = -2.4 + ((i % 9) - 4) * 0.13, d = 8 + (i++ % 3) * 2, x = p.x - Math.sin(a) * d, z = p.z - Math.cos(a) * d; m.group.position.set(x, G.terrain.heightAt(x, z), z); m.update?.(0.016, { speed: 1, action: 'walk' }); cast.push(m); } catch (e) { console.warn('warm-up', e); } try { draw(); } catch (e) { console.error('warm-up', e); } for (const m of cast) m.dispose?.(); };
   c.position.set(p.x, y + 2.2, p.z); c.rotation.set(0, -2.4, 0, 'YXZ'); c.updateMatrixWorld(); G.fx.burst({ x: p.x + 6, y: y + 1.5, z: p.z + 6, n: 4 }); stage([]); await progress(0.97);
   stage(['bull', 'cow', 'calf', 'wolf', 'bear', 'costume'].map((k) => () => G.creatures.spawn(k, k === 'bull' ? { antlers: { size: 1, points: 12, seed: 3 } } : {})).concat(() => spawnGoose(G))); await progress(0.985);
-  stage(Object.values(HUNTERS).map((d) => () => G.humans.spawn({ ...d.outfit, scale: d.scale, armed: d.weapon !== 'none', weapon: d.weapon }))); G.fx.clear();
+  stage(Object.values(HUNTERS).map((d) => () => G.humans.spawn({ ...d.outfit, scale: d.scale, armed: d.weapon !== 'none', weapon: d.weapon }))); G.fx.clear(); await progress(0.99); G.quality.bench(draw);
 }
 /** People remember what they look like and what they last did, so the replay can cast a double. */
 function remember(H) { const spawn = H.spawn; H.spawn = (o = {}) => { const m = spawn.call(H, o); if (!m) return m; m.spec = o; m.last = {}; const up = m.update; m.update = (dt, st = {}) => { m.last.action = st.action; m.last.speed = st.speed; return up.call(m, dt, st); }; return m; }; }

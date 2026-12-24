@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { clamp, lerp, wrapPi, fwdX, fwdZ, dist2 } from '../core/math.js';
 
 const TOSS_BEFORE = 0.26, TOSS_AFTER = 0.34;     // real seconds around impact in which a click becomes an ANTLER TOSS
+/** Bonuses stack up fast. This keeps the hundredth one worth having without throwing people out of the valley. */
+const lift = (k) => (k <= 1 ? k : 1 + (k - 1) / (1 + (k - 1) * 0.45));
 export function createCombat(G) {
   const P = G.player, bullets = [], launches = [], hitSet = new Set(); let combo = 0, comboT = 0, toss = null, bumpCool = 0, clicks = 0, clickAt = -9;
   const C = { launches, bullets, combo: 0, last: null };
@@ -16,7 +18,7 @@ export function createCombat(G) {
   };
   /** Send a launchable actor flying. hit: {power 0..1, dirX, dirZ, kind, perfect, by, up?} */
   C.launch = (a, h) => {
-    const m = P.mods, mine = h.by === P; const mass = mine ? Math.pow(P.mass / 380, 0.28) : 1; let v = (7.9 + 6.6 * clamp(h.power, 0, 1.3)) * (mine ? m.launch : 1) * mass / Math.pow(a.massK || 1, 0.5); if (h.kind === 'kick') v *= m.kick; if (h.perfect) v *= 1.2 * m.toss;
+    const m = P.mods, mine = h.by === P; const mass = mine ? Math.pow(P.mass / 380, 0.28) : 1; let v = (7.9 + 6.6 * clamp(h.power, 0, 1.3)) * (mine ? lift(m.launch) : 1) * mass / Math.pow(a.massK || 1, 0.5); if (h.kind === 'kick') v *= m.kick; if (h.perfect) v *= 1.2 * m.toss;
     const ang = h.up ?? (h.perfect ? 0.72 : 0.58) + (Math.random() - 0.5) * 0.1; const s = a.pos; const lop = mine && h.kind !== 'kick' && P.antlers.size > 0.2 && P.antlers.left !== P.antlers.right ? (P.antlers.left ? 0.34 : -0.34) : 0; if (lop) { const c = Math.cos(lop), q = Math.sin(lop), x = h.dirX; h.dirX = x * c - h.dirZ * q; h.dirZ = x * q + h.dirZ * c; } const spin = { x: -h.dirZ * (3 + Math.random() * 5) * (Math.random() < 0.75 ? 1 : -1), y: (Math.random() - 0.5) * 8, z: h.dirX * (3 + Math.random() * 5) };
     const rec = { actor: a, name: a.name, kind: h.kind, by: h.by, power: h.power, perfect: !!h.perfect, x: s.x, z: s.z, y: s.y, t: 0, real: G.real, dist: 0, maxH: 0, landing: null, done: false, bowled: 0, sneaky: !!h.sneaky, combo: 0 };
     a.launchedAt = G.time; const body = a.model.ragdoll({ vel: { x: h.dirX * v * Math.cos(ang), y: v * Math.sin(ang), z: h.dirZ * v * Math.cos(ang) }, spin, onContact: (kind, sp, it) => contact(rec, kind, sp, it) }); rec.body = body; a.body = body; launches.push(rec); C.last = rec;
