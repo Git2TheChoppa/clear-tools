@@ -19,11 +19,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 #boot.done { opacity: 0; pointer-events: none; }
 .boot-in { width: min(384px, 82vw); }
 .boot-in .logo { color: var(--bone); filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)); }
-.trail { height: 44px; margin: 34px 0 6px; background: rgba(240, 231, 212, .17); -webkit-mask: var(--hoof) 0 0 / 64px 44px repeat-x; mask: var(--hoof) 0 0 / 64px 44px repeat-x; }
+.trail { height: 44px; margin: 34px 0 6px; background: rgba(240, 231, 212, .17); -webkit-mask: var(--hoof) 0 0 / 64px 44px round no-repeat; mask: var(--hoof) 0 0 / 64px 44px round no-repeat; }
 .trail i { display: block; height: 100%; width: 0; background: var(--bone); transition: width .35s; }
 #boot-label { margin: 0; font-weight: 600; font-size: 17px; }
 #boot-fact { margin: 26px 0 0; min-height: 5.6em; font: italic 400 19px/1.4 var(--serif); color: var(--bone-2); text-wrap: balance; }
 #boot button { display: none; margin-top: 18px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 6px; background: var(--blaze); color: #180a02; font: 700 18px var(--sign); cursor: pointer; }
 #boot.failed .trail { display: none; } #boot.failed #boot-label { margin-top: 30px; font-size: 20px; } #boot.failed button { display: inline-block; } #boot.failed #boot-fact { min-height: 0; margin-top: 10px; font-size: 17px; }
-@media (max-height: 460px) { .boot-in { width: min(300px, 60vw); } .trail { margin-top: 16px; } #boot-fact { margin-top: 8px; min-height: 2.800em; font-size: 16px; } }
+@media (max-height: 460px) { .boot-in { width: min(300px, 60vw); } .trail { margin-top: 16px; } #boot-fact { margin-top: 8px; min-height: 2.800em; font-size: 16px; } #boot.failed .boot-in { width: min(400px, 82vw); } #boot.failed .logo { width: 200px; } #boot.failed #boot-label { margin-top: 14px; } #boot.failed #boot-fact { margin-top: 6px; } #boot.failed button { margin-top: 12px; } }
 @media (prefers-reduced-motion: reduce) { .trail i { transition: none; } }

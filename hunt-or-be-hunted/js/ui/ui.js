@@ -34,7 +34,7 @@ export function create(G) {
     map: screen('map', () => import('./map.js'), () => {}),
     dayCard: hud.dayCard, list: (l) => hud.list.show(l, 7), hint: hud.hint, titleSlam: hud.titleSlam,
     /** 1 = black. Resolves when the fade is over. */
-    fade(to, secs = 0.5) { fadeTo = to; fadeR = 1 / Math.max(0.01, secs); if (secs <= 0) fadeV = to; return G.waitReal(secs); },
+    fade(to, secs = 0.5) { fadeTo = to; fadeR = 1 / Math.max(0.01, secs); if (secs <= 0) { fadeV = to; sty(black, 'opacity', to); cls(black, 'on', to > 0); } return G.waitReal(secs); },
     update(rdt) {
       try {
         if (!sized) size(); if (G.input.device !== dev) { dev = G.input.device; for (const d of ['mouse', 'touch', 'pad']) cls(root, d, d === dev); size(); } const live = G.state === 'play' && G.player.alive; if (fadeV !== fadeTo) fadeV += clamp(fadeTo - fadeV, -fadeR * rdt, fadeR * rdt); if (inked !== fadeV) { inked = fadeV; sty(black, 'opacity', fadeV.toFixed(3)); cls(black, 'on', fadeV > 0); }

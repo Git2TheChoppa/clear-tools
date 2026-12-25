@@ -54,7 +54,7 @@ export function createFlow(G) {
     while (pr.picks > 0) await F.perk(true); advance(); F.saveRun(); D.cleanup(); G.interact.clear();
   };
   /** Loop a clip into a canvas while a paper or menu covers the screen. -> {canvas (live 3:2 picture), clip, video: promise of {blob, ext} | null} or null. */
-  F.film = (clip, w = 960) => { if (!clip || G.noRender) return null; const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = Math.round((w * 2) / 3); const s = G.replay.begin(clip, { frame: canvas, record: true }); return s && { canvas, clip, video: s.video }; };
+  F.film = (clip, w = 960) => { if (!clip || G.noRender) return null; const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = Math.round((w * 2) / 3); const s = G.replay.begin(clip, { frame: canvas }); return s && { canvas, clip }; };
   function advance() { const run = G.run; run.season++; if (run.season > 3) { run.season = 0; run.year++; } for (const c of run.calves) c.age++; const grown = run.calves.filter((c) => c.age >= 5); run.calves = run.calves.filter((c) => c.age < 5); for (const g of grown) E.emit('calf:grown', { calf: g }); P.hp = P.maxHp; P.stamina = 100; pr.recompute(); }
 
   // ---------- instincts ----------

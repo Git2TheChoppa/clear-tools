@@ -32,19 +32,19 @@ function face() {
 function log() { const c = canvas(256, 1024), x = c.getContext('2d'); x.translate(0, 1024); x.rotate(-Math.PI / 2); x.drawImage(wood(1024, 256, { seed: 4, base: '#6b4a30', dark: '24,13,7', knots: 5, scale: 1.4 }), 0, 0); x.setTransform(1, 0, 0, 1, 0, 0); const g = x.createLinearGradient(0, 560, 0, 1024); g.addColorStop(0, 'rgba(12,8,5,0)'); g.addColorStop(0.45, 'rgba(12,10,6,.82)'); g.addColorStop(1, 'rgba(10,12,8,.9)'); x.fillStyle = g; x.fillRect(0, 0, 256, 1024); return c; }
 const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
-/** Which way along the shore, seen from the middle of the lake. Most of this bank is cattails taller than the camera; here the view stays clear for its whole slow swing. */
-const CLEARING = -2.46;
 /** Narrower than this (width over height), the sign goes over the bull instead of beside him. */
 const TALL = 1;
-/** Move the bull, and with him the camera, to where you can see them. */
-function scout(G) {
-  const F = G.flow, T = G.terrain, m = F.titleMoose; if (!m) return; const a = T.shore(CLEARING, -5.5), b = T.shore(CLEARING, 2);
-  m.group.position.set(a.x, T.heightAt(a.x, a.z), a.z); m.group.rotation.y = yawTo(a.x, a.z, LAKE.x + 60, LAKE.z - 60); F.titleSpot = { x: a.x, z: a.z, cx: b.x, cz: b.z };
+/** From the camera's average seat: u points to the bull, (-uz, ux) to his right. */
+function view(G) { const s = G.flow.titleSpot; if (!s) return null; const a = Math.atan2(s.cz - LAKE.z, s.cx - LAKE.x) - 0.5, aspect = G.width / G.height; return { s, ux: -Math.cos(a), uz: -Math.sin(a), aspect, tall: aspect < TALL }; }
+/** Side on, like on a coin. Wide screens give the sign some air, tall ones keep his nose in the picture. */
+function pose(G) {
+  const v = view(G), m = G.flow.titleMoose; if (!v || !m) return; const d = v.tall ? 0.35 : -0.48, x = v.s.x - v.uz * d, z = v.s.z + v.ux * d;
+  m.group.position.set(x, G.terrain.heightAt(x, z), z); m.group.rotation.y = yawTo(v.s.x, v.s.z, LAKE.x + 60, LAKE.z - 60) + 1.1;
 }
 
 /** -> {place(), dispose()}. Stands itself where the title camera has room: right of the bull on wide screens, over him on tall ones. */
 export async function createSign(G) {
-  scout(G); await fontsReady(900); const group = new THREE.Group(), r = new RNG(3), map = tex(face()), shine = tex(glow()), bark = tex(log()); const front = new THREE.MeshStandardMaterial({ map, roughness: 0.86, emissive: 0xffffff, emissiveMap: shine, emissiveIntensity: 0.5 }), edge = new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.95 }), trunk = new THREE.MeshStandardMaterial({ map: bark, roughness: 0.95 }); const ph = H / PLANKS, geos = [];
+  pose(G); await fontsReady(900); const group = new THREE.Group(), r = new RNG(3), map = tex(face()), shine = tex(glow()), bark = tex(log()); const front = new THREE.MeshStandardMaterial({ map, roughness: 0.86, emissive: 0xffffff, emissiveMap: shine, emissiveIntensity: 0.5 }), edge = new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.95 }), trunk = new THREE.MeshStandardMaterial({ map: bark, roughness: 0.95 }); const ph = H / PLANKS, geos = [];
   for (let i = 0; i < PLANKS; i++) {
     const g = new THREE.BoxGeometry(W + r.range(-0.05, 0.06), ph - 0.014, 0.1), uv = g.attributes.uv; for (let v = 16; v < 20; v++) uv.setY(v, 1 - (i + 1 - uv.getY(v)) / PLANKS); // +Z face shows its own strip of the lettering
     const m = new THREE.Mesh(g, [edge, edge, edge, edge, front, edge]); m.position.set(r.range(-0.015, 0.015), H - (i + 0.5) * ph, r.range(-0.012, 0.012)); m.rotation.z = r.range(-0.0025, 0.0025); group.add(m); geos.push(g);
@@ -53,7 +53,7 @@ export async function createSign(G) {
   const post = new THREE.CylinderGeometry(0.135, 0.17, 1, 14); geos.push(post); const posts = [-1, 1].map((s) => { const m = new THREE.Mesh(post, trunk); m.position.x = s * (W / 2 - 0.62); m.rotation.y = s; group.add(m); return m; }); group.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.layers.enable(1); } });
   G.scene.add(group);
   function place() {
-    const s = G.flow.titleSpot; if (!s) return; const a = Math.atan2(s.cz - LAKE.z, s.cx - LAKE.x) - 0.5, ux = -Math.cos(a), uz = -Math.sin(a), aspect = G.width / G.height, tall = aspect < TALL; // u points from the camera's average seat to the bull
+    const v = view(G); if (!v) return; const { s, ux, uz, aspect, tall } = v; pose(G);
     let k, right, back, foot; if (tall) { back = 0.7; const wide = 0.9326 * (9.5 + back) * aspect; k = Math.min((wide * 0.92) / W, 0.7); right = 0; foot = 5.66 - H * k; } else { back = 1.3; const wide = 0.849 * (9.5 + back) * aspect; k = Math.min(1.16, (wide * 0.44) / W); right = wide * 0.22 + 1.75; foot = 1.34; }
     group.scale.setScalar(k); group.position.set(s.x + ux * back - uz * right, foot, s.z + uz * back + ux * right); group.rotation.set(0, Math.atan2(-ux, -uz) + (tall ? 0 : -0.1), 0.008);
     const deep = foot + 1.9; for (const m of posts) { const top = H + 0.24, len = (deep + top * k) / k; m.scale.y = len; m.position.y = top - len / 2; m.position.z = -0.05 - 0.15; } group.updateMatrixWorld(true);

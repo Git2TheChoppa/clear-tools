@@ -11,6 +11,7 @@ import { portrait, engrave } from './studio.js';
 import { save, picture, copy, shareButton, dare, flyer, slug, tally, toBlob } from './share.js';
 import { post } from './album.js';
 import { fans } from './feed.js';
+import { reel } from './reel.js';
 import { SEASON, metres } from './words.js';
 
 const NEWSPRINT = [226, 216, 194];
@@ -20,7 +21,7 @@ function impression(G) { try { const a = G.player.antlers || {}; return engrave(
 export async function newspaper(kit, info) {
   const { G } = kit, { run, day, photos = [] } = info; await fontsReady(900); surfaces(); const seed = (hashStr(`${run.name}${run.gen}`) + run.year * 40 + run.season * 7) | 0, moose = G.mayor?.title?.(run) || run.name; const reward = info.bounty?.text || G.wanted?.bounty?.().text || '', today = run.daily ? G.daily.card(run) : null;
   let photo = info.photo, film = info.film, print = null, sketch = null; const page = () => ({ ...frontPage({ ...info, photo, rng: new RNG(seed) }), ...(info.page || {}) });
-  const make = () => { let p; try { p = page(); } catch (e) { console.error('[front page]', e); p = { headline: `${moose} at large`, side: [], lead: [] }; } print = printPage(p, { photo: photo?.canvas, drawing: photo ? null : (sketch ??= impression(G)), reward: reward ? `${reward} for ${moose}` : '', next: info.next || (run.daily ? G.daily.tomorrow(run.daily) : null), special: today ? `${today.text}: ${today.title}` : '' }); };
+  const make = () => { let p; try { p = page(); } catch (e) { console.error('[front page]', e); p = { headline: `${moose} at large`, side: [], lead: [] }; } print = printPage(p, { photo: photo?.canvas, drawing: photo ? null : (sketch ??= impression(G)), reward: reward ? `${reward} for ${moose}` : '', next: info.next || (run.daily ? G.daily.tomorrow(run.daily) : null), special: today ? `${today.text}: ${today.title}` : p.special }); };
   make();
   return new Promise((resolve) => {
     // ---- the paper ----
@@ -33,19 +34,26 @@ export async function newspaper(kit, info) {
     const next = btn(run.daily ? 'Back to the lake' : `On to ${(SEASON[(run.season + 1) % 4] || '').toLowerCase()}`, () => leave(), { main: true });
     const paperBtn = row('paper', 'Save front page', async () => save(kit, await toBlob(print.canvas, 'image/jpeg', 0.93), `${name}-front-page.jpg`, paperBtn, 'Front page'));
     const cardBtn = row('camera', 'Postcard', () => { const p = best(); if (p) picture(kit, async () => printCard(p.canvas, { dist: p.dist || 0, name: p.name, moose, place: `${TERRITORIES[0].name}. ${when}` }, drawLogo), { title: `${p.name}, ${metres(p.dist || 0)}`, filename: `${slug(p.name)}-${Math.round(p.dist || 0)}m.jpg`, words: withDare }); }, 'The picture, the distance, your name');
-    const filmBtn = row('play', 'Save video', () => clip && save(kit, clip.blob, `${slug(photo?.name || moose)}-flight.${clip.ext || 'webm'}`, filmBtn, 'The launch')); filmBtn.hidden = true; let clip = null; const watch = (f) => { filmBtn.hidden = true; clip = null; Promise.resolve(f?.video).then((v) => { if (v && f === film) { clip = v; filmBtn.hidden = false; play(filmBtn, [{ opacity: 0 }, { opacity: 1 }], 400); } }).catch(() => {}); }; watch(film);
+    const clip = () => G.replay.forPhoto?.(photo), filmBtn = row('play', 'Make a video', () => { film = null; G.replay.end(); reel(kit, clip(), () => { film = G.flow.film?.(clip()) || null; lay(); }); }, 'Your own eyes, then the trail cam'); filmBtn.hidden = !clip();
     const wanted = row('tag', 'Wanted flyer', () => flyer(kit)), copyBtn = row('copy', 'Copy text', () => copy(kit, withDare(), copyBtn)), shareBtn = shareButton(G, 'Share the game', () => { const p = best(); if (p?.dist) G.flow?.dare?.(p.dist, moose); }); cardBtn.hidden = !photo; const top = G.selfie?.best?.(), selfie = top ? row('heart', 'Best selfie', () => post(kit, top), `${top.title}, ${fans(top.likes)} likes`) : null;
     const thumbs = el('div.thumbs-row', photos.slice(0, 10).map((p) => { const t = canvas(150, 94); t.getContext('2d').drawImage(p.canvas, 0, 0, p.canvas.width, p.canvas.height * (1 - STRIP), 0, 0, 150, 94); return el('button.thumb', { type: 'button', 'aria-label': `${p.name}, ${metres(p.dist || 0)}`, 'aria-pressed': String(p === photo), onclick: (e) => choose(p, e.currentTarget) }, t, el('span', metres(p.dist || 0))); }));
     function choose(p, b) {
-      if (p === photo) return; photo = p; for (const n of thumbs.children) n.setAttribute('aria-pressed', String(n === b)); if (film) { G.replay.end(); film = null; } make(); film = G.flow.film?.(G.replay.forPhoto?.(p)) || null; watch(film); lay(); cardBtn.hidden = false; G.events.emit('ui', { what: 'pick' }); if (!reduced()) play(leaf, [{ transform: 'rotate(-1.1deg) scale(.985)' }, { transform: 'rotate(-1.1deg)' }], 200);
+      if (p === photo) return; photo = p; for (const n of thumbs.children) n.setAttribute('aria-pressed', String(n === b)); if (film) { G.replay.end(); film = null; } make(); film = G.flow.film?.(G.replay.forPhoto?.(p)) || null; lay(); cardBtn.hidden = false; filmBtn.hidden = !clip(); G.events.emit('ui', { what: 'pick' }); if (!reduced()) play(leaf, [{ transform: 'rotate(-1.1deg) scale(.985)' }, { transform: 'rotate(-1.1deg)' }], 200);
     }
-    const panel = el('div.desk', el('div.next', next), today ? el('section.today', el('h3', today.title), el('p', result(G, day)), week(G)) : null, el('section', el('h3', 'Show somebody'), el('div.acts', paperBtn, cardBtn, filmBtn, selfie, wanted, copyBtn, shareBtn)), photos.length > 1 ? el('section', el('h3', 'Other pictures from today'), thumbs) : null);
+    const panel = el('div.desk', el('div.next', next), today ? el('section.today', el('h3', today.title), el('p', result(G, day)), week(G)) : null, el('section', el('h3', 'Show somebody'), el('div.acts', filmBtn, paperBtn, cardBtn, selfie, wanted, copyBtn, shareBtn)), photos.length > 1 ? el('section', el('h3', 'Other pictures from today'), thumbs) : null);
     let gone = false; const leave = () => { if (gone) return; gone = true; kit.screens.clear(true); resolve(1); };
     const node = el('div.press', el('div.scroll', stage, panel)); kit.screens.show({ node, first: next, back() {}, update: () => { if (film && !moving.node.hidden) moving.draw(film.canvas); } }); ink = printed(face, () => print.canvas); lay();
     // ---- it arrives ----
     if (reduced()) play(leaf, [{ opacity: 0 }, { opacity: 1 }], 300);
     else { play(leaf, [{ transform: 'rotate(-1100deg) scale(.04)', opacity: 0.6 }, { transform: 'rotate(-1.1deg) scale(1.06)', opacity: 1, offset: 0.86 }, { transform: 'rotate(-1.1deg) scale(1)', opacity: 1 }], { duration: 1050, easing: 'cubic-bezier(.22,.7,.3,1)' }); play(panel, [{ opacity: 0, transform: 'translateX(1.5em)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 1000 }); setTimeout(() => { if (!gone) G.events.emit('ui', { what: 'land' }); }, 900); }
   });
+}
+/** The edition after your last day, to keep or to send. */
+export function blackEdition(kit, { entry, run, photo, killer, reward, words }) {
+  const { G } = kit; return picture(kit, async () => {
+    await fontsReady(900); const p = frontPage({ entry, run, photo, day: G.director.day });
+    return printPage(p, { photo: photo?.canvas, drawing: photo ? null : impression(G), reward: reward ? `${reward}. ${killer ? `Paid to ${entry.by}` : 'Never claimed'}` : '', next: p.nextHeadline ? { title: p.nextHeadline } : null, special: p.special, black: true }).canvas;
+  }, { title: `The front page about ${entry.name}`, filename: `${slug(entry.name)}-black-edition.jpg`, words });
 }
 /** The moving photograph: the replay, printed again 24 times a second. */
 function halftoneScreen() {

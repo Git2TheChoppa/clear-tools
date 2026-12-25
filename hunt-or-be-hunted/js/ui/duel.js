@@ -16,9 +16,9 @@ function rackPlate(o) {
 function side(cl) { const pic = el('div.pic'), name = el('b'), title = el('i'); return { n: el('div.' + cl, pic, name, title), pic, name, title, key: '' }; }
 
 export function createDuel(G) {
-  const you = side('you'), him = side('him'), vs = el('div.vs', el('b', 'v.')), rows = el('dl'), poster = el('div.poster', el('div.sheet', you.n, vs, him.n, rows)); const cv = el('canvas', { 'aria-hidden': 'true' }), c = cv.getContext('2d'), call = el('div.call'), verdict = el('div.verdict'), match = el('div.match', verdict, call, cv);
+  const you = side('you'), him = side('him'), vs = el('div.vs', el('b', 'v.')), rows = el('dl'), ways = el('p.ways'), poster = el('div.poster', el('div.sheet', you.n, el('div.tale', vs, rows), him.n, ways)); const cv = el('canvas', { 'aria-hidden': 'true' }), c = cv.getContext('2d'), call = el('div.call'), verdict = el('div.verdict'), match = el('div.match', verdict, call, cv);
   const heart = el('div.warm', el('span.shell', icon('heart')), el('span.hot', icon('heart'))), her = el('div.her', heart, el('div', el('b'), el('span'))), cv2 = el('canvas', { 'aria-hidden': 'true' }), d = cv2.getContext('2d'), cue = el('div.cue'), dance = el('div.dance', her, cv2, cue); const node = el('div.duel', poster, match, dance);
-  let em = 16, dpr = 1, W = 0, H = 0, W2 = 0, H2 = 0, push = 0, bal = 0, warm = 0, called = '', was = '', pops = [], cued = ''; const judged = new WeakSet();
+  let em = 16, dpr = 1, W = 0, H = 0, W2 = 0, H2 = 0, push = 0, bal = 0, warm = 0, called = '', was = '', pops = [], cued = '', asked = ''; const judged = new WeakSet();
   const fit = (cv, w, h) => { cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); };
 
   function tape(f) {
@@ -27,6 +27,8 @@ export function createDuel(G) {
     const list = f.tape?.length ? f.tape : [['Weight', kilos(f.you.mass), kilos(f.them.mass)], ['Rack', Math.round(f.you.rack) + ' cm', Math.round(f.them.rack) + ' cm']];
     rows.replaceChildren(...list.flatMap(([what, mine, his]) => { const a = parseFloat(mine), b = parseFloat(his), more = Number.isFinite(a) && Number.isFinite(b); return [el('dd' + (more && a > b ? '.up' : ''), el('span', String(mine))), el('dt', what), el('dd' + (more && b > a ? '.up' : ''), el('span', String(his)))]; }));
   }
+  /** The poster is also the question: how to say yes, how to say no. */
+  function answers(dev) { if (dev === asked) return; asked = dev; ways.replaceChildren(...(dev === 'touch' ? [] : [keycap('attack', dev)]), 'Charge or ', ...(dev === 'touch' ? [] : [keycap('bellow', dev)]), 'bellow to accept. Walk away to decline'); }
   /** Ground gained on the rope and, once antlers are locked, a spirit level for your feet. */
   function drawMatch(f, t) {
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); const mid = W / 2, y = em * 1.7, half = W / 2 - em * 1.6, x = mid + push * half, th = em * 0.62; c.lineCap = 'round';
@@ -41,7 +43,7 @@ export function createDuel(G) {
     c.globalAlpha = 1; c.beginPath(); c.ellipse(mid + bal * bw, curve(bal), em * 0.66, em * 0.4, bal * 0.3, 0, 7); c.lineWidth = em * 0.16; c.strokeStyle = 'rgba(8,14,11,.75)'; c.stroke(); c.fillStyle = '#fffaf0'; c.fill(); c.beginPath(); c.ellipse(mid + bal * bw - em * 0.18, curve(bal) - em * 0.12, em * 0.2, em * 0.08, -0.3, 0, 7); c.fillStyle = 'rgba(255,255,255,.8)'; c.fill();
   }
   function fight(f, rdt) {
-    cls(poster, 'on', !!f && f.phase === 'stare'); if (f?.phase === 'stare') tape(f); const free = f?.phase === 'charge', lock = !!f && (free || f.phase === 'lock' || f.phase === 'won' || f.phase === 'lost'); cls(match, 'on', lock); cls(match, 'loose', free); if (!f) { was = ''; you.key = ''; return; }
+    cls(poster, 'on', !!f && f.phase === 'stare'); if (f?.phase === 'stare') { tape(f); answers(G.input.device); } const free = f?.phase === 'charge', lock = !!f && (free || f.phase === 'lock' || f.phase === 'won' || f.phase === 'lost'); cls(match, 'on', lock); cls(match, 'loose', free); if (!f) { was = ''; you.key = ''; return; }
     if (f.phase !== was) { if (f.phase === 'lock') { push = f.push || 0; bal = 0; called = ''; } if (f.phase === 'won' || f.phase === 'lost') { text(verdict, f.phase === 'won' ? 'He gives up' : 'You give up'); play(verdict, [{ opacity: 0, transform: 'scale(1.7)' }, { opacity: 1, transform: 'scale(1)' }], 260); } else text(verdict, ''); was = f.phase; } if (!lock) return;
     push = damp(push, clamp(f.push || 0, -1, 1), 12, rdt); bal = damp(bal, clamp(f.balance || 0, -1, 1), 16, rdt); drawMatch(f, G.real);
     const dev = G.input.device, want = free ? (f.opening > 0 ? 'open' : f.surge > 0.15 ? 'coming' : '') : f.phase !== 'lock' ? '' : f.opening > 0 ? 'shove' : f.surge > 0.12 ? (f.braced ? 'held' : 'brace') : '';

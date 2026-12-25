@@ -16,7 +16,7 @@ export function nameField(start = anyName(), label = 'Your name') {
 }
 
 const COATS = { white: 'white', black: 'black' }, pics = {};
-const RACK = { runt: { size: 0.6, points: 8, seed: 4 }, unit: { size: 1.15, points: 16, seed: 21 }, legend: { size: 1.45, points: 24, seed: 9 }, jack: { size: 1.2, points: 15, seed: 14, right: false }, legs: { size: 0.95, points: 12, seed: 6 }, ghost: { size: 1.05, points: 14, seed: 17 }, dad: { size: 1, points: 13, seed: 8 }, local: { size: 1, points: 13, seed: 2 } };
+const RACK = { runt: { size: 0.6, points: 8, seed: 4 }, unit: { size: 1.15, points: 16, seed: 21 }, legend: { size: 1.45, points: 24, seed: 9 }, jack: { size: 1.2, points: 15, seed: 14, right: false }, legs: { size: 0.95, points: 12, seed: 6 }, regular: { size: 1.05, points: 14, seed: 11 }, showoff: { size: 1.3, points: 20, seed: 31 }, ghost: { size: 1.05, points: 14, seed: 17 }, dad: { size: 1, points: 13, seed: 8 }, local: { size: 1, points: 13, seed: 2 } };
 /** One photograph per breath, so the page never stalls. */
 function shoot(G, list, slots) {
   let i = 0; const next = () => { const b = list[i++]; if (!b) return; const slot = slots[b.id]; if (!slot.isConnected) return; const key = b.id + b.unlocked; try { if (!pics[key]) { const p = portrait(G, { scale: b.scale || 1, coat: COATS[b.coat] || null, antlers: { left: true, right: true, ...(RACK[b.id] || RACK.local) } }, { w: 480, h: 320, yaw: Math.PI * 0.7, zoom: 1.2, x: -0.5, y: 1.52, light: b.unlocked ? 'day' : 'off' }).canvas; pics[key] = b.unlocked ? p : silhouette(p, '#070c0a'); } slot.replaceChildren(pics[key]); } catch (e) { console.warn('[portrait]', e); slot.replaceChildren(icon('bull')); } setTimeout(next, 30); }; setTimeout(next, 80);

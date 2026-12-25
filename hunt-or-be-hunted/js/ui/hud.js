@@ -34,13 +34,15 @@ export function createHud(G, touch) {
   // ---- prompt and hints: one stack in the lower middle ----
   const [pring, pfill] = ringSvg(21, 'ring'), pkey = el('span.pkey'), plab = el('span.plab'), prompt = el('div.prompt', el('span.hold', pring, pkey), plab); let pdev = '';
   const hkey = el('span.hkey'), htext = el('span'), hint = el('div.hint', hkey, htext), arrow = el('div.lead', icon('chevron')), ask = el('div.ask', hint, prompt); let hk = null, hopts = null, hdev = '', loose = 0, grab = false;
-  const drawHint = () => { hdev = G.input.device; const h = grab ? GRAB : HINTS[hk], key = grab ? 'attack' : HINT_KEY[hk]; touch.teach((h && key) || ''); if (!h) { cls(hint, 'on', false); return; } hkey.replaceChildren(key ? keycap(key, hdev) : icon(hk === 'tree' ? 'tree' : 'moon')); text(htext, h[hdev] || h.mouse); cls(hint, 'on', true); play(hint, [{ opacity: 0, transform: 'translateY(.6em)' }, { opacity: 1, transform: 'none' }], 260); };
+  // (the poster of a stare-down carries its own instructions, so 'rival' only lights up the button)
+  const drawHint = () => { hdev = G.input.device; const h = grab ? GRAB : HINTS[hk], key = grab ? 'attack' : HINT_KEY[hk]; touch.teach((h && key) || ''); if (!h || (hk === 'rival' && !grab)) { cls(hint, 'on', false); return; } const cap = key ? keycap(key, hdev) : icon(hk === 'tree' ? 'tree' : 'moon'), said = cap.textContent; hkey.replaceChildren(cap); text(htext, (h[hdev] || h.mouse).replace(said ? new RegExp(`^${[...said].join('\\s*')}\\s+`) : '', '')); cls(hint, 'on', true); play(hint, [{ opacity: 0, transform: 'translateY(.6em)' }, { opacity: 1, transform: 'none' }], 260); };
   /** Browsers keep the mouse for a second after Esc, so closing a menu that way can leave you walking but unable to look. */
   const freed = (dev, rdt) => { const I = G.input; loose = dev === 'mouse' && I.everLocked && !I.locked && !I.noLock && !I.bot ? loose + rdt : 0; if (loose > 0.6 !== grab) { grab = !grab; drawHint(); } };
-  function asks(dev, rdt) {
+  /** calf = one in trouble: the arrow points there first */
+  function asks(dev, rdt, calf) {
     freed(dev, rdt);
     const p = G.hud.prompt; cls(prompt, 'on', !!p && dev !== 'touch'); if (p) { if (pdev !== dev + p.action) { pdev = dev + p.action; pkey.replaceChildren(keycap(p.action, dev) || ''); } text(plab, p.label); sty(pfill, 'stroke-dashoffset', (100 - 100 * clamp(p.progress || 0)).toFixed(0)); cls(prompt, 'tap', !p.hold); cls(prompt, 'held', p.progress > 0.02); }
-    if (hk && hdev !== dev) drawHint(); const at = hk && hopts?.at, a = at && G.hud.angleTo ? G.hud.angleTo(at.x, at.z) : 0; cls(arrow, 'on', !!at && Math.abs(a) > 0.42); if (at) cls(arrow, 'l', a < 0);
+    if (hk && hdev !== dev) drawHint(); const at = calf ? calf.pos : hk && hopts?.at, a = at && G.hud.angleTo ? G.hud.angleTo(at.x, at.z) : 0; cls(arrow, 'on', !!at && Math.abs(a) > 0.42); if (at) cls(arrow, 'l', a < 0);
   }
 
   // ---- being a tree, being drunk ----
@@ -58,7 +60,7 @@ export function createHud(G, touch) {
     size(em, w, h, t) { tight = t; const thumbs = G.input.device === 'touch'; compass.size(em); reticle.size(em, Math.min(w, h) * (h < 480 ? 0.74 : h > w ? 0.82 : 1)); scents.size(em, thumbs && h > w ? 0.32 : h < 480 ? 0.16 : 0.21, thumbs && h > w ? 0.62 : 0.72, thumbs && w > h ? 0.69 : 1); duel.size(em, thumbs && w > h ? w - 2 * Math.min(w * 0.34, 170) - 40 : w); },
     update(rdt, live) {
       const hold = G.director.hold, dev = G.input.device, on = live && !hold, duo = !!(G.hud.fight || G.hud.court); cls(node, 'on', live); cls(node, 'cold', !!hold); cls(node, 'slamming', slamT > 0); cls(node, 'duo', duo); cls(node, 'flying', launch.busy); cls(node, 'many', list.many);
-      reticle.update(rdt, live); launch.update(rdt, live); if (live) asks(dev, rdt); if (on) { compass.update(rdt); body(rdt); } scents.update(rdt, live); list.update(rdt, on && !duo && !(tight && (feed.busy || cardT > 0))); if (after && cardT <= 0 && (afterT -= rdt) <= 0) { list.show(after, 5.5); after = null; }
+      reticle.update(rdt, live); launch.update(rdt, live); const calf = news.cornered(on && !duo); if (live) asks(dev, rdt, calf); if (on) { compass.update(rdt, calf?.sid); body(rdt); } scents.update(rdt, live); list.update(rdt, on && !duo && !(tight && (feed.busy || cardT > 0))); if (after && cardT <= 0 && (afterT -= rdt) <= 0) { list.show(after, 5.5); after = null; }
       // a phone or a small window shows one thing at a time: card, names, the number, news, then what to do about it
       const wide = dev === 'touch' && G.width > G.height, number = tight && launch.busy, queued = cardT > 0 || (tight && (list.open || feed.busy || keep.naming)) || (wide && keep.tagged); news.update(rdt, on && !duo && !(tight && scents.reading), launch.busy || queued); goals.update(rdt, on && !duo && !(tight && (queued || news.busy || number || scents.reading)) && !(wide && hk)); feed.update(rdt, live && !duo); keep.update(rdt, live && !duo, { away: feed.busy || number, mute: tight && (number || news.busy || keep.tagged || cardT > 0 || list.open), later: (tight && keep.naming) || (wide && news.busy), reading: scents.reading }); cls(node, 'crowd', launch.busy || (tight && (keep.tagged || keep.naming))); duel.update(rdt, live);
       const tr = live && G.hud.still > 0.62 && !duo && hk !== 'tree'; treeV = damp(treeV, tr ? 1 : 0, tr ? 5 : 12, rdt); cls(tree, 'on', treeV > 0.3); if (cardT > 0 && (cardT -= rdt) <= 0) cls(card, 'on', false); if (slamT > 0 && (slamT -= rdt) <= 0) cls(slam, 'on', false);

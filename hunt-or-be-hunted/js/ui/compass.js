@@ -37,11 +37,12 @@ export function createCompass(G) {
   const marks = []; let label = '', labelT = 0;
   return {
     node, size,
-    update(rdt) {
+    /** lost = the sid of a calf in trouble: its mark goes orange, beats, and always gets a place */
+    update(rdt, lost) {
       if (!W) return; const H = G.hud, yaw = G.player.yaw, half = span / 2, edge = W / 2 - em * 1.9; marks.length = 0; let best = null, joke = null;
       for (const m of H.markers) {
-        const look = LOOK[m.type] || LOOK.place, off = Math.abs(m.angle) > half * (edge / (W / 2)); const x = off ? W / 2 + Math.sign(m.angle) * edge : W / 2 + (m.angle * W) / span; const hot = m.type === 'hunter' && m.pulse; const id = String(m.id), noise = id[0] === 'n';
-        marks.push({ id, x, edge: off ? Math.sign(m.angle) : 0, look: noise ? ['call', COLOR.bone] : hot ? [look[0], COLOR.blaze] : look, fade: m.fade ?? 1, pulse: m.pulse, type: m.type, d: m.dist });
+        const look = LOOK[m.type] || LOOK.place, off = Math.abs(m.angle) > half * (edge / (W / 2)); const x = off ? W / 2 + Math.sign(m.angle) * edge : W / 2 + (m.angle * W) / span; const cut = lost != null && m.id === lost, hot = cut || (m.type === 'hunter' && m.pulse); const id = String(m.id), noise = id[0] === 'n';
+        marks.push({ id, x, edge: off ? Math.sign(m.angle) : 0, look: noise ? ['call', COLOR.bone] : hot ? [look[0], COLOR.blaze] : look, fade: m.fade ?? 1, pulse: m.pulse || cut, type: m.type, d: cut ? 0 : m.dist });
         if (noise) joke = m; else if (Math.abs(m.angle) < 0.13 && (!best || m.dist < best.dist)) best = m;
       }
       // Several things pinned to one edge share it: nearest wins.
