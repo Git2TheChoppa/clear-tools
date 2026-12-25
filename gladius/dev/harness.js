@@ -88,7 +88,14 @@ async function open(o = {}) {
       if (!o.wall) await G.step(0.7, 'none'); if (!o.quiet) console.log('boot ms', Date.now() - t0); return G;
     },
     // start a mode and run until Match.phase is one of `phase`; the tutorial offer (first match of a fresh save) is declined
-    async match(mode, phase = 'play', opt) { await page.evaluate(([m, op]) => { const T = window.__G.Prog.S; T.tut = Object.assign(T.tut || {}, { asked: true }); window.__G.Match.start(m, op); }, [mode, opt]); return phase ? G.until(phase) : null; },
+    // 'venatio' is the lion's bout of the Gauntlet, 'venatio1' the first meeting with him (out of the dark), 'venatio2' two of them; opt goes into the run that waits there ({ hp: 150, om: { bolt: 1 }, order: ['bolt'] })
+    async match(mode, phase = 'play', opt) {
+      await page.evaluate(([m, op]) => {
+        const g = window.__G, T = g.Prog.S, v = /^venatio(\d?)$/.exec(m); T.tut = Object.assign(T.tut || {}, { asked: true }); if (!v) { g.Match.start(m, op); return; }
+        if (g.Match.active) g.Match.toMenu(); const s = g.Gauntlet.sv(), n = v[1] === '2' ? 18 : 3, first = v[1] === '1'; s.runs = Math.max(s.runs, 2); s.told.hp = 1; s.told.lion = first ? 0 : 1;
+        T.gaunt = Object.assign({}, s, { run: Object.assign({ v: 1, seed: 5, bout: n, st: 'bout', hp: 150, fury: 40, ko: 4, om: {}, order: [], rr: 1, vet: 1, b0: 9, lion: first ? 0 : n }, op) }); g.Gauntlet.start({ resume: true });
+      }, [mode, opt]); return phase ? G.until(phase) : null;
+    },
     async until(phase, max = 90) { const want = [].concat(phase); for (let t = 0; t < max; t += 0.25) { const p = await page.evaluate(() => window.__G.Match.phase); if (want.includes(p)) { await G.step(1 / 60); return p; } await G.step(0.25, 'none'); } throw new Error('phase never reached: ' + want + ' (now ' + (await page.evaluate(() => window.__G.Match.phase)) + ')'); },
     async uiUntil(name, max = 60) { for (let t = 0; t < max; t += 0.25) { if ((await page.evaluate(() => window.__G.UI.cur)) === name) { await G.step(1 / 60); return; } await G.step(0.25, 'none'); } throw new Error('screen never reached: ' + name); },
     // play `sec` seconds through the real input path with a scripted policy: fight | chase | idle | ace (dodges, slams, parries)

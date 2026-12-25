@@ -17,9 +17,12 @@ Every tool says at its top what it does and which options it takes. They need No
 | `node style-duel.js`, `node tactics.js`, `node run-play.js`, `node school-play.js` | balance: the weapons, one-trick players, whole Gauntlet runs, team matches with companions |
 | `node hands.js` | balance of a whole duel: six scripted hands (one that uses everything, one that hammers, one that parries, …) fight through the real controls at any rank; rounds won, how long a duel lasts, how it ends, who is helped by the wreath, how much blows wear out, how long a first cut can be seen |
 | `node loot-curve.js` | how many chests, pieces and sesterces an evening brings, match after match and run after run |
+| `node beast-check.js` | the lion: paws that slide, acts that break a bone, what every omen can do to him, and whole bouts against him: how long, what they cost, whether they were fair |
 | `node gpu-strict.js` | shaders that a phone would answer with black blocks or stray white dots |
 | `node hitch-check.js`, `node cost.js`, `node gpu-mem.js`, `node leak-check.js` | stutter, cost of a frame, graphics memory, leaks |
 | `node sound-check.js` | how loud every sound is, and whether it clicks or clips |
+
+The lion's bout of the Gauntlet is a mode of its own for every tool that takes one: `venatio`, `venatio1` (the first meeting: he comes out of the dark) and `venatio2` (two of them).
 
 `GLADIUS=<file>` in front of a command tests another copy of the page.
 
@@ -29,7 +32,7 @@ A feast runs by the calendar of the device. So that a test sees the same page on
 ## Looking at it
 
 `snap.js` (one scripted picture), `strip.js` (a blow as a film strip), `reel.js` (what the player sees over a whole match), `rigshot.js` (gladiators side by side),
-`codemap.js` (an index of the file: sections, functions, events).
+`beastshot.js` (the lion: any act or gait at any moment, from any side, as a film strip, next to gladiators), `codemap.js` (an index of the file: sections, functions, events).
 
 ## Pictures, models and poses
 

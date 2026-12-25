@@ -29,6 +29,7 @@ let bad = 0, G = null, n = 0; const ok = (name, c, info = '') => { n++; if (!c) 
 // ---- runs in the page: a few verbs on top of run-play's
 function verbs() {
   const Z = window.__G, V = window.__V, A = Z.Gauntlet, M = Z.Match; document.getAnimations = () => [];
+  A.sv().told.lion = 1; // (whoever has never met a lion has one as the next elite bout: that is what beast-check.js meet looks at)
   const W = (window.__w = {});
   W.step = (sec) => V.step(sec * 1000, 'none');
   // the chest of a champion lies on the way from his bout to the omens: a blow, and on (W.stay leaves it to the check itself)
@@ -40,7 +41,7 @@ function verbs() {
   W.start = async (o, at, cards) => { await W.home(); A.start(o || {}); if (!cards && !(o && o.resume)) Object.assign(A.R, { vet: 0, high: 0, first: 0, st: 'bout' }); /* (straight to the sand; with `cards` the omen before the first bout, as every player but the newest gets it) */ if (at) Object.assign(A.R, at); return W.until(() => A.B && M.phase === 'play'); };
   W.clear = async () => { for (let k = 0; k < 40 && A.B && !A.B.done; k++) { for (const g of A.BODY) if (g.used && g.alive && g.foe && !g.entering && !g.thrall) { g.ironT = 0; g.hidden = false; Z.Sim.ko(g, A.P, 'hit'); } A.P.invT = 1; await W.step(0.4); } return A.B ? A.B.done : true; };
   W.reseed = (s) => { s >>>= 0; Math.random = () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-  W.knows = () => { for (const k of ['rush', 'crowd', 'wall', 'parry']) A.sv().told['t_' + k] = 1; }; // the four lessons have been told: each of them holds the sand still for a breath
+  W.knows = () => { for (const k of ['rush', 'crowd', 'wall', 'parry', 'leap']) A.sv().told['t_' + k] = 1; }; // the five lessons have been told: each of them holds the sand still for a breath
   // one omen in a quiet corner: everything the simulation can say is said once, and what came of it is written down
   W.case = async (ids) => {
     W.knows(); A.sv().runs = 9; // (somebody's first three runs are milder, each less than the one before; and a lesson said in the first pass alone would shift every frame after it)

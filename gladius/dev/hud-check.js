@@ -32,7 +32,7 @@ function install() {
   const TIP = 'Stand in the ring with more gladiators than they have. Six seconds claims it.';
   X.stages = {
     fight() { X.busy(); HUD.tip(TIP, 9); }, banner() { X.busy(); HUD.ann('Decree claimed', 'gold', 'Orange +2', 9, 62); }, news() { X.busy(); HUD.tip(TIP, 9); HUD.ann("Mercury's Wings", 'gold', 'Lightning hunts the arena. Watch for the rings.', 9); }, feat() { X.busy(); HUD.ann("Emperor's Blessing", 'b1', N[1] + ' is gilded', 9, 50); },
-    count() { M.phase = 'count'; HUD.tip(TIP, 9); HUD.ann('2', 'count', 'Round 8', 9); HUD.rounds(4, 3, 5); HUD.chat(foes()[0], 'You fight like a senator'); },
+    count() { M.phase = 'count'; HUD.tip(TIP, 9); HUD.ann('2', 'count', 'The stands are with ' + N[1] + '.', 9); HUD.rounds(4, 3, 5); HUD.chat(foes()[0], 'You fight like a senator'); },
     down() { X.busy(); M.me.alive = false; HUD.slain(N[2] + ' · Supersonic demolition 188', 'Block head-on to stop a supersonic run, or jump clear of it'); HUD.respawn(4.9, 'Underdog · fast respawn'); HUD.ann('Demolished', 'red', '', 9, 75); }, card() { X.busy(); M.me.alive = false; HUD.slain(N[2] + ' · Supersonic demolition 188', 'Block head-on to stop a supersonic run, or jump clear of it'); HUD.respawn(4.9, 'Underdog · fast respawn'); },
     duel() { X.busy(); HUD.rounds(4, 3, 5); HUD.sub('ROUND 8'); HUD.tip(TIP, 9); }, title() { M.phase = 'count'; HUD.hush(1); HUD.rounds(4, 1, 5); HUD.sub('ROUND 6'); HUD.ann('Her match point', 'red', N[1] + ' needs one. You need four.', 9, 90); },
     lastfall() { X.busy(); HUD.hush(0.6); HUD.rounds(3, 1, 5); st.clock = [7, true]; HUD.sub('LAST FALL'); HUD.ann('Last fall', 'red', N[1] + ' needs one. You need three.', 9, 90); }, final() { X.busy(); document.body.classList.add('cine'); HUD.ann('Final blow', 'final', N[0] + ' beats ' + N[1], 9, 96); }, overtime() { X.busy(); HUD.ann('Overtime', 'red', 'Last team standing', 9, 90); },
@@ -103,6 +103,14 @@ function install() {
       for (const s of list) {
         await fit(s); await G.step(1.2, 'none'); await G.ev(() => window.__G.HUD.ann('Demolition', 'gold', 'Dummy I', 1.5)); await G.step(0.3, dir ? 'last' : 'none'); const m = await G.ev(() => HC.measure()), fails = [], low = await G.ev(() => { const g = window.__G, me = g.Match.me, v = me.pos.clone(); v.y += 1.95; v.project(g.camera); const y = (-v.y * 0.5 + 0.5) * innerHeight, c = document.querySelector('#ludus .ld-card'), b = c && c.offsetParent ? c.getBoundingClientRect().bottom : 0; return b > y ? Math.round(b - y) : 0; });
         m.overlaps = m.overlaps.filter((x) => !/ld-(mark|edge|pin)|stickBase/.test(x)); /* (the pin belongs to a place on the sand, the ring of the stick is only a picture) */ judge(fails, n, m); if (low) fails.push({ s: `the card hides ${low} px of the player's head`, at: [n] }); tell(s, fails, `${n}: parts at once ≤ ${m.n} · words ≤ ${m.words}`); if (dir) await G.page.screenshot({ path: `${dir}/${s.n}${s.tag ? '-' + s.tag.replace(/\W+/g, '') : ''}-${n}.png` });
+      }
+    }
+    // the lion's bout: held down (his bar, the hint, the word that says what to do and the button that beats), and struck out of the air while the longest hint is up
+    if (!stage || stage === 'lion') {
+      await G.match('venatio1'); for (let t = 0; t < 12 && !await G.ev(() => window.__G.Gauntlet.L.st === 'fight'); t += 0.25) await G.step(0.25, 'none');
+      for (const s of list) for (const n of ['pinned', 'air']) {
+        await fit(s); await G.ev((n) => { const g = window.__G, P = g.Gauntlet.P, l = g.Sim.glads.find((q) => q.beast), M = l.beast; M.loose(); P.hp = P.hpMax = 150; l.hp = l.hpMax; P.iframeT = P.invT = 0; g.Sim.setSt(P, 'idle'); g.Sim.place(P, 0, 0, 0); g.Sim.place(l, 0, 1.4, Math.PI); M.T = P; M.ux = 0; M.uz = -1; g.HUD.tip('He limps off to lick his wound. Strike him there and it is over.', 9); if (n === 'pinned') M.pin0(P); else { M.to('stalk'); M.wait = 9; M.pawT = 1e9; g.Bus.emit('lion', { g: l, k: 'air', v: P }); } }, n);
+        await G.step(0.35, dir ? 'last' : 'none'); const m = await G.ev(() => HC.measure()), fails = []; judge(fails, n, m); tell(s, fails, `the lion, ${n}: parts at once ≤ ${m.n} · words ≤ ${m.words}`); if (dir) await G.page.screenshot({ path: `${dir}/${s.n}${s.tag ? '-' + s.tag.replace(/\W+/g, '') : ''}-lion-${n}.png` });
       }
     }
     if (G.errors.length) { bad += G.errors.length; G.report(); } await G.close();

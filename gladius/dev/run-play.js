@@ -12,10 +12,10 @@ const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf('--' + k)
 // ---- installed in the page: window.__play(options) → { runs: [...] }
 function player() {
   const G = window.__G, V = window.__V, SK = [
-    { see: 0.35, react: 0.5, dodge: 0.08, block: 0.05, parry: 0, combo: 2.4, rest: 0.55, heavy: 0.06, boost: 0.3, hop: 0.2, pick: 0, flee: 0 },
-    { see: 0.72, react: 0.34, dodge: 0.4, block: 0.3, parry: 0.08, combo: 3, rest: 0.3, heavy: 0.18, boost: 0.7, hop: 0.75, pick: 1, flee: 0.25 },
-    { see: 0.94, react: 0.23, dodge: 0.8, block: 0.45, parry: 0.4, combo: 3, rest: 0.16, heavy: 0.3, boost: 1, hop: 0.95, pick: 2, flee: 0.5 },
-    { see: 0.9, react: 0.25, dodge: 0.7, block: 0.015, parry: 0.005, combo: 3, rest: 0.1, heavy: 0.1, boost: 1, hop: 0.95, pick: 3, flee: 0.5, dash: true, wary: 2, out: 0.5, grace: 0.6 }];
+    { see: 0.35, react: 0.5, dodge: 0.08, block: 0.05, parry: 0, combo: 2.4, rest: 0.55, heavy: 0.06, boost: 0.3, hop: 0.2, pick: 0, flee: 0, mash: 0.24 },
+    { see: 0.72, react: 0.34, dodge: 0.4, block: 0.3, parry: 0.08, combo: 3, rest: 0.3, heavy: 0.18, boost: 0.7, hop: 0.75, pick: 1, flee: 0.25, mash: 0.17 },
+    { see: 0.94, react: 0.23, dodge: 0.8, block: 0.45, parry: 0.4, combo: 3, rest: 0.16, heavy: 0.3, boost: 1, hop: 0.95, pick: 2, flee: 0.5, mash: 0.13 },
+    { see: 0.9, react: 0.25, dodge: 0.7, block: 0.015, parry: 0.005, combo: 3, rest: 0.1, heavy: 0.1, boost: 1, hop: 0.95, pick: 3, flee: 0.5, dash: true, wary: 2, out: 0.5, grace: 0.6, mash: 0.12 }];
   const hyp = Math.hypot, R = (a, b) => a + Math.random() * (b - a), HARD = { iron: 2, warpath: 2.4, lust: 2, price: 1.6, arsenal: 1.8, eye: 1.4, moonless: 1.2, quick: 1.4, ember: 1, bolt: 1, silver: 1, skin: 0.8 }; // (what somebody takes who reads only the numbers)
   window.__drive = (skill) => {
     const In = G.Input, K = Object.assign({}, SK[skill], window.__hands), D = { x: 0, y: 0, down: {}, pr: {}, prev: {} }, orig = { move: In.move, down: In.down, pressed: In.pressed }, mv = { x: 0, y: 0 }, Q = [], seen = new Map(), sky = []; let t = 0, busy = 0, side = 1, guardTill = 0, run = null, swing = new Map();
@@ -35,6 +35,20 @@ function player() {
       for (const q of A.SHOTS) if (q.foe && !q.down) { const dx = px - q.x, dz = pz - q.z, d = hyp(dx, dz); if (d < q.r + 0.5) put(q, d > 0.2 ? dx : side, dz, q.sec - q.t, q.r + 0.5 - d); }
       for (let i = sky.length - 1; i >= 0; i--) { const q = sky[i]; if (t > q.e) { sky.splice(i, 1); continue; } const dx = px - q.x, dz = pz - q.z, d = hyp(dx, dz); if (d < 3.8) put(q, d > 0.2 ? dx : side, dz, q.e - t, 3.8 - d); }
       return o;
+    };
+    // a lion: whoever lies under him hammers. The mark on the sand is answered once for every leap, as well as these hands can: a step aside, the shield, the shield at the last moment, a held blow into the air, or not at all
+    let lp = null; const lion = (me, d) => {
+      if (me.st === 'pinned') { if (t > busy) { hold('atk', 0, 0.05); busy = t + K.mash * R(0.8, 1.25); } return true; }
+      for (const g of G.Match.glads) {
+        const M = g.beast; if (!M || !g.alive || g.team === me.team || (M.s !== 'crouch' && M.s !== 'leap')) continue; const a = M.aim, dx = a.x - g.pos.x, dz = a.z - g.pos.z, l = hyp(dx, dz) || 1, due = M.due;
+        if ((!lp || lp.g !== g || lp.n !== M.leaps) && hyp(a.x - me.pos.x, a.z - me.pos.z) < 2.8) { const c = Math.random(); lp = { g, n: M.leaps, t, j: R(-1, 1) * K.react * 0.3, how: Math.random() > K.see ? '' : c < K.dodge ? 'aside' : c < K.dodge + K.block ? 'shield' : c < K.dodge + K.block + K.parry ? 'parry' : c > 0.9 ? 'air' : '' }; }
+        if (!lp || lp.g !== g || lp.n !== M.leaps || t - lp.t < K.react * 0.6) continue;
+        if (lp.how === 'aside' && due < 0.56 + lp.j) { const s = (me.pos.x - a.x) * -dz + (me.pos.z - a.z) * dx >= 0 ? 1 : -1; go(-dz / l * s, dx / l * s); return true; }
+        if (lp.how === 'shield' && due < 0.62 + lp.j) { d.block = true; go(-dx, -dz); D.x *= 0.05; D.y *= 0.05; return true; }
+        if (lp.how === 'parry' && due < 0.17 + lp.j * 0.4) { lp.how = 'done'; hold('block', 0, 0.2); busy = t + 0.3; }
+        if (lp.how === 'air' && due < 0.64 + lp.j) { lp.how = 'done'; hold('atk', 0, 0.36); busy = t + 0.7; }
+      }
+      return false;
     };
     // quick thumbs: in at full tilt, one to three blows in passing, out on the other side and round again; low on fury he runs over a pad on the way, badly hurt he keeps his distance until a foe has just missed, and one on his last legs is not left alone
     let out = 0, ox = 0, oz = 0, after = null; const dash = (me, e, l, ux, uz, near, d) => {
@@ -64,7 +78,7 @@ function player() {
           const w = danger(me), ring = A.B && A.B.ring, dc = hyp(me.pos.x, me.pos.z);
           // rings of fire are jumped, whatever else is going on
           for (const h of A.HAZ) if (!h.hit && !h.seen && h.r < hyp(me.pos.x - h.x, me.pos.z - h.z) && hyp(me.pos.x - h.x, me.pos.z - h.z) - h.r < 2.6) { h.seen = true; if (Math.random() < K.hop) { hold('jump', 0.1, 0.22); } }
-          if (w) { go(w.x, w.z); d.boost = w.left < 0.5 && skill > 0; if (w.left < 0.3 && w.d > 0.6 && t > busy && Math.random() < K.dodge * 0.4) roll(w.x, w.z); }
+          if (lion(me, d)) { /* (nothing else matters now) */ } else if (w) { go(w.x, w.z); d.boost = w.left < 0.5 && skill > 0; if (w.left < 0.3 && w.d > 0.6 && t > busy && Math.random() < K.dodge * 0.4) roll(w.x, w.z); }
           else if (run && t < run.e) go(run.x, run.z);
           else if (e) {
             const dx = e.pos.x - me.pos.x, dz = e.pos.z - me.pos.z, l = hyp(dx, dz) || 1, ux = dx / l, uz = dz / l; let sw = null;

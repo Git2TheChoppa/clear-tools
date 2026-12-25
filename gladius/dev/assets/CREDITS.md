@@ -28,6 +28,8 @@ The body data is not part of this repository; the scripts read it from the folde
   Taken from an npm package that redistributes them; the data itself is not part of this repository (point `MHDATA` at it to rebuild). Motion capture data in that
   package is not used.
 * **Armour, cloth, hair, helmets, weapons, shields, arena props**: modelled by the Python scripts in this folder, original designs.
+* **The lion** (`lion`, `li_a`, `li_n`, `li_m`): sculpted, coloured, rigged and packed by `beast/` from nothing but numbers (numpy, scikit-image for marching cubes, xatlas).
+  No outside model, scan or photo; the gaits and acts are written in the page itself.
 * **Festival pieces** (`kitf`, `kf_a`, `kf_n`, `kf_m`: felt cap, crown of holly, sword of ice): modelled and baked by `kit/feast.py` with `kit/build.py <out> all only=h_pileus,h_holly,s_icicle px=512`.
   Their pictures for the menus (`picsf`) come from `tablets/`. Original designs, no outside material.
 * **Harpastum ball** (`ballC`, `ballN`, `ballM`: colour, normals, enamel/roughness/metal): drawn from scratch by `ball/bake.py` (numpy, Pillow). No outside material.
