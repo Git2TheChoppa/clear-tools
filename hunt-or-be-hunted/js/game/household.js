@@ -82,7 +82,7 @@ export function create(G, K, { herd, rally, spawnCow }) {
   }
 
   // ---------- the calf wants to be the man ----------
-  let whim = 30, bold = 0; const ready = () => herd.calves.find((a) => a.follow && a.state === 'me' && a.ready && dist(a, P) < 4.6 && bearing(P, a) < 0.75);
+  let whim = 30, bold = 0; const ready = () => herd.calves.find((a) => a.follow && a.state === 'me' && a.ready && dist(a, P) < 5.4 && bearing(P, a) < 0.75);
   /** Is it time to ask again? Soon after he came, and then whenever you stand about. */
   herd.asks = () => { if (herd.scare > 0 || herd.alarm > 0 || rally.rec || errand || debut || G.time < whim || P.speed > 2.5 || trouble(24)) return false; whim = G.time + R().range(45, 90); return true; };
   /** Or there is a man standing just the right distance away, looking the other way. */

@@ -27,14 +27,24 @@ export function create(G, { sync = false } = {}) {
   E.on('season', ({ season }) => { if (wanted && season === 3) want(['murmur', 'radio', 'fire'], 1); });
 
   // ---------- being allowed to make a noise ----------
+  /** An iPhone whose ring switch is off lets nothing through but films and songs, and most are off. Newer ones can be told that this is one; the others get a song: a second of nothing, round and round. */
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); let song = null;
+  function unmute() {
+    if (!apple) return; const s = navigator.audioSession; if (s) { s.type = 'playback'; if (s.type === 'playback') return; }      // inside a frame it may shrug and stay as it was
+    if (!song) {
+      const n = 8000, wav = new DataView(new ArrayBuffer(44 + n)), bytes = new Uint8Array(wav.buffer).fill(128, 44); for (const [i, v] of [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]]) wav.setUint32(i, v); for (const [i, v] of [[4, 36 + n], [16, 16], [20, 0x10001], [24, n], [28, n], [32, 0x80001], [40, n]]) wav.setUint32(i, v, true);
+      song = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...bytes))); song.loop = true; song.disableRemotePlayback = true; song.setAttribute('x-webkit-airplay', 'deny');
+    }
+    if (song.paused) song.play().catch(() => { /* the next touch tries again */ });
+  }
   /** Everything downstream of a context: used by a live one and by the offline ones in tests. */
   function wake() { V.build(); band.start(); amb.scene(scene); stock(); }
   function resume() {
     if (G.noRender) return; if (!A.ctx) { if (!A.open()) return; wake(); }
-    if (A.ctx.state !== 'running' && !document.hidden) A.ctx.resume?.().catch(() => { /* not yet */ });
+    if (document.hidden) return; unmute(); if (A.ctx.state !== 'running') A.ctx.resume?.().catch(() => { /* not yet */ });
   }
-  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(type, () => { if (!A.ctx || A.ctx.state !== 'running') resume(); }, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { A.ctx?.suspend?.().catch(() => {}); narr.stop(); } else if (A.ctx) resume(); });
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(type, () => { if (!A.ctx || A.ctx.state !== 'running' || song?.paused) resume(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { A.ctx?.suspend?.().catch(() => {}); song?.pause(); narr.stop(); } else if (A.ctx) resume(); });
   E.on('perk:open', () => { dealing = true; }); E.on('perk', () => { dealing = false; });      // the cards are on the table, but the game is not paused
   E.on('narrate', (e) => narr.say(e)); E.on('player:death', () => narr.stop()); E.on('day:start', () => { foley.clear(); talk.clear(); amb.clear(); });
   /** Somebody is moving a volume slider: let him hear what he is doing. */

@@ -146,8 +146,8 @@ export function createBand(G, A, bank, voices) {
   /** A bull fight. bouts.js keeps the score; nothing in it means that nobody plays, and that it is meant. */
   function duel() {
     const s = B.score?.(main), on = main?.name === 'fight'; if (!s) { if (on) main.stop(0.04); return; }
-    if (!on || main.tune !== s.tune || s.anew) put('fight', s.tune, { level: s.level, from: s.from || 0, k: s.k || 0, speed: s.speed || 1, out: 0.05 });
-    main.level = s.level; main.shift(s.k || 0); if (s.speed && Math.abs(s.speed / main.speed - 1) > 0.03) main.retime(main.bend, s.speed);
+    if (!on || main.tune !== s.tune || s.anew) put('fight', s.tune, { level: s.level, from: s.from || 0, k: s.k || 0, speed: s.speed || 1, gain: s.gain, out: 0.05 });
+    if (Math.abs(s.gain - main.gain) > 0.02) main.fadeTo((main.gain = s.gain), 0.05); main.level = s.level; main.shift(s.k || 0); if (s.speed && Math.abs(s.speed / main.speed - 1) > 0.03) main.retime(main.bend, s.speed);
   }
   function dance(c) {
     if (c.phase !== 'intro' && c.phase !== 'dance') return; if (main?.name !== 'court') put('court', T.court, { from: Math.floor(((c.time || 0) * c.bpm * 4) / 60), out: 0.3 });

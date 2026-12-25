@@ -63,7 +63,7 @@ export function createLaunch(G) {
         under = feet >= 0 && feet + tall < G.height * (wideScreen ? (G.height < 480 ? 0.9 : 0.72) : 0.56); ty = under ? Math.max(0, feet + tall * 0.12 - top) : 0;
         if (!shown && !close && (under || feet < 0 || G.real - main.real > LATE)) show(tx, ty); if (shown) { text(who, main.name); num.set(far(main).toFixed(1)); } if ((!G.hud.rally && burst.every((r) => r.done)) || (main.landing && burst.every((r) => r.landing || r.done) && main.t > main.airT + 1.6 && (main.body?.speed ?? 0) < 0.6)) land();
       }
-      cls(box, 'on', shown && !close); cls(box, 'aside', !!G.hud.fight?.face); x = damp(x, tx, hold ? 5 : 3, rdt); y = damp(y, ty, hold ? 5 : 8, rdt); sty(box, 'transform', `translate(calc(-50% + ${x.toFixed(1)}px),${y.toFixed(1)}px)`); if (!reduced()) sty(num.node, '--lean', hold ? '0deg' : `${clamp(-(main.body?.speed || 0) * 0.35, -7, 0).toFixed(1)}deg`);
+      const f = G.hud.fight; cls(box, 'on', shown && !close); cls(box, 'aside', !!f && (f.face || (f.phase !== 'won' && f.phase !== 'lost' && main.actor?.kind !== 'bull'))); x = damp(x, tx, hold ? 5 : 3, rdt); y = damp(y, ty, hold ? 5 : 8, rdt); sty(box, 'transform', `translate(calc(-50% + ${x.toFixed(1)}px),${y.toFixed(1)}px)`); if (!reduced()) sty(num.node, '--lean', hold ? '0deg' : `${clamp(-(main.body?.speed || 0) * 0.35, -7, 0).toFixed(1)}deg`);
     },
   };
 }

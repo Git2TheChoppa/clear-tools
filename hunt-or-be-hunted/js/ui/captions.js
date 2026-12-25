@@ -25,7 +25,9 @@ export function createCaptions(G) {
   return {
     node, get narrating() { return !!now; },
     update(rdt) {
-      const modal = G.state === 'modal', on = S().subtitles; cls(node, 'hide', modal); if (modal) return; const f = G.hud.fight?.phase; cls(node, 'up', !!G.hud.court || (!!f && f !== 'won' && f !== 'lost')); cls(node, 'bout', !!f && f !== 'won' && f !== 'lost'); if (f === 'fight' || f === 'lock' || f === 'done') { hush = Math.max(hush, 0.3); if (now?.t0 > 1) enough(); } cls(node, 'wall', G.state === 'mounted');
+      const modal = G.state === 'modal', on = S().subtitles; cls(node, 'hide', modal); if (modal) return; const H = G.hud, f = H.fight?.phase, bout = !!f && f !== 'won' && f !== 'lost', hands = G.input.device === 'touch';
+      // at the top while the lower third belongs to the one key that matters; with thumbs that word is at the top, so the lines stay low
+      cls(node, 'up', !!H.court || (bout && !hands)); cls(node, 'bout', bout); cls(node, 'lift', !hands && !H.court && !f && !!(H.rally?.cue || H.ask?.cue)); if (f === 'fight' || f === 'lock' || f === 'done') { hush = Math.max(hush, 0.3); if (now?.t0 > 1) enough(); } cls(node, 'wall', G.state === 'mounted');
       hush -= rdt; for (const q of queue) q.delay -= rdt; const i = hush > 0 ? -1 : queue.findIndex((q) => q.delay <= (line ? -PATIENCE : 0));
       if (now && (now.t0 += rdt) > now.hold) enough(); if (i >= 0 && (!now || now.t0 > 1.4)) { if (line && G.real - line.from > 2) drop(); const q = queue.splice(i, 1)[0]; now = { ...q, t0: 0 }; if (on) { text(voice, q.t); cls(voice, 'on', true); } }
       title -= rdt; const b = aloft?.body?.com, late = title > 0 || (!!b && aloft.t < 1.2 && Math.hypot(b.x - G.player.pos.x, b.z - G.player.pos.z) < CLOSE); cls(talk, 'late', late);

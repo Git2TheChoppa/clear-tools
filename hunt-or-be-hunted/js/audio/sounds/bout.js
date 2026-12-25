@@ -1,4 +1,4 @@
-// Two bulls and what comes off them. Kept apart from the everyday noises: nobody needs these until somebody is asked for a fight, and then all at once.
+// Two bulls and what comes off them, and what it sounds like when a cow gives you something back. Kept apart from the everyday noises: nobody needs these until somebody is asked for a fight, and then all at once.
 import { TAU, clamp, curve, decay, pitchCurve } from '../dsp.js';
 import { throat } from '../vox.js';
 import { parts } from './impact.js';
@@ -66,9 +66,20 @@ function cork(K, i) {
   const x = K.buf(1.1); K.sine(x, 0, 0.11, pitchCurve([[0, 210], [0.045, 560], [0.11, 1150]]), decay(0.12, 1, 0.001), [[2, 0.35]]); K.puff(x, 0, 0.03, 'bp', 1500, 0.7, 2.2, 0.0002); K.ring(x, 0.002, [[188, 0.22, 0.8], [342, 0.16, 0.6], [610, 0.1, 0.4]], 0.7, 0.0005); K.drive(K.norm(x, 1), 1.6); for (let k = 0; k < 7; k++) { const q = 0.16 + 0.09 * k + 0.07 * K.r(), g = 0.7 * 0.78 ** k; K.puff(x, q, 0.07, 'bp', K.rand(260, 620), 0.9, 2 * g, 0.002); K.sine(x, q, 0.09, pitchCurve([[0, 170], [0.09, 80]]), decay(0.07, 0.5 * g, 0.002)); } K.grains(x, 0.1, 0.9, 200, { f: [600, 4600], g: 0.4, shape: 1.1, power: 2, fade: 0.9 }); return K.fin(x, { hp: 60, peak: 0.9, a: 0.0002, r: 0.1 });
 }
 
+/** A man, given back. Take 0: your nose, which gives a little. Take 1: both of her hind hooves, which do not. Both are a G, because from the second time on this is a tune. */
+function pock(K, i) {
+  const x = K.buf(0.6), f = 392; for (const [at, g] of i ? [[0, 1], [0.019, 0.8]] : [[0, 1]]) { K.ring(x, at, [[f, 0.3, 1], [f * 2.76, 0.09, 0.55], [f * 5.4, 0.035, 0.3]], g, 0.0004); K.puff(x, at, 0.012, 'bp', i ? 2300 : 1500, 0.8, 1.7 * g, 0.0002); K.puff(x, at, 0.05, 'bp', 540, 0.9, 1.3 * g, 0.0006); }
+  if (i) K.ring(x, 0, [[176, 0.12, 0.9], [262, 0.1, 0.7]], 0.8, 0.0005); else K.sine(x, 0, 0.32, pitchCurve([[0, f * 0.6], [0.05, f * 1.06], [0.1, f], [0.32, f]]), decay(0.3, 0.6, 0.003), [[2, 0.25]]); K.sine(x, 0, 0.18, pitchCurve([[0, 250], [0.03, 125], [0.18, 80]]), decay(0.17, 0.9, 0.001)); K.drive(K.norm(x, 1), 1.7); return K.fin(x, { hp: 60, peak: 0.92, a: 0, r: 0.08 });
+}
+/** A slide whistle that never runs out of breath. Whoever plays it moves the slide. */
+const fall = (K) => { const s = 1.2, x = K.buf(s), f = 785, n = K.loop(K.filt(K.noise(s + 0.3), 'bp', f * 2, 2.5), 0.3); K.sine(x, 0, s, f, (t) => 0.8 + 0.09 * Math.sin((TAU * 6 * t) / s), [[2, 0.12], [3, 0.2], [5, 0.05]]); K.add(x, K.norm(n, 0.16), 0, 1); return K.norm(x, 0.7); };
+/** Nobody took him. He goes down a nose from top to bottom, squeaking. The ground is not in here: it comes when it comes. */
+const droop = (K) => { const s = 0.5, x = K.buf(s); K.puff(x, 0, 0.07, 'bp', 640, 0.9, 2.4, 0.0008); K.puff(x, 0, 0.02, 'bp', 2200, 0.8, 1.1, 0.0003); K.ring(x, 0, [[196, 0.14, 0.8], [343, 0.09, 0.6]], 0.8, 0.0006); K.sine(x, 0.05, 0.36, pitchCurve([[0, 1240], [0.1, 960], [0.24, 700], [0.36, 420]]), (t) => 0.5 * (0.55 + 0.45 * Math.sin(TAU * (38 - 36 * t) * t)) * Math.min(1, t * 40) * Math.min(1, (0.36 - t) * 16), [[2, 0.5], [3, 0.35], [4, 0.2]]); K.whoosh(x, 0.04, 0.4, [[0, 2100], [0.4, 640]], [[0, 0], [0.05, 0.7], [0.3, 0.5], [0.4, 0]], 2, 0.8); return K.fin(x, { hp: 90, peak: 0.9, a: 0.0004, r: 0.05 }); };
+
 export default {
   point: { n: 3, sr: 32000, g: 1.25, pr: 10, ref: 12, pick: true, wet: 0.5, echo: 0.5, late: 1, make: point }, gore: { n: 1, sr: 32000, g: 0.85, pr: 10, ref: 6, wet: 0.06, jit: 0.03, late: 1, make: gore }, tinks: { n: 1, sr: 32000, g: 0.5, pr: 7, ref: 9, wet: 0.45, echo: 0.2, jit: 0.02, late: 1, make: tinks },
   wham: { n: 1, sr: 32000, g: 1.6, pr: 11, ref: 14, wet: 0.7, echo: 0.6, late: 1, make: wham }, bawl: { n: 1, sr: 24000, g: 0.55, pr: 9, ref: 6, wet: 0.7, echo: 0.6, late: 1, make: bawl },
   gasp: { n: 2, sr: 24000, g: 0.29, pr: 9, ref: 7, wet: 0.12, jit: 0.03, late: 1, make: gasp }, dig: { n: 1, sr: 32000, g: 0.75, pr: 9, ref: 13, wet: 0.3, echo: 0.2, late: 1, make: dig }, plough: { n: 1, sr: 24000, g: 0.45, pr: 7, ref: 7, wet: 0.2, jit: 0.04, late: 1, make: plough },
+  pock: { n: 2, sr: 32000, g: 0.95, pr: 9, ref: 12, pick: true, wet: 0.35, echo: 0.2, late: 1, make: pock }, fall: { n: 1, sr: 24000, g: 0.2, loop: true, late: 1, make: fall }, droop: { n: 1, sr: 32000, g: 0.6, pr: 8, ref: 6, wet: 0.1, late: 1, make: droop },
   pass: { n: 1, sr: 32000, g: 0.6, pr: 9, ref: 6, wet: 0.08, jit: 0.03, late: 1, make: pass }, cork: { n: 2, sr: 32000, g: 0.5, pr: 8, ref: 8, pick: true, wet: 0.25, echo: 0.1, late: 1, make: cork },
 };

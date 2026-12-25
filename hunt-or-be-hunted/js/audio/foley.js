@@ -55,7 +55,7 @@ export function createFoley(G, A, bank, V, band, talk, amb) {
   /** Whatever hangs on the rack, swinging. */
   function junk(k, most = 3) { const l = G.progression?.loot; if (!l?.length || k < 0.1) return; const now = A.t; if (now - jingle < 0.06) return; jingle = now; for (let i = 0, n = Math.min(most, l.length), j = Math.floor(Math.random() * l.length); i < n; i++, j++) { const id = l[j % l.length]; if (id === 'nest' ? chance(0.08) : id === 'phone' ? chance(0.04) : true) me('j_' + (id.id || id), k * rnd(0.6, 1), { pan: j % 2 ? 0.4 : -0.4, delay: 0.015 + 0.05 * Math.random(), pitch: rnd(0.94, 1.06), pr: 2.5 }); } }
 
-  on('player:charge:start', ({ power = 0.7 }) => { me('snort', 1.1); me('whoosh', 0.5, { pitch: 0.75 }); band.charge(power); A.duck('bed', 0.5, 1.2, 1.5); });
+  on('player:charge:start', ({ power = 0.7 }) => { me('snort', G.hud.fight ? 0.5 : 1.1); me('whoosh', 0.5, { pitch: 0.75 }); band.charge(power); A.duck('bed', 0.5, 1.2, 1.5); });
   on('player:charge:end', ({ why, hits }) => { if (!hits && why !== 'bonk' && why !== 'clash' && why !== 'court') band.missed(); if (why === 'cancel' || why === 'done') me('breathOut', 1.3); });
   on('player:paw', () => { me('paw', 1, { pan: 0.15 }); me('snort', 0.6, { delay: 0.12, pitch: 1.05 }); junk(0.5, 2); });
   on('player:ready', () => { me('snort', 1, { pitch: 0.86 }); me('stomp', 0.55, { pitch: 1.1 }); });
