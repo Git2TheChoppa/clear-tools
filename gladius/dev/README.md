@@ -16,6 +16,7 @@ Every tool says at its top what it does and which options it takes. They need No
 | `node last-blow.js <page> <w> <h> <touch: 0 or 1>` | the lens of a last blow, at nineteen places along the wall: both men in the picture, the winner never in front of the loser |
 | `node style-duel.js`, `node tactics.js`, `node run-play.js`, `node school-play.js` | balance: the weapons, one-trick players, whole Gauntlet runs, team matches with companions |
 | `node hands.js` | balance of a whole duel: six scripted hands (one that uses everything, one that hammers, one that parries, …) fight through the real controls at any rank; rounds won, how long a duel lasts, how it ends, who is helped by the wreath, how much blows wear out, how long a first cut can be seen |
+| `node loot-curve.js` | how many chests, pieces and sesterces an evening brings, match after match and run after run |
 | `node gpu-strict.js` | shaders that a phone would answer with black blocks or stray white dots |
 | `node hitch-check.js`, `node cost.js`, `node gpu-mem.js`, `node leak-check.js` | stutter, cost of a frame, graphics memory, leaks |
 | `node sound-check.js` | how loud every sound is, and whether it clicks or clips |
