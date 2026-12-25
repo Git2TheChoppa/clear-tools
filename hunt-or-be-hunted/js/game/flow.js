@@ -18,10 +18,12 @@ export function createFlow(G) {
   F.begin = (run) => { G.run = run; pr.reset(); pr.genes = run.genes.slice(); P.name = run.name; P.mass = run.mass; P.alive = true; P.locked = null; P.hideRig = false; pr.recompute(); P.hp = P.maxHp; P.stamina = 100; G.trailcam.refreshSelf(); G.trailcam.reset(); G.replay.reset(); G.selfie.reset(); G.rng.s = run.seed >>> 0; if (run.gen === 1 && run.year === 1 && run.season === 0) BULL[run.bull]?.start?.(G, run); };
 
   // ---------- title ----------
+  /** The lake waits in the season of the moose you left behind, at the hour that season looks best: hour, mist. */
+  const LIGHT = [[16.9, 0.2], [15.3, 0.2], [17.4, 0.2], [15, 0.1]];
   F.title = async () => {
-    D.cleanup(); D.day = null; G.interact.clear(); G.state = 'title'; G.input.enabled = false; G.input.unlock(); P.hideRig = true; G.vm.visible = false; G.env.tod = 7.05; G.env.season = 0; G.daily.clear(); E.emit('season', { season: 0, instant: true }); G.audio.music?.('title'); for (const k in G.post.fx) if (typeof G.post.fx[k] === 'number') G.post.fx[k] = 0;
+    const now = S.data.run?.season || 0; D.cleanup(); D.day = null; G.run = null; G.interact.clear(); G.state = 'title'; G.input.enabled = false; G.input.unlock(); P.hideRig = true; G.vm.visible = false; G.env.tod = LIGHT[now][0]; G.env.season = now; G.daily.clear(); G.env.force = { mist: LIGHT[now][1] }; E.emit('season', { season: now, instant: true }); G.audio.music?.('title'); for (const k in G.post.fx) if (typeof G.post.fx[k] === 'number') G.post.fx[k] = 0;
     const p = G.terrain.shore(-2.46, 2), spot = { x: p.x, z: p.z }; const m = G.creatures.spawn('bull', { antlers: { size: 1.35, points: 20, seed: 11 }, scale: 1.05 }); const inn = G.terrain.shore(-2.46, -5.5); m.group.position.set(inn.x, G.terrain.heightAt(inn.x, inn.z), inn.z); m.group.rotation.y = yawTo(inn.x, inn.z, LAKE.x + 60, LAKE.z - 60); F.titleMoose = m; F.titleSpot = { x: inn.x, z: inn.z, cx: spot.x, cz: spot.z }; F.titleT = 0; G.ui.fade?.(0, 0.8);
-    const r = await G.ui.title({ run: S.data.run, records: S.data.records, hall: S.data.hall }); m.dispose(); F.titleMoose = null; P.hideRig = false; G.vm.visible = true; return r;
+    const r = await G.ui.title({ run: S.data.run, records: S.data.records, hall: S.data.hall }); m.dispose(); F.titleMoose = null; G.daily.clear(); P.hideRig = false; G.vm.visible = true; return r;
   };
   F.titleCam = (dt) => { F.titleT += dt; const s = F.titleSpot, a = -0.5 + Math.sin(F.titleT * 0.05) * 0.22, r = 9.5 + Math.sin(F.titleT * 0.037) * 1.2; const base = Math.atan2(s.cz - LAKE.z, s.cx - LAKE.x) + a; const x = s.x + Math.cos(base) * r, z = s.z + Math.sin(base) * r, y = Math.max(G.terrain.heightAt(x, z), 0) + 1.5 + Math.sin(F.titleT * 0.09) * 0.25; const c = G.camera; c.position.set(x, y, z); c.lookAt(s.x + (LAKE.x - s.x) * 0.06, y + 0.55, s.z + (LAKE.z - s.z) * 0.06); if (c.fov !== 46) { c.fov = 46; c.updateProjectionMatrix(); } c.updateMatrixWorld(); F.titleMoose?.update(dt, { speed: 0, action: Math.sin(F.titleT * 0.13 - 1.6) > 0.2 ? 'graze' : 'idle', t: F.titleT, headYaw: Math.sin(F.titleT * 0.21) * 0.4 }); };
 
@@ -29,7 +31,7 @@ export function createFlow(G) {
   /** The first minute ever: Gary, a sandwich, and you. Everything here gives up quietly if the run ends or changes underneath it. */
   F.coldOpen = async () => {
     const run = G.run, day = D.day, gone = () => G.run !== run || D.day !== day || !P.alive; D.hold = true; const g = PLACES.garyLog, s = PLACES.start; P.teleport(s.x, s.z, yawTo(s.x, s.z, g.x, g.z) + 0.5); G.ui.fade?.(1, 0);
-    const entry = day.list.find((e) => e.id === 'gary'); entry.status = 'here'; const gary = G.ai.hunters.spawn(HUNTERS.gary, { x: g.x, z: g.z, yaw: yawTo(g.x, g.z, LAKE.x, LAKE.z), activity: 'sandwich', oblivious: true }); gary.entry = entry; entry.actor = gary; const hit = () => gary.launchedAt || G.run.stats.hunters > 0;
+    const entry = day.list.find((e) => e.id === 'gary'); entry.status = 'here'; const gary = G.ai.hunters.spawn(HUNTERS.gary, { x: g.x, z: g.z, yaw: yawTo(g.x, g.z, LAKE.x, LAKE.z), activity: 'sandwich', oblivious: true }); gary.entry = entry; entry.actor = gary; const hit = () => gary.launchedAt || run.stats.hunters > 0;
     /** Wait, but not once he is airborne or the scene is over. */
     const beat = (secs) => { const t = G.time + secs; return until(() => G.time >= t || hit() || gone()); };
     G.state = 'play'; G.input.enabled = true; G.audio.music?.('ambient'); await wait(0.4); G.ui.fade?.(0, 2.4); if (gone()) return;
