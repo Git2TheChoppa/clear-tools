@@ -71,7 +71,7 @@ export function createEngine(G, bank, thin) {
   A.setVolumes = (now) => { if (!N) return; const s = G.save.data.settings, v = (x, d) => Math.pow(clamp(x ?? d, 0, 1.5) / d, 1.7); const set = (p, x) => (now === true ? (p.value = x) : p.setTargetAtTime(x, A.ctx.currentTime, 0.03)); set(N.master.gain, v(s.master, 0.8)); set(N.musicVol.gain, v(s.music, 0.7)); set(N.sfx.gain, v(s.sfx, 1)); };
 
   /** Lower a bus for a moment: 'music' | 'bed' | 'world'. The deepest request wins. */
-  A.duck = (bus, level, hold = 0.3, release = 0.5) => { ducks.push({ bus, level, until: A.t + hold, release }); if (ducks.length > 24) ducks.shift(); };
+  A.duck = (bus, level, hold = 0.3, release = 0.5) => { if (!(level >= 0)) return; ducks.push({ bus, level, until: A.t + hold, release }); if (ducks.length > 24) ducks.shift(); };
   const ducked = (bus) => { let g = 1; for (const d of ducks) if (d.bus === bus) { const k = A.t < d.until ? 0 : (A.t - d.until) / d.release; if (k < 1) g = Math.min(g, lerp(d.level, 1, k * k * (3 - 2 * k))); } return g; };
 
   /** The mix as a stream, for the sound track of a film. Taken before the master volume: whoever plays with the sound down still sends a video that has some. */

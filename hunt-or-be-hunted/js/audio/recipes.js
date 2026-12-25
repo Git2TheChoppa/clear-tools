@@ -17,6 +17,7 @@ import { Kit } from './dsp.js';
 import { speech, person } from './speech.js';
 import beasts from './sounds/beasts.js';
 import impact from './sounds/impact.js';
+import bout from './sounds/bout.js';
 import guns from './sounds/guns.js';
 import moose from './sounds/moose.js';
 import junk from './sounds/junk.js';
@@ -26,7 +27,7 @@ import { TUNED, DRUMS } from './music/instruments.js';
 import radio from './music/radio.js';
 import { ROOMS } from './rooms.js';
 
-export const RECIPES = { ...beasts, ...impact, ...guns, ...moose, ...junk, ...nature, ...people, ...radio };
+export const RECIPES = { ...beasts, ...impact, ...bout, ...guns, ...moose, ...junk, ...nature, ...people, ...radio };
 export { TUNED, DRUMS };
 for (const [name, d] of Object.entries(DRUMS)) RECIPES[name] = { ...d, music: true };
 for (const [name, d] of Object.entries(TUNED)) for (const m of d.notes) RECIPES[`${name}@${m}`] = { ...d, music: true, make: (K, i) => d.make(K, m, i) };

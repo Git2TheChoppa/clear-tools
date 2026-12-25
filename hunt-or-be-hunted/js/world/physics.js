@@ -21,11 +21,13 @@ export class Body {
   /** Add velocity to every point, or only near a world position (radius falloff) for spin. */
   push(vx, vy, vz, at, radius = 0.8) { const { p, o } = this; for (let i = 0; i < this.n; i++) { const k = i * 3; let f = 1; if (at) { const d = Math.hypot(p[k] - at.x, p[k + 1] - at.y, p[k + 2] - at.z); f = clamp(1.25 - d / radius, 0.12, 1); } o[k] -= vx * f * H; o[k + 1] -= vy * f * H; o[k + 2] -= vz * f * H; } this.settled = false; this.still = 0; }
   point(i, out = {}) { out.x = this.p[i * 3]; out.y = this.p[i * 3 + 1]; out.z = this.p[i * 3 + 2]; return out; }
-  update(dt) { if (this.settled) return; this.acc = Math.min(this.acc + dt, 0.1); while (this.acc >= H) { this.acc -= H; this.step(); if (this.settled) break; } }
+  /** Add turning (rad/s) about the centre of mass. */
+  turn(wx, wy, wz) { const { p, o, com } = this; for (let i = 0; i < this.n; i++) { const k = i * 3, rx = p[k] - com.x, ry = p[k + 1] - com.y, rz = p[k + 2] - com.z; o[k] -= (wy * rz - wz * ry) * H; o[k + 1] -= (wz * rx - wx * rz) * H; o[k + 2] -= (wx * ry - wy * rx) * H; } }
+  update(dt) { if (this.settled || this.hold) return; this.acc = Math.min(this.acc + dt, 0.1); while (this.acc >= H) { this.acc -= H; this.step(); if (this.settled) break; } }
   step() {
     const { G, p, o, r, n, sticks } = this, T = G.terrain; this.age += H;
     const wl = T.waterHeightAt(this.com.x, this.com.z); let wet = 0, touch = 0;
-    if ((this.age * 120 | 0) % 6 === 0) { this._near.length = 0; G.colliders.query(this.com.x, this.com.z, 3.2, this._near); }
+    if ((this.age * 120 | 0) % 6 === 0) { this._near.length = 0; if (!this.ghost) G.colliders.query(this.com.x, this.com.z, 3.2, this._near); }       // ghost: passed from one moose to another, over the heads of trees
     const dr = 1 - this.drag * H;
     for (let i = 0; i < n; i++) {
       const k = i * 3; let vx = (p[k] - o[k]) * dr, vy = (p[k + 1] - o[k + 1]) * dr, vz = (p[k + 2] - o[k + 2]) * dr; let g = -GRAV * H * H;
@@ -49,7 +51,7 @@ export class Body {
         if (this.treeStick && it.kind === 'tree' && !this.stuck && this.age > 0.25 && p[k + 1] > it.y + 3 && it.r > 0.1 && Math.random() < this.treeStick) { this.stuck = { i, x: p[k], y: p[k + 1], z: p[k + 2], it }; this.onContact?.('stuck', sp, it, this); }
         else if (sp > 2.5) this.onContact?.(it.kind, sp, it, this);
       }
-      const h = T.heightAt(p[k], p[k + 2]) + R; if (p[k + 1] < h) { const nn = T.normalAt(p[k], p[k + 2], T._n); const sp = this._hit(k, nn.x, nn.y, nn.z, (h - p[k + 1]) * nn.y); touch++; if (sp > 2.2) this.onContact?.('ground', sp, null, this); }
+      const h = T.heightAt(p[k], p[k + 2]) + R; if (p[k + 1] < h && !this.ghost) { const nn = T.normalAt(p[k], p[k + 2], T._n); const sp = this._hit(k, nn.x, nn.y, nn.z, (h - p[k + 1]) * nn.y); touch++; if (sp > 2.2) this.onContact?.('ground', sp, null, this); }
     }
     if (this.stuck) { const k = this.stuck.i * 3; p[k] = this.stuck.x; p[k + 1] = this.stuck.y; p[k + 2] = this.stuck.z; }
     const wasWet = this.inWater; this.inWater = wet / n; if (!wasWet && this.inWater > 0.05) this.onContact?.('water', Math.abs(this.vel.y), null, this);

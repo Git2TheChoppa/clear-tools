@@ -34,7 +34,8 @@ function habitat(T, x, z, out) {
   out[8] = rock * 0.22 + smooth(7, 2, Math.abs(sd)) * 0.35 * smooth(-0.1, 0.3, n2) + sand * 0.05;
   out[9] = (leafy + dark) * 0.02;
   out[10] = (dark * 0.16 * smooth(0.1, 0.5, n2 + n3 * 0.5) + burn * 0.035 + ridge * 0.03) * (1 - rock) + smooth(0.02, 0.2, f) * smooth(0.5, 0.25, f) * 0.02;
-  const s = T.slopeAt(x, z) > 1 ? 0.3 : 1;
+  const steep = T.slopeAt(x, z), s = steep > 1 ? 0.3 : 1;
+  out[8] *= smooth(0.55, 0.2, steep); // a handful of stones is a level thing: on a slope half of them hang in the air
   let sum = 0;
   for (let i = 0; i < IDS.length; i++) sum += out[i] *= s;
   return sum;

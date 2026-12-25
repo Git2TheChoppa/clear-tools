@@ -426,7 +426,7 @@ export function create(G) {
   function applyQuality() {
     sun.shadow.radius = Q.tier === 'low' ? 1 : 2;
     resizeShadow(sun.shadow, Q.shadow);
-    resizeShadow(rig, 1024);
+    resizeShadow(rig, Q.vmShadow ? 1024 : 8);
     vSun.castShadow = Q.vmShadow;
   }
   G.events.on('quality', applyQuality);

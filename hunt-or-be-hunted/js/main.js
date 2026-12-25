@@ -36,6 +36,7 @@ import * as uiStub from './stubs/ui.js';
 import { HUNTERS } from './content/hunters.js';
 import * as lines from './content/lines.js';
 
+CanvasRenderingContext2D.prototype.roundRect ??= CanvasRenderingContext2D.prototype.rect;                       // Safari before 16: square corners instead of a module that fails to load
 const forced = new Set((G.params.get('stub') || '').split(',').filter(Boolean)); if (forced.has('all')) ['sky', 'ground', 'veg', 'creatures', 'humans', 'viewmodel', 'props', 'audio', 'ui', 'hunters', 'moose', 'predators', 'goose', 'wildlife', 'post'].forEach((k) => forced.add(k));
 G.content = { HUNTERS, lines };
 /** Load the real module, or its stub if it is missing, broken, or switched off with ?stub=name. */

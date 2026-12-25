@@ -38,6 +38,7 @@ export function create(G) {
   /** Colours follow the season uniforms by themselves; what changes here is the shade: bare birches, and trees that fell since. */
   function setSeason() { if (felled) { maps.setTrees(trees); water.setTrees(trees); felled = false; } sun.invalidate(true); }
   G.events.on('season', setSeason);
+  G.events.on('context:restored', () => { better?.dispose(); better = null; paint.dispose(); paint = flatLayers(); shared.tDetail.value = paint.detail; shared.tRelief.value = paint.relief; });
 
   return {
     update(dt) {

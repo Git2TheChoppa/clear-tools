@@ -28,6 +28,8 @@ export function createBand(G, A, bank, voices) {
     fadeTo(g, tau, t = ctx.currentTime) { for (const n of [this.out, this.wet]) n.gain.setTargetAtTime(g, t, tau); }
     /** Change speed from this instant on. Notes that were lined up but have not sounded yet are taken back and lined up again. */
     retime(bend, speed) { const t = ctx.currentTime, p = this.pos(t); this.recall(t + 0.003); this.t0 = t; this.s0 = p; this.bend = bend; this.speed = speed; for (const n of this.live) n.src.playbackRate.setTargetAtTime(n.rate * bend, t, 0.02); }
+    /** Everybody to another key, whoever is holding a note included. */
+    shift(k) { if (k === this.k) return; for (const n of this.live) n.rate *= 2 ** ((k - this.k) / 12); this.k = k; this.retime(this.bend, this.speed); }
     recall(t) { for (let i = this.live.length - 1; i >= 0; i--) { const n = this.live[i]; if (n.at <= t) continue; try { n.src.stop(); } catch { /* not started */ } n.env.disconnect(); this.live.splice(i, 1); if (n.step >= 0 && n.step < this.next) this.next = n.step; } }
     strip(i) { let s = this.strips[i]; if (!s) { const l = this.tune.layers[i]; s = this.strips[i] = { g: A.gain(0), pan: A.panner(l.pan || 0), wet: A.gain(l.wet ?? 0.12), on: false }; A.chain(s.g, s.pan, this.out); s.pan.connect(s.wet); s.wet.connect(this.wet); } return s; }
     schedule(until) {
@@ -73,6 +75,7 @@ export function createBand(G, A, bank, voices) {
   const NEWS = { perfect: 6, avenged: 6, born: 6, fanfare: 5, whoops: 5, clear: 4, territory: 4, boss: 4, record: 3, join: 3, backup: 3, goosed: 3, lost: 3, level: 2, objective: 2, dusk: 1 }, line = []; let news = null;
   const rest = () => (news ? news.time(news.tune.len) - ctx.currentTime : 0);   // how long the current piece still has to go
   function deliver() {
+    if (B.mum) { for (const q of line) q.t = A.t; return; }      // somebody is finishing his sentence. It will still be news afterwards
     for (let i = line.length - 1; i >= 0; i--) if (A.t - line[i].t > 5) line.splice(i, 1); if (!line.length) return; let best = line[0]; for (const q of line) if (NEWS[q.name] > NEWS[best.name]) best = q;
     let left = rest(); if (left > 0.12) { if (NEWS[best.name] <= NEWS[news.name.slice(6)] || news.pos() > 3) return; news.stop(0.05); left = 0; }
     line.splice(line.indexOf(best), 1); scrap?.stop(0.25); scrap = null; calm = Math.max(calm, 9); news = jingle(best.name, { ...best.o, at: left > 0.012 ? ctx.currentTime + left : 0 });
@@ -115,9 +118,9 @@ export function createBand(G, A, bank, voices) {
   /** Next step of the tiptoe tune; the caller's hooves keep time. */
   B.tiptoe = () => { if (state !== 'ambient' || main) return; B.note('pizz', T.TIPTOE[tip++ % T.TIPTOE.length], { gain: 0.55 }); calm = Math.max(calm, 6); };
   /** Points: up the ladder while they keep coming. */
-  B.points = () => { if (!ctx) return; climb = A.t - climbT < 2.2 ? Math.min(climb + 1, PENTA.length - 1) : 0; climbT = A.t; B.note('box', PENTA[climb] + key, { gain: 0.32 }); };
+  B.points = () => { if (!ctx || B.mum) return; climb = A.t - climbT < 2.2 ? Math.min(climb + 1, PENTA.length - 1) : 0; climbT = A.t; B.note('box', PENTA[climb] + key, { gain: 0.32 }); };
   /** Another trophy: three notes, never the same three twice running. */
-  B.medal = () => [[74, 79, 83], [71, 79, 78], [76, 74, 79], [79, 74, 86]][medals++ % 4].forEach((m, i) => B.note('box', m + key, { gain: 0.5, delay: 0.13 * i, wet: 0.4 }));
+  B.medal = () => !B.mum && [[74, 79, 83], [71, 79, 78], [76, 74, 79], [79, 74, 86]][medals++ % 4].forEach((m, i) => B.note('box', m + key, { gain: 0.5, delay: 0.13 * i, wet: 0.4 }));
   /** She has looked at you. */
   B.smitten = () => { B.note('box', 79, { gain: 0.3, wet: 0.6 }); B.note('box', 83, { gain: 0.3, delay: 0.19, wet: 0.6 }); };
   /** Crossing a border: two low notes, friendly if it is yours. */
@@ -140,9 +143,11 @@ export function createBand(G, A, bank, voices) {
   /** Pick up again from nothing, for example when the sound has only just been allowed. */
   B.start = () => { ctx = A.ctx; decks.clear(); main = null; film = false; hot = flying = forced = 0; line.length = 0; news = null; };
 
-  function duel(f) {
-    const name = f.phase === 'charge' || f.phase === 'lock' ? 'fight' : f.phase === 'stare' ? 'stare' : ''; if (!name) { if (main && (main.name === 'fight' || main.name === 'stare')) main.stop(0.05); return; }
-    if (main?.name !== name) { put(name, T[name], { level: name === 'fight' ? 1 : 0, out: 0.08 }); } if (name === 'fight') { const p = Math.abs(f.push || 0); main.level = f.phase === 'lock' ? 2 : p > 0.45 ? 2 : 1; main.want = 1 + (f.phase === 'lock' ? 0.06 : 0) + 0.14 * Math.max(p, f.surge || 0); main.k = clamp(Math.round((f.push || 0) * 2), -2, 3); }
+  /** A bull fight. bouts.js keeps the score; nothing in it means that nobody plays, and that it is meant. */
+  function duel() {
+    const s = B.score?.(main), on = main?.name === 'fight'; if (!s) { if (on) main.stop(0.04); return; }
+    if (!on || main.tune !== s.tune || s.anew) put('fight', s.tune, { level: s.level, from: s.from || 0, k: s.k || 0, speed: s.speed || 1, out: 0.05 });
+    main.level = s.level; main.shift(s.k || 0); if (s.speed && Math.abs(s.speed / main.speed - 1) > 0.03) main.retime(main.bend, s.speed);
   }
   function dance(c) {
     if (c.phase !== 'intro' && c.phase !== 'dance') return; if (main?.name !== 'court') put('court', T.court, { from: Math.floor(((c.time || 0) * c.bpm * 4) / 60), out: 0.3 });
@@ -157,7 +162,7 @@ export function createBand(G, A, bank, voices) {
     if (film) { /* the projectionist says what to play */ } else if (LONG[state]) { const [n, g] = LONG[state]; if (main?.name !== n) put(n, T[n], { gain: g, fade: n === 'paper' ? 0 : 0.6, at: ctx.currentTime + (n === 'mounted' ? 1.4 : 0.15) }); }
     else if (state === 'ambient' && play) {
       hot -= sim; if (forced > 0) { forced -= rdt; if (forced <= 0) { flying = 0; finish('button', 0.03, main?.beat(0)); } }
-      ally -= sim; if (h.fight && ally <= 0) duel(h.fight); else if (h.court) dance(h.court); else {
+      ally -= sim; if (h.fight && ally <= 0) duel(); else if (h.court) dance(h.court); else {
         if (main && (main.name === 'fight' || main.name === 'stare' || main.name === 'court')) main.stop(0.2);   // nobody told it to
         if (charging()) { if (forced <= 0) { const want = levelNow(); main.level += clamp(want - main.level, -rdt * 0.5, rdt * 3); if (hot <= 0 && !G.player.charging) { flying = 0; if (busy() || combo() > 1) { put('vamp', T.vamp, { level: 1, gain: 0.8, out: 0.25, from: 64 * (starts & 1), at: main.beat(), speed: main.speed }); lullT = 0; } else finish(ending(), 0.03, main.beat()); } } }
         else if (main?.name === 'vamp') { lullT = busy() ? 0 : lullT + sim; main.level = heat() >= 2 ? 1 : 0.5; if (lullT > 5) { main.stop(0.12, main.time(Math.ceil(main.pos() / 16) * 16)); calm = 18; } }

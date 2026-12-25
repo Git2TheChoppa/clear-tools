@@ -83,7 +83,7 @@ export const WORDS = {
     triumph: ['I did it? I did it. Linda? LINDA!', 'Oh. Oh, I feel terrible.'], witness: ['That is my spot! He took my spot!', 'You get used to it.', 'Bend your knees! BEND YOUR KNEES!'],
   },
   terry: {
-    huh: ['Who ordered a moose?', 'Hello, ground people?'], ram: ['Whoa. WHOA. Earthquake.', 'Easy! I am FULL!', 'Who is shaking the house?'], cling: ['WHERE IS MY CHAIR!', 'WHO TOOK THE CHAIR!', 'This tree and I are very close now.', 'My cooler. Is my cooler all right?', 'I am FINE. Everything is FINE.'], slide: ['Eeeeeeeeeeee...', 'Going down. Going down. Hot. HOT.'], below: ['Hey. No hiding under me.', 'Here. This one is on me.', 'I can hear you down there. Both of you.'],
+    huh: ['Who ordered a moose?', 'Hello, ground people?'], ram: ['Whoa. WHOA. Earthquake.', 'Easy! I am FULL!', 'Who is shaking the house?'], cling: ['WHERE IS MY CHAIR!', 'WHO TOOK THE CHAIR!', 'This tree and I are very close now.', 'My cooler. Is my cooler all right?', 'I am FINE. Everything is FINE.'], slide: ['Eeeeeeeeeeee...', 'Going down. Going down. Hot. HOT.'], runup: ['You would need a run-up for this tree. I have said too much.', 'Whatever you do, do not back up and run at it.', 'Nobody has ever backed up and charged this tree. Nobody is that rude.'], below: ['Hey. No hiding under me.', 'Here. This one is on me.', 'I can hear you down there. Both of you.'],
     after: ['Did I spill it?', 'Ten out of ten. Again.', 'The ground came up out of nowhere.'], reload: ['Bullets go in the... yep.', 'One for the gun. One for Terry.'], lost: ['There were two. Now there are none. Weird.'],
   },
   chad: {

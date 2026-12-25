@@ -7,7 +7,7 @@ const bump = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t));
 
 export const TIMING = {
   plough: { in: 0.14 }, dizzy: { in: 0.25 }, flat: { in: 0.2 }, seat: { in: 0.1 }, cower: { in: 0.12 }, primp: { in: 0.25 }, gaze: { in: 0.6 }, puff: { in: 0.3 }, gloat: { in: 0.4 }, wobble: { len: 1.3, in: 0.1 }, take: { in: 0.07 },
-  hide: { in: 0.12 }, hiding: { in: 0.1 }, mirror: { in: 0.14 }, leaf: { in: 0.3 }, statue: { in: 0.1 }, paddle: { in: 0.2 }, stunned: { in: 0.06 },
+  hide: { in: 0.12 }, hiding: { in: 0.1 }, mirror: { in: 0.14 }, leaf: { in: 0.3 }, statue: { in: 0.1 }, paddle: { in: 0.2 }, stunned: { in: 0.06 }, glide: { in: 0.14 },
 };
 /** All four legs where they are when he stands, whatever is (not) under them. */
 const hang = (p, w = 1, y = 0) => { for (let i = 0; i < 4; i++) p.leg(i, w, 0, y, 0, 0, 0); };
@@ -76,6 +76,11 @@ export const BRAWL = {
   /** The Widower. Things happen, and then they have happened. */
   leaf(p, a) { const { g } = a, l = a.rig.L.legLen; p.level = 0; p.arch = 0.08; p.neck = 0.1; p.head = 0.2; p.neckYaw = p.headYaw = p.headRoll = 0; p.lid = 0.3; p.jaw = 0; p.lip = 0; p.earL = 0.1; p.earR = 0; p.tail = 0; for (const i of [FL, FR]) p.leg(i, 1, (i & 1 ? -0.05 : 0.05) * g, 0.42 * l, -0.06 * l, 1.1, 1.6); for (const i of [HL, HR]) p.leg(i, 1, (i & 1 ? -0.04 : 0.04) * g, 0.4 * l, -0.12 * l, 0.8, 0.9); },
   /** Old Ironrack. Something is different. He will get to it. */
+  /** A flying squirrel with four knees too many. The best day of his life. */
+  glide(p, a) {
+    const { T, g } = a, l = a.rig.L.legLen, f = 0.05 * sin(T * 23); p.level = 0; p.arch = -0.16 + 0.03 * sin(T * 9); p.bend = 0.05 * sin(T * 4); p.neck = 0.42; p.head = 0.2; p.neckYaw = p.headYaw = 0; p.headRoll = 0.1 * sin(T * 3.4); p.jaw = 0.5; p.lip = 0.5; p.wide = 1; p.lid = 0; p.earL = p.earR = -0.9 + f * 3; p.tail = 1.1; p.tailSide = 0.5 * sin(T * 17);
+    for (const i of [FL, FR]) p.leg(i, 1, (i & 1 ? 0.34 : -0.34) * g, (0.42 + f) * l, -0.5 * l, 0.1, 0.5); for (const i of [HL, HR]) p.leg(i, 1, (i & 1 ? 0.3 : -0.3) * g, (0.4 - f) * l, 0.52 * l, 0.1, 0.2);
+  },
   statue(p, a) { p.level = 0; p.arch = p.bend = p.roll = 0; p.neck = 0.08; p.head = 0; p.neckYaw = p.headYaw = p.headRoll = 0; p.lid = 0.18; p.jaw = p.lip = 0; p.earL = p.earR = 0.2; p.tail = 0; hang(p); void a; },
   /** Steve swims. It has always worked before. */
   paddle(p, a) { const { T } = a, l = a.rig.L.legLen, c = T * 5.2; p.level = 0; p.pitch += 0.09; p.neck = 0.34 + 0.05 * sin(c * 2); p.head = 0.4; p.neckYaw = p.headYaw = 0; p.roll += 0.03 * sin(c); p.lid = 0.3; p.earL = p.earR = -0.2; for (let i = 0; i < 4; i++) { const q = c + (i === FL || i === HR ? 0 : PI) + (i > 1 ? 0.6 : 0); p.leg(i, 1, 0, (0.3 + 0.16 * sin(q)) * l, (-0.1 + 0.34 * cos(q)) * l, 0.45 + 0.4 * sin(q), max(0, 0.5 + 0.6 * sin(q))); } },

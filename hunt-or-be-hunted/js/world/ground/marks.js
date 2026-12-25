@@ -96,7 +96,7 @@ export function createMarks(G, shared, splash) {
   const MAX = G.quality.tier === 'low' ? 160 : 320, T = G.terrain, E = G.events, data = new Float32Array(MAX * 12), slots = new THREE.InstancedInterleavedBuffer(data, 12).setUsage(THREE.DynamicDrawUsage), geo = new THREE.InstancedBufferGeometry(); let next = 0;
   { const n = 4, w = n + 1, pos = [], idx = []; for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) pos.push((i / n) * 2 - 1, 0, (j / n) * 2 - 1); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * w + i; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); } geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); ['iSpot', 'iLife', 'iForm'].forEach((k, i) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(slots, 4, i * 4))); geo.instanceCount = 0; }
   const pass = createPass(G.renderer), fine = G.quality.tier === 'low' ? 1 : 2, sheet = new THREE.WebGLRenderTarget(512 * fine, 256 * fine, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: Math.min(4, G.quality.aniso) }), tNoise = { value: noiseTexture(G) };
-  let paint = pass.material(SHEET, { tNoise });
+  let paint = null; const again = () => { paint = pass.material(SHEET, { tNoise }); }; again(); G.events.on('context:restored', again);
   // out = own colour + ground * alpha, and the picture's own alpha stays as it is
   const mat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide });
   mat.onBeforeCompile = (s) => {

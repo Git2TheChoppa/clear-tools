@@ -16,7 +16,7 @@ function* move(a) {
   const { H } = a, G = H.G; a.act = 'prone'; for (let t = 0; t < 40;) { if (!H.guns.onScreen(a) || a.dist > 150 || a.dist > 70 && t > 12) { const n = nest(a); if (n) { a.pos.set(n.x, G.terrain.heightAt(n.x, n.z), n.z); a.sight = 0; a.yaw = yawTo(n.x, n.z, G.player.pos.x, G.player.pos.z); a.hidden = true; return true; } } t += 2; yield* hold(2); } return false;
 }
 export const type = {
-  nerve: 9, stoic: true, aloof: true, hidden: true, scope: true, dark: true, busy: true, eyes: 210, wits: 3, forget: 0.04, range: [0, 160], react: { hold: 1 }, unshaken: () => true,
+  nerve: 9, bite: 1.9, stoic: true, aloof: true, hidden: true, scope: true, dark: true, busy: true, eyes: 210, wits: 3, forget: 0.04, range: [0, 160], react: { hold: 1 }, unshaken: () => true,
   setup(a) { a.alone = true; a.eyeH = 0.5; a.perched = true; a.scentY = 0.6; a.aimSkill = 0.94; },
   tick(a) { if (a.alive && !a.retired && !a.up) a.perched = true; },
   *calm(a) {

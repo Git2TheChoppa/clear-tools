@@ -56,7 +56,7 @@ export function createSunMap(G, maps, horizon, size) {
   const march = pass.material(MARCH, { ...maps.uniforms, uSun: { value: sun }, uLeaf: leaf }, { defines: { STEPS: size > 300 ? 72 : 56 } }), clouds = G.sky?.clouds?.shade, blend = pass.material(blendFrag(clouds), { tA: { value: null }, tB: { value: null }, uK: { value: 1 }, ...clouds?.uniforms }); let slice = -1, k = 1, frame = 0, dirty = true;
   if (clouds) clouds.used = true;
   // Built-in materials clone their uniforms, which render textures do not survive. A plain object that points at the same GPU texture does.
-  const handle = {}, props = G.renderer.properties, share = () => { props.get(handle).__webglTexture = props.get(out.texture).__webglTexture; };
+  const handle = {}, share = () => { const props = G.renderer.properties; props.get(handle).__webglTexture = props.get(out.texture).__webglTexture; }; G.events.on('context:restored', () => { dirty = 'all'; });
   const aim = (v) => { const w = G.u.uSeason.value; leaf.value = w[0] * LEAF[0] + w[1] * LEAF[1] + w[2] * LEAF[2] + w[3] * LEAF[3]; const l = Math.hypot(v.x, v.z) || 1e-4, tan = Math.max(0.01, v.y / l); sun.set(v.x / l, v.z / l, tan, horizon.lightCut(Math.atan2(v.z, v.x), tan)); dir.copy(v); };
   const strip = (rt, i, n) => { rt.scissorTest = n > 1; const h = size / n; rt.scissor.set(0, Math.round(i * h), size, Math.round((i + 1) * h) - Math.round(i * h)); pass.draw(march, rt); };
   const mix = (x) => { k = x; blend.uniforms.tA.value = a.texture; blend.uniforms.tB.value = b.texture; blend.uniforms.uK.value = x * x * (3 - 2 * x); pass.draw(blend, out); };

@@ -132,19 +132,21 @@ flat varying vec2 vSun; flat varying vec3 vR, vC, vView;
       fragmentShader: /* glsl */ `${GLSL_GLOBALS}${GLSL_SHARED}${GLSL_FOG}${GLSL_LEAF_LIGHT}${GLSL_DITHER}${GLSL_IMP} uniform sampler2D tA, tB;
 varying vec4 vColA, vColB, vColW, vWP; varying vec2 vQ; flat varying vec2 vSun; flat varying vec3 vR, vC, vView; ${hills.glsl}
       void main() {
-        float k = floor(vView.y + 0.5 + (ign(gl_FragCoord.xy + 17.0) - 0.5) * 0.5);
+        float k = floor(vView.y + 0.5 + (ign(gl_FragCoord.xy + 17.0) - 0.5) * 0.2);
         vec2 uv = impUV(vView.x, k, clamp(vQ, 0.012, 0.988));
         vec2 px = vQ * vec2(${TW * this.res}.0, ${TH * this.res}.0), dx = dFdx(px), dy = dFdy(px);
         float mip = clamp(0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-4)), 0.0, 4.0);
         vec4 a = textureLod(tA, uv, mip), n = textureLod(tB, uv, max(mip - 1.0, 0.0));
-        float al = a.a * (1.0 + mip * 0.3), snow = uWeather.x;
+        // shrunk pictures lose the thin trunk first and round off the crown: keep the one, fray the other
+        float bark = 1.0 - smoothstep(0.1, 0.45, a.g / max(a.a, 0.03)), al = a.a * (1.0 + mip * mix(0.3, 1.2, bark)), snow = uWeather.x;
+        al += (grit(uv * vec2(textureSize(tA, 0)), mip) - 0.5) * 0.45 * min(mip * 0.6, 1.0) * (1.0 - bark) * step(0.05, a.a);
 #ifdef ALPHA_TO_COVERAGE
         al = max(smoothstep(0.38, 0.38 + fwidth(al), al), al * uSeason.y); if (al <= 0.02) discard;
 #else
         if (al < 0.4 && al * uSeason.y <= grit(uv * vec2(textureSize(tA, 0)), mip)) discard; al = 1.0;
 #endif
         float ia = 1.0 / max(a.a, 0.03); a.rgb *= ia;
-        if (vView.z < 1.0 && (a.g > 0.5 ? fract(a.b * 5.3) : ign(gl_FragCoord.xy)) * 0.998 + 0.001 > vView.z) discard;
+        if (a.g > 0.5 && fract(a.b * 5.3) * 0.998 + 0.001 > vView.z) discard;
         n *= ia; n.b = leafAO(n.b); vec2 nx = n.rg * 2.0 - 1.0;
         vec3 N = normalize(vR * nx.x + vec3(0.0, nx.y, 0.0) + vC * sqrt(max(0.05, 1.0 - dot(nx, nx))));
         float leaf = smoothstep(0.2, 0.8, a.g),

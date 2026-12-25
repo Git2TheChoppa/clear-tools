@@ -16,6 +16,6 @@ import { type as camper } from './types/camper.js';
 import { type as poacher } from './types/poacher.js';
 
 const base = { nerve: 0.55, calm: stroll, alarm };
-const TYPES = { stroller: { social: true, aim: 0.8 }, gary, stand, influencer, caller, costume, heavy, tracker, sniper, ranger, camper, poacher };
+const TYPES = { stroller: { social: true, aim: 0.85 }, gary, stand, influencer, caller, costume, heavy, tracker, sniper, ranger, camper, poacher };
 /** By character first, then by def.type. */
 export const typeOf = (def) => ({ ...base, ...(TYPES[def.id] || TYPES[def.type] || TYPES.stroller) });

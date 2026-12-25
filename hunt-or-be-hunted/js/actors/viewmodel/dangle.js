@@ -31,21 +31,21 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   // ---- choosing tines ----
   /** Every spot on the current antlers something could hang from, seen from the eyes at rest. */
   function spots() {
-    const out = [], along = narrow() > 0.4 ? [-0.6, -0.3, 0.1, 0.28, 0.5, 0.66, 0.8] : [-0.6, -0.3, 0.1, 0.28, 0.5], th = Math.tan(G.vm.camera.fov * Math.PI / 360), asp = G.vm.camera.aspect, see = (side, pos, m) => { V.copy(pos).applyMatrix4(m); const h = max(0.02, -V.z * th); return { x: (V.x * side) / (h * asp), y: V.y / h, h }; };
-    const add = (side, at, dir, r, cost, tine = false) => { const pos = new THREE.Vector3(...at), a = see(side, pos, M); if (a.h < 0.12) return; D.set(...dir).transformDirection(M); out.push({ ...a, low: see(side, pos, LOW), side, pos, dir: new THREE.Vector3(...dir), r, cost, tine, dy: D.y, dx: D.x * side }); };
+    const out = [], along = narrow() > 0.4 ? [-0.6, -0.3, 0.1, 0.28, 0.5, 0.66, 0.8] : [-0.6, -0.3, 0.1, 0.28, 0.5], between = [-0.45, -0.2, -0.1, 0, 0.2, 0.4], th = Math.tan(G.vm.camera.fov * Math.PI / 360), asp = G.vm.camera.aspect, see = (side, pos, m) => { V.copy(pos).applyMatrix4(m); const h = max(0.02, -V.z * th); return { x: (V.x * side) / (h * asp), y: V.y / h, h }; };
+    const add = (side, at, dir, r, cost, tine = false, perch = false) => { const pos = new THREE.Vector3(...at), a = see(side, pos, M); if (a.h < 0.12) return; D.set(...dir).transformDirection(M); out.push({ ...a, low: see(side, pos, LOW), side, pos, dir: new THREE.Vector3(...dir), r, cost, tine, perch, dy: D.y, dx: D.x * side }); };
     for (const b of rackBones) {
       const side = b.side, has = spec && spec.size > 0 && (side < 0 ? spec.left : spec.right) !== false; if (!has && spec?.size > 0 && (spec.left || spec.right)) continue; place(side, M, 0); place(side, LOW, 1);
-      if (has) for (const s of snagPoints({ ...spec, side })) for (const u of along) add(side, s.along(u), s.dir, u < 0 ? 0 : s.r * (1 - 0.6 * u), 0.1 * abs(u), u >= 0);
+      if (has) for (const s of snagPoints({ ...spec, side })) { for (const u of along) add(side, s.along(u), s.dir, u < 0 ? 0 : s.r * (1 - 0.6 * u), 0.1 * abs(u), u >= 0); if (items.some((it) => it.mount === 'perch')) for (const u of between) add(side, s.along(u), s.dir, 0, 0.1 * abs(u), u >= 0, true); }
       // hardly any antler yet: it hangs from your ears, just above the picture
       if (!has || spec.size < 0.6) { INV.copy(M).invert(); for (const x of [0.7, 0.84, 0.97]) for (const z of [0.55, 0.7]) { V.set(side * x * z * th * asp, 1.06 * z * th, -z).applyMatrix4(INV); add(side, V.toArray(), [0, 1, 0], 0, 0.35); } }
     }
     return out;
   }
   /** Junk on a hook close to your eyes is made smaller still, or a tyre would fill a third of the picture. And whoever lives in the nest needs headroom. */
-  const sized = (it, s) => it.want * (it.mount === 'perch' ? clamp((0.95 - s.y) * s.h / ((it.box.max.y - SINK) * it.want), 0.72, 1) : it.mount ? 1 : clamp(s.h / 0.34, 0.7, 1));
+  const sized = (it, s, drop = 0) => it.want * (it.mount === 'perch' ? clamp(((0.95 - s.y) * s.h + drop) / ((it.box.max.y - SINK + (it.box.max.z - it.box.min.z) * 0.2) * it.want), 0.55, 1) : it.mount ? 1 : clamp(s.h / 0.34, 0.7, 1));
   /** Where the item would sit on screen with some twine: [x0, x1, y0, y1], x outwards. Its near side looks bigger than its far side. */
   function frame(it, s, drop) {
-    const b = it.box, z = sized(it, s), a = G.vm.camera.aspect, d = (b.max.z - b.min.z) * 0.2 * z, near = max(0.12, s.h - d), far = s.h + d, w = max(b.max.x - b.min.x, (b.max.z - b.min.z) * 0.7) * 0.5 * z, x = s.x * s.h * a, lo = (q) => q / (q < 0 ? near : far), hi = (q) => q / (q > 0 ? near : far);
+    const b = it.box, z = sized(it, s, drop), a = G.vm.camera.aspect, d = (b.max.z - b.min.z) * 0.2 * z, near = max(0.12, s.h - d), far = s.h + d, w = max(b.max.x - b.min.x, (b.max.z - b.min.z) * 0.7) * 0.5 * z, x = s.x * s.h * a, lo = (q) => q / (q < 0 ? near : far), hi = (q) => q / (q > 0 ? near : far);
     if (it.mount === 'cap') { const L = -b.min.y * z; return [lo(x + min(0, s.dx * L) - w * 0.5) / a, hi(x + max(0, s.dx * L) + w * 0.5) / a, lo(s.y * s.h - L * 0.2), hi(s.y * s.h + L * 0.9)]; }
     const y = s.y * s.h - drop - (it.mount === 'perch' ? SINK * z : 0); return [lo(x - w) / a, hi(x + w) / a, lo(y + b.min.y * z), hi(y + b.max.y * z)];
   }
@@ -60,15 +60,20 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   }
   /** A nest needs antler running through it. Where it would float underneath, this grows from 0 to 1. */
   function adrift(it, { s, side, drop }) {
-    const z = sized(it, s), low = s.y * s.h - drop + (RIM * 0.5 - SINK) * z, r = 0.09 * z, x = s.x * s.h * G.vm.camera.aspect, d = s.h / Math.tan(G.vm.camera.fov * Math.PI / 360), o = (side < 0 ? 0 : 1) * NP * NP; let n = 0, all = 0;
+    const z = sized(it, s, drop), low = s.y * s.h - drop + (RIM * 0.5 - SINK) * z, r = 0.09 * z, x = s.x * s.h * G.vm.camera.aspect, d = s.h / Math.tan(G.vm.camera.fov * Math.PI / 360), o = (side < 0 ? 0 : 1) * NP * NP; let n = 0, all = 0;
     for (let w = max(0, ((d - r) / PLAN) | 0); w <= min(NP - 1, (d + r) / PLAN); w++) for (let u = max(0, ((x - r) / PLAN) | 0); u <= min(NP - 1, (x + r) / PLAN); u++) { all++; if (UNDER[o + w * NP + u] < low) n++; } return max(0, 1 - n / (0.34 * all));
+  }
+  /** How much of the nest is lost behind antler, 0..1: a few points round the side of it that faces you. */
+  function veiled(it, { s, side, drop }) {
+    const r = 0.08 * sized(it, s, drop), th = Math.tan(G.vm.camera.fov * Math.PI / 360), asp = G.vm.camera.aspect, o = (side < 0 ? 0 : 1) * NX * NY; let bad = 0;
+    for (let i = 0; i < 10; i++) { const a = ((i >> 1) - 2) * 0.6, h = s.h - cos(a) * r * th, x = ((s.x * s.h * asp + sin(a) * r) / (h * asp) / CELL) | 0, y = Math.floor(((s.y * s.h - drop + ((i & 1 ? 0.04 : 0.012) - SINK) * r / 0.08) / h - YMIN) / CELL); if (x >= NX || y < 0 || y >= NY || NEAR[o + y * NX + x] < h - 0.004) bad++; } return bad / 10;
   }
   /** 0 on wide screens .. 1 on a phone held upright, where junk has to be smaller and may hang closer to the middle, or you would only see its edge. */
   const narrow = () => smooth(1.9, 0.46, G.vm.camera.aspect);
   const same = (a, b) => abs(a.x - b.x) + abs(a.y - b.y) < 0.12;
   /** Everything one item could hang from, where that puts it on screen, and how good that is by itself. home: the spot it has now; it would rather stay, and never crosses to the other antler. */
   function options(it, all, home) {
-    const inner = lerp(0.58, 0.34, narrow()), list = [], loyal = home && all.some((s) => s.side === it.side); for (const s of all) if (!loyal || s.side === it.side) for (const drop of it.mount === 'cap' ? ONE : it.mount ? SINKS : DROPS) {
+    const inner = lerp(0.58, 0.34, narrow()), list = [], loyal = home && all.some((s) => s.side === it.side); for (const s of all) if ((!loyal || s.side === it.side) && (!s.perch || it.mount === 'perch')) for (const drop of it.mount === 'cap' ? ONE : it.mount ? SINKS : DROPS) {
       const f = frame(it, s, drop), deep = (it.box.max.z - it.box.min.z) * 0.18 * sized(it, s), size = (f[1] - f[0]) * (f[3] - f[2]); let c = s.cost + drop * 0.9; if (home && it.side === s.side && same(home, s)) c -= 1; const off = max(0, f[1] - 1) / (f[1] - f[0]); c += off * 6 + max(0, off - 0.3) * 12 + max(0, inner - f[0]) * 8 + max(0, -0.28 - f[2]) * 4 + max(0, -0.46 - f[2]) * 16 + (it.mount ? max(0, f[3] - 0.97) * (it.mount === 'perch' ? 40 : 9) : max(0, f[3] - 1.05) * 1.5); if (it.mount === 'cap') c += max(0, 0.35 - s.dy) * 2 + (s.tine ? 0 : 3);
       list.push({ side: s.side, s, f, drop, size, deep, base: c, hidden: -1, cost: 0 });
     }
@@ -78,7 +83,7 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   function choose(it, list, others) {
     for (const b of list) { let c = b.base; const f = b.f; for (const o of others) if (o && o.side === b.side) { const w = min(o.f[1], f[1]) - max(o.f[0], f[0]), h = min(o.f[3], f[3]) - max(o.f[2], f[2]); c += 0.12 + (o.s.pos === b.s.pos ? 0.3 : 0); if (w > 0 && h > 0) { const k = (w * h) / min(b.size, o.size); c += 6 * k + (abs(o.s.h - b.s.h) < o.deep + b.deep + 0.02 ? 1.6 * smooth(0.1, 0.4, k) : 0); } } b.cost = c; }
     list.sort((a, b) => a.cost - b.cost); let best = null; for (const b of list) {
-      if (best && b.cost >= best.cost) break; const { s, f, side } = b; if (b.hidden < 0) b.hidden = it.mount === 'perch' ? 2 * clash(f, side, 0, s.h * 0.93, 0) + 4 * clash([f[0], f[1], f[2], lerp(f[2], f[3], 0.25)], side, 0, s.h * 0.93, 0) + 6 * adrift(it, b) : it.mount ? 2 * clash(f, side, 0, s.h * 0.93, 0) : 8 * clash(f, side, 0, s.h, b.deep) + clash(frame(it, s.low, b.drop), side, 1, s.low.h, b.deep); b.cost += b.hidden; if (!best || b.cost < best.cost) best = b;
+      if (best && b.cost >= best.cost) break; const { s, f, side } = b; if (b.hidden < 0) b.hidden = it.mount === 'perch' ? 2 * clash(f, side, 0, s.h * 0.93, 0) + 8 * veiled(it, b) + 8 * adrift(it, b) : it.mount ? 2 * clash(f, side, 0, s.h * 0.93, 0) : 8 * clash(f, side, 0, s.h, b.deep) + clash(frame(it, s.low, b.drop), side, 1, s.low.h, b.deep); b.cost += b.hidden; if (!best || b.cost < best.cost) best = b;
     }
     return best;
   }
@@ -89,7 +94,7 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
     for (const it of order) it.want = it.fit.size * tall * (it.mount === 'cap' ? 1 : it.mount === 'perch' ? crowd * headroom : crowd);
     const ways = order.map((it, i) => options(it, all, home[i])), hang = (turns) => { const at = order.map(() => null); for (let pass = 0; pass < 3; pass++) for (const i of turns) { at[i] = null; at[i] = choose(order[i], ways[i], at); } const costs = at.map((b, i) => (b ? b.cost + (home[i] && !(b.side === order[i].side && same(home[i], b.s)) ? MOVED : 0) : 20)); return { at, costs, cost: costs.reduce((a, b) => a + b, 0) }; };
     let best = hang(order.map((_, i) => i)), last = best; for (let go = 0; go < 3 && max(...best.costs) > POOR; go++) { last = hang(order.map((_, i) => i).sort((a, b) => last.costs[b] - last.costs[a])); if (last.cost < best.cost - 0.5) best = last; } const { at } = best;
-    order.forEach((it, i) => { const b = at[i]; if (!b) { it.hook = null; return; } b.want = sized(it, b.s); if (it.live && flying) { it.want = had[i]; it.due = b; } else settle(it, b); });
+    order.forEach((it, i) => { const b = at[i]; if (!b) { it.hook = null; return; } b.want = sized(it, b.s, b.drop); if (it.live && flying) { it.want = had[i]; it.due = b; } else settle(it, b); });
   }
 
   /** Move an item to the tine that was chosen for it. */

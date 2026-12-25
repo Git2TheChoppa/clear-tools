@@ -1,13 +1,14 @@
 // Every event in the game that ought to make a noise, and the noise it makes. Nothing in here changes the game.
 import { clamp, lerp } from './dsp.js';
 import { PLACES } from '../world/layout.js';
+import { createBouts } from './bouts.js';
 
 const rnd = (a = 0, b = 1) => a + (b - a) * Math.random(), chance = (p) => Math.random() < p, one = (l) => l[Math.floor(Math.random() * l.length)];
 const HOOF = new Set(['forest', 'grass', 'road', 'rock', 'mud', 'sand', 'snow', 'water', 'planks']);
 
 /** Things that break -> what they break like: [pattern, [sound, gain, delay] ...]. First match wins; after that it is down to the material. */
 const SMASH = [
-  [/potty|porta|toilet/i, ['potty', 1], ['splash', 0.45, 0.25]], [/outhouse/i, ['splinter', 1], ['potty', 0.5, 0.2]], [/dome|tent|tarp|awning|canopy|hammock|gazebo|clothes|volley/i, ['tent', 1], ['stick', 0.6, 0.12], ['cloth', 0.8, 0.3]], [/truck|\bcar\b|\bvan\b|\brv\b|camper|pickup|suv|atv|quad|wagon|sedan|trailer/i, ['crunch', 1], ['glass', 0.7, 0.06], ['metal', 0.6, 0.18]],
+  [/potty|porta|toilet/i, ['potty', 1], ['splash', 0.45, 0.25]], [/outhouse/i, ['splinter', 1], ['potty', 0.5, 0.2]], [/dome|tent|tarp|awning|canopy|hammock|gazebo|clothes|volley/i, ['tent', 1], ['stick', 0.6, 0.12], ['cloth', 0.8, 0.3]], [/truck|\bcar\b|\bvan\b|\brv\b|camper|pickup|suv|atv|quad|wagon|sedan|trailer/i, ['crunch', 1.3], ['glass', 0.8, 0.06], ['metal', 0.75, 0.18]],
   [/cooler|lunchbox/i, ['boxes', 1], ['j_cooler', 2.4], ['glass', 0.35, 0.15]], [/kitchen|table/i, ['splinter', 0.9], ['metal', 0.6, 0.06], ['glass', 0.4, 0.12]], [/grill|barbecue|stove|barrel|drum|bucket|bin\b|trash|garbage|propane|dish|scope|burner/i, ['metal', 1], ['clang', 0.35, 0.05]], [/gnome|lantern|lamp|window|bottle|drone|cam\b|camera|\btv\b|phone|jar|bulb/i, ['glass', 1], ['metal', 0.3]],
   [/cone|barrier/i, ['j_cone', 3], ['boxes', 0.7]], [/tire/i, ['j_tire', 3], ['thud', 0.5]], [/scarecrow|bale|straw|wreath/i, ['rustle', 1.5], ['cloth', 1], ['stick', 0.6, 0.05]], [/sign|mailbox|rail\b|pole|bicycle|bike|ladder|scooter|board/i, ['crack', 0.6], ['metal', 0.7, 0.03]], [/chair|bench/i, ['j_chair', 2.6], ['splinter', 0.6]], [/canoe|kayak|boat|dinghy|dock/i, ['splinter', 1], ['boxes', 0.7]],
   [/flamingo|inflat|balloon|ball\b|ring\b|float/i, ['nearmiss', 0.35], ['cloth', 1]], [/doris|decoy|plywood|cow\b|target/i, ['splinter', 0.9], ['bonk', 0.4]], [/barn|shed|mill|deck|lumber|stack/i, ['timber', 0.8], ['splinter', 1, 0.05]], [/stand|platform|tower|crate/i, ['splinter', 1], ['stick', 0.7, 0.1]], [/pumpkin|melon|cake|pie\b|apple/i, ['splashSmall', 1], ['smack', 0.5]], [/horn/i, ['horn', 0.9], ['metal', 0.5]], [/bag|backpack|basket|carton|box/i, ['boxes', 0.9], ['cloth', 0.8]],
@@ -79,7 +80,7 @@ export function createFoley(G, A, bank, V, band, talk, amb) {
 
   // ---------- the launch ----------
   on('launch:start', (rec) => {
-    if (!rec.actor?.pos) return; const a = rec.actor, b = rec.body?.com || a.pos, mine = rec.by === P(), k = clamp(0.55 + 0.5 * (rec.power ?? 0.6), 0.5, 1.1), pan = side(b.x, b.z); talk.launch(rec); if (a.kind === 'goose') honk(a.pos, 1); else if (a.kind === 'wolf') from(a, 'yelp', 1); else if (a.kind === 'calf') from(a, 'calfRoar', 1);
+    if (!rec.actor?.pos || bouts.mine(rec.actor)) return; const a = rec.actor, b = rec.body?.com || a.pos, mine = rec.by === P(), k = clamp(0.55 + 0.5 * (rec.power ?? 0.6), 0.5, 1.1), pan = side(b.x, b.z); talk.launch(rec); if (a.kind === 'goose') honk(a.pos, 1); else if (a.kind === 'wolf') from(a, 'yelp', 1); else if (a.kind === 'calf') from(a, 'calfRoar', 1);
     if (rec.kind === 'body') { at('pins', b.x, b.y, b.z, 1); at('smack', b.x, b.y, b.z, 0.7); } else if (mine) {
       if (rec.kind === 'charge') { me('whump', k, { bus: 'world', pan: pan * 0.4, pitch: rnd(0.96, 1.04) * lerp(1.06, 0.94, clamp(rec.power ?? 0.6)), wet: 0.35, echo: 0.45 }); me('smack', 0.55, { bus: 'world', pan }); if (chance(0.5)) me('clack', 0.35, { pan }); } else if (rec.kind === 'kick') { me('hoofhit', 1, { bus: 'world' }); me('whump', 0.5, { bus: 'world', pitch: 1.15 }); } else { me('smack', 1, { bus: 'world', pan }); me('whump', 0.4, { bus: 'world', pitch: 1.2, pan }); }
       junk(1.2, 4); band.launch(rec); A.duck('bed', 0.25, 0.7, 1.4); A.duck('music', 0.16, 0.13, 0.4); if (rec.perfect) toss();
@@ -88,7 +89,7 @@ export function createFoley(G, A, bank, V, band, talk, amb) {
   const toss = () => { me('ting', 1, { bus: 'world', wet: 0.8, echo: 0.5, bend: false, pr: 10 }); A.duck('music', 0.3, 0.3, 0.6); };
   on('player:toss', ({ recs }) => { if (recs?.some((r) => r.perfect && r.t > 0.02)) { toss(); me('whoosh', 0.8, { pitch: 0.8 }); band.launch({ perfect: true, again: true }); } });
   on('toss:early', () => V.play('block', { flat: true, bus: 'ui', take: 1, gain: 0.7, pitch: 0.8 }));
-  on('hit', ({ target: a, hit: h, absorbed }) => { if (!a?.pos) return; const p = a.pos; if (absorbed) { at('bonk', p.x, p.y + 1.2, p.z, 0.7, { pitch: 0.8 }); return; } if (h?.kind === 'goose') { at('smack', p.x, p.y + 1, p.z, 0.8, { pitch: 1.3 }); return; } if (a.kind === 'bull') at('clack', p.x, p.y + 1.6, p.z, clamp((h.power || 0.5) * 1.1, 0.4, 1)); if (a.kind === 'bear' || a.kind === 'cow') at('smack', p.x, p.y + 1.2, p.z, 0.8); });
+  on('hit', ({ target: a, hit: h, absorbed }) => { if (!a?.pos || bouts.mine(a)) return; const p = a.pos; if (absorbed) { at('bonk', p.x, p.y + 1.2, p.z, 0.7, { pitch: 0.8 }); return; } if (h?.kind === 'goose') { at('smack', p.x, p.y + 1, p.z, 0.8, { pitch: 1.3 }); return; } if (a.kind === 'bull') at('clack', p.x, p.y + 1.6, p.z, clamp((h.power || 0.5) * 1.1, 0.4, 1)); if (a.kind === 'bear' || a.kind === 'cow') at('smack', p.x, p.y + 1.2, p.z, 0.8); });
   on('cow:kick', ({ cow }) => from(cow, 'hoofhit', 1)); on('combo', ({ n }) => band.combo(n)); on('bowling', ({ target }) => { if (target?.pos) at('pins', target.pos.x, target.pos.y + 1, target.pos.z, 0.6, { pitch: 1.12 }); });
 
   /** What it sounds like to stop flying, by where. */
@@ -141,8 +142,26 @@ export function createFoley(G, A, bank, V, band, talk, amb) {
   // ---------- trees, trucks and other people's property ----------
   on('tree:ram', ({ force = 8, x, z }) => { const k = clamp(force / 13, 0.35, 1); me('ram', k, { bus: 'world' }); me('branches', 0.35 * k, { bus: 'world', delay: 0.05 }); if (x !== undefined) for (let i = 0; i < 3; i++) after(rnd(0.3, 1.2), () => low(x + rnd(-2, 2), z + rnd(-2, 2), 'stick', 0.5)); });
   on('tree:smash', ({ tree: t }) => { if (t) at('crack', t.x, 1 + ground(t.x, t.z), t.z, 0.85); }); on('tree:fall', ({ tree: t, dx = 0, dz = 0 }) => { if (!t) return; const h = t.h || 8, y = ground(t.x, t.z); at('timber', t.x + dx * h * 0.4, y + 2, t.z + dz * h * 0.4, clamp(h / 11, 0.45, 1), { pitch: clamp(1.25 - h / 40, 0.8, 1.2) }); });
-  on('prop:ram', ({ it, force = 8 }) => { const k = clamp(force / 13, 0.35, 1); if (it?.kind === 'vehicle') { me('crunch', k, { bus: 'world' }); } else if (it?.kind === 'building') me('thudHard', k, { bus: 'world' }); else if (it?.kind === 'rock') me('hoof_rock', 1, { bus: 'world' }); else me('ram', 0.7 * k, { bus: 'world' }); });
-  on('prop:smash', ({ name = '', kind = '', ref, by, x, y, z }) => { if (x === undefined) return; for (const [n, g, d = 0] of breaks(`${kind} ${name}`, ref?.fx)) at(n, x, (y ?? ground(x, z)) + 0.5, z, g, { delay: d }); if (!by) junk(0.6, 2); });
+  on('prop:ram', ({ it, force = 8, res }) => { const k = clamp(force / 13, 0.35, 1); if (it?.ref?.thing?.how === 'frame' && !res?.gaveWay) { low(it.x, it.z, 'treeCreak', 1.2 * k, { pitch: 0.7, up: 2 }); low(it.x, it.z, 'splinter', 0.6 * k, { up: 1 }); } if (it?.kind === 'vehicle') { me('crunch', k, { bus: 'world' }); } else if (it?.kind === 'building') me('thudHard', k, { bus: 'world' }); else if (it?.kind === 'rock') me('hoof_rock', 1, { bus: 'world' }); else me('ram', 0.7 * k, { bus: 'world' }); });
+  const broken = new WeakMap(); on('prop:smash', ({ name = '', kind = '', ref, by, x, y, z }) => {        // a truck that is dented and tipped over says so twice
+    if (x === undefined || (ref && A.t - (broken.get(ref) ?? -9) < 0.1)) return; if (ref) broken.set(ref, A.t); if (!by) junk(0.6, 2); const h = (y ?? ground(x, z)) + 0.5;
+    if (ref?.how === 'frame') { at('treeCreak', x, h, z, 1.5, { pitch: 0.62 }); at('splinter', x, h, z, 0.8); after(1.35, () => { at('timber', x, h, z, 1.1, { pitch: 0.8 }); at('splinter', x, h, z, 1, { pitch: 0.75, delay: 0.05 }); at('metal', x, h, z, 0.5, { pitch: 0.7, delay: 0.2 }); }); return; }        // a barn needs a moment to lie down
+    for (const [n, g, d = 0] of breaks(`${kind} ${name}`, ref?.fx)) at(n, x, h, z, g, { delay: d });
+  });
+  /** What it is made of -> what it sounds like when it comes down again. */
+  const DROPPED = { wood: 'stick', metal: 'metal', plastic: 'boxes', cloth: 'cloth', straw: 'rustle', stone: 'hitRock' }, loose = new WeakMap(); let dropped = -9;
+  function drop(b, v, again) {
+    const t = b.ref, car = t?.how === 'vehicle', kg = 8 / b.w[0], { x, y, z } = b.com, k = clamp(v / (car ? 3.5 : 8), 0.25, 1) * (again ? 0.7 : 1), big = clamp(Math.log10(kg + 1) / 3); dropped = A.t; if (b.inWater > 0.05) { at(kg > 60 ? 'splash' : 'splashSmall', x, y, z, k * lerp(0.6, 1, big)); return; }
+    if (car) { at('crunch', x, y, z, 1.2 * k, { pitch: 0.8 }); at('thudHard', x, y, z, 1.2 * k, { pitch: 0.65 }); at('metal', x, y, z, 0.7 * k, { pitch: 0.8, delay: 0.09 }); if (!again) at('glass', x, y, z, 0.6 * k, { delay: 0.05 }); return; }
+    const s = surface(x, z); at(s === 'snow' ? 'thudSnow' : s === 'road' || s === 'rock' || s === 'planks' ? 'thudHard' : 'thud', x, y, z, k * lerp(0.12, 0.85, big), { pitch: lerp(1.9, 0.85, big), pr: 4 }); const n = DROPPED[t ? t.fx : 'metal']; if (n) at(n, x, y, z, k * lerp(0.35, 0.7, big), { pitch: lerp(1.55, 0.95, big) * rnd(0.94, 1.06), pr: 4 });
+  }
+  /** Things that were knocked away or thrown: whoever is stopped by the ground says so. Animals and people have a word of their own for it. */
+  function falling(dt) {
+    for (const b of G.physics?.bodies || []) {
+      if (b.kind !== 'prop' || b.settled || !(b.ref?.how || (!b.onContact && 8 / b.w[0] >= 1))) continue; const v = b.vel; let m = loose.get(b); if (!m) { loose.set(b, { x: v.x, y: v.y, z: v.z, t: A.t, n: 0 }); continue; }
+      const stop = Math.hypot(v.x - m.x, v.y - m.y + 9.8 * dt, v.z - m.z); m.x = v.x; m.y = v.y; m.z = v.z; if (stop > (m.n ? 2.6 : 1.8) && m.n < 5 && A.t - m.t > 0.16 && A.t - dropped > 0.04) { m.t = A.t; drop(b, stop, m.n++ > 0); }
+    }
+  }
   const alarms = []; on('car:alarm', ({ x, z }) => { if (alarms.length > 1) return; const a = { x, z, t: 13, h: null }; alarms.push(a); low(x, z, 'horn', 0.9, { up: 0.8 }); });
   on('thunder', ({ delay = 2 }) => V.play('thunder', { flat: true, bus: 'world', delay, pan: rnd(-0.5, 0.5), gain: clamp(1.15 - delay / 7, 0.4, 1), pitch: rnd(0.85, 1.05), wet: 0.5 }));
 
@@ -150,12 +169,7 @@ export function createFoley(G, A, bank, V, band, talk, amb) {
   on('moose:step', ({ x, z, surface: s, loud: l = 0.4, running, actor }) => { const who = actor?.kind, g = clamp(l, 0.15, 1) * (who === 'bull' ? 1 : who === 'calf' ? 0.4 : 0.6), ref = running ? 9 : 6; if (g * ref > 0.06 * Math.hypot(x - A.ear.x, z - A.ear.z)) low(x, z, `hoof_${HOOF.has(s) ? s : 'forest'}`, g, { pitch: who === 'calf' ? 1.5 : who === 'bull' ? 0.92 : 1.06, ref }); });
   on('cow:call', ({ x, z, real, actor }) => { if (real === false) return; if (actor?.pos) from(actor, 'cowcall', 1); else low(x, z, 'cowcall', 1, { up: 1.6 }); }); on('cow:snub', ({ cow }) => cow && from(cow, 'snort', 1.4, { pitch: 1.15, ref: 9 })); on('cow:hurt', ({ cow }) => cow && from(cow, 'cowcall', 1, { pitch: 1.3 }));
   on('calf:bleat', ({ x, y, z, actor }) => (actor?.pos ? from(actor, 'calf', 1.1) : at('calf', x, y, z, 1.1))); on('calf:bonk', ({ x, z }) => low(x, z, 'bonk', 0.4, { pitch: 1.6 })); on('calf:frog', ({ x, z }) => low(x, z, 'frog', 1)); on('calf:launch', ({ actor }) => actor && from(actor, 'calfRoar', 1.2));
-  for (const [what, name, gain] of [['bellow', 'bellow', 0.95], ['grunt', 'grunt', 1], ['snort', 'snort', 1.7], ['charge', 'bellow', 0.8], ['yelp', 'grunt', 1]]) on('rival:' + what, ({ actor, x, y, z }) => { const o = { pitch: what === 'charge' ? 1.15 : what === 'yelp' ? 1.35 : rnd(0.86, 0.96), ref: what === 'bellow' ? 15 : 9 }; if (actor?.pos) from(actor, name, gain, o); else at(name, x, y, z, gain, o); });
-  on('rival:paw', ({ x, z }) => low(x, z, 'paw', 0.85, { ref: 10 })); on('rival:crash', ({ x, y, z, tree }) => { at(tree ? 'ram' : 'splinter', x, y, z, 1); at('crack', x, y, z, 0.7, { delay: 0.05 }); });
-  on('fight:clash', ({ strength = 1, x, y, z }) => { const k = clamp(strength, 0.3, 1); if (x === undefined) me('clack', k, { bus: 'world' }); else at('clack', x, y, z, k); if (k > 0.8) { me('whump', 0.55, { bus: 'world', pitch: 0.92 }); A.duck('music', 0.5, 0.25, 0.5); } junk(k, 3); });
-  on('fight:shove', ({ by }) => { me('clack', 0.55, { pitch: 1.1 }); me('grunt', by === P() ? 0.9 : 0.5, { pan: by === P() ? 0 : 0.2 }); }); on('fight:dodge', ({ rival }) => { me('whoosh', 1.1, { pitch: 0.7, pan: rival?.pos ? side(rival.pos.x, rival.pos.z) * 1.6 : 0 }); }); on('fight:tell', ({ rival }) => { if (rival?.pos) from(rival, 'huff', 1.5, { pitch: 0.9 }); }); on('fight:slip', () => me('paw', 0.7, { pitch: 1.2 })); on('fight:open', ({ rival }) => rival?.pos && from(rival, 'snort', 1.6, { pitch: 1.3 }));
-  on('fight:throw', ({ x, y, z }) => { me('whump', 1, { bus: 'world' }); at('thud', x, y, z, 1, { delay: 0.55 }); at('branches', x, y, z, 0.5, { delay: 0.6 }); }); on('fight:win', () => { band.sting('fanfare'); }); on('fight:lose', ({ fled }) => { if (!fled) band.sting('whoops'); });
-  on('fight:truce', ({ rival }) => { if (rival?.pos) from(rival, 'snort', 1.8, { pitch: 0.9, ref: 14 }); band.truce(); });
+  const bouts = createBouts(G, A, bank, V, band, talk, { on, me, at, low, from, side, surface, junk, after });      // everything about bulls
   on('wolf:howl', ({ x, z, actor }) => (actor?.pos ? from(actor, 'howl', 0.95) : low(x, z, 'howl', 0.95, { up: 1 }))); on('wolves', ({ x, z }) => [0, 1.1, 2.3].forEach((d, i) => low(x + i * 9, z - i * 6, 'howl', 0.95 - i * 0.12, { delay: d, up: 1, pitch: 1 - i * 0.05 }))); for (const [w, n, g] of [['snarl', 'growl', 1], ['lunge', 'bark', 1], ['bite', 'growl', 1.1], ['bark', 'bark', 0.8], ['yelp', 'yelp', 1]]) on('wolf:' + w, ({ x, z, actor }) => (actor?.pos ? from(actor, n, g) : low(x, z, n, g, { up: 0.7 }))); on('wolves:quit', ({ x, z }) => low(x ?? A.ear.x, z ?? A.ear.z, 'yelp', 0.8, { ref: 12, delay: 0.3 }));
   on('bear', ({ x, z }) => low(x, z, 'huff', 1.6, { ref: 20, wet: 0.6 })); for (const [w, n, g] of [['roar', 'roar', 1], ['huff', 'huff', 1.4], ['swipe', 'whoosh', 1.3], ['bonk', 'bonk', 0.9], ['rubbed', 'treeGroan', 1.4]]) on('bear:' + w, ({ x, z, actor }) => { if (actor?.pos) from(actor, n, g); else low(x, z, n, g, { up: 1.3 }); if (w === 'roar') A.duck('bed', 0.4, 1, 1.2); });
   on('bear:hurt', ({ actor, left = 1 }) => { if (left > 0) from(actor, 'grunt', 1.5, { pitch: 0.78 + 0.08 / left, ref: 10 }); }); on('bear:shrug', ({ actor, clash }) => { from(actor, 'growl', 1.3, { pitch: 0.7, ref: 9, delay: 0.15 }); if (clash) { from(actor, 'thud', 1); from(actor, 'smack', 0.9); } });
@@ -199,12 +213,13 @@ export function createFoley(G, A, bank, V, band, talk, amb) {
   F.cue = (name, o) => { if (A.indoors && name === 'click') amb.lights(); if (live() && name === 'den:dance') band.hum(); const c = CUES[name]; if (!c) return /^den:/.test(name); if (live()) for (const [n, g, q] of c) V.play(n, { ...(A.indoors ? { flat: true, bus: 'room' } : null), ...o, ...q, gain: g * (o?.gain ?? 1) }); return true; };
 
   // ---------- things that go on all the time ----------
-  let breath = 0, inhale = false, effort = 0, beat = 0, lub = 0, swim = 0, bubbles = 1, sniffT = 0, wet = 0, dryT = 0, spin = 0, lastYaw = 0, grind = 0, patrol = 0;
+  let breath = 0, inhale = false, effort = 0, beat = 0, lub = 0, swim = 0, bubbles = 1, sniffT = 0, wet = 0, dryT = 0, spin = 0, lastYaw = 0, patrol = 0;
   /** Some people bring something that flies. */
   const drones = new Map(); function buzz() { for (const [d, h] of drones) if (!h?.on || d.body || d.owner?.removed) { h?.stop(0.12); drones.delete(d); } for (const a of G.actors) { const d = a.drone; if (d && !d.body && !a.removed && a.alive && !drones.has(d) && Math.hypot(d.x - A.ear.x, d.z - A.ear.z) < 70) drones.set(d, V.play('quad', { track: d, loop: true, fade: 0.8, pr: 4, doppler: 1.6 })); } }
   F.update = (dt) => {
-    const p = P(), real = G.rdt || dt; for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { const q = later[i]; later.splice(i, 1); q.fn(); }
+    const p = P(), real = G.rdt || dt; bouts.update(real); for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { const q = later[i]; later.splice(i, 1); q.fn(); }
     for (let i = alarms.length - 1; i >= 0; i--) { const a = alarms[i]; a.t -= dt; if (!a.h?.on && a.t > 1) a.h = low(a.x, a.z, 'alarm', 0.85, { loop: true, up: 0.8, pr: 5 }); if (a.t <= 0) { a.h?.stop(0.02); if (a.h) low(a.x, a.z, 'horn', 0.5, { up: 0.8, delay: 0.05 }); alarms.splice(i, 1); } }
+    if (dt > 0) falling(dt);
     if (!p || G.state !== 'play') { tone.update(null); V.bed('rumble', 0, { bus: 'body', tau: 0.08 }); if (F.dead && G.state !== 'play') F.dead = false; return; }
     // the engine warming up
     V.bed('rumble', p.winding ? 0.12 + 0.9 * p.windup ** 1.4 : 0, { bus: 'body', tau: p.winding ? 0.05 : 0.09, pitch: (0.82 + 0.5 * p.windup) * F.heft() }); V.bed('ringing', F.dead ? 1.9 : F.sore > 0 && p.hp < p.maxHp * 0.3 ? 0.5 : 0, { bus: 'ui', tau: 0.4 }); F.sore = Math.max(0, (F.sore || 0) - dt);
@@ -220,10 +235,8 @@ export function createFoley(G, A, bank, V, band, talk, amb) {
     // shaking your head makes noise when there is a kitchen on it
     const turn = Math.abs(Math.atan2(Math.sin(p.yaw - lastYaw), Math.cos(p.yaw - lastYaw))) / Math.max(dt, 0.004); lastYaw = p.yaw; spin += turn > 2.6 && dt > 0 ? dt * turn * 0.5 : -spin * Math.min(1, dt * 3); if (spin > 0.55) { spin = 0; junk(0.7, 3); }
     if ((patrol -= real) <= 0) { patrol = 0.5; buzz(); for (const a of G.actors) if (a.kind === 'bear' && a.st?.rub && !a.removed) { from(a, 'paw', 0.7, { pitch: rnd(0.62, 0.78) }); if (chance(0.4)) from(a, 'treeCreak', 0.6, { pitch: rnd(1, 1.3) }); if (chance(0.15)) from(a, 'huff', 0.8, { pitch: 0.8 }); } } A.woozy = p.alive ? clamp((p.effects?.drunk || 0) / 3) : 0;
-    // antlers locked together
-    const f = G.hud.fight; grind += ((f?.phase === 'lock' ? 0.45 + 0.55 * Math.abs(f.push || 0) : 0) - grind) * Math.min(1, real * 6); V.bed('grind', grind, { bus: 'world', tau: 0.06, pitch: 0.9 + 0.25 * (f?.surge || 0) + 0.12 * (f?.push || 0) });
     let worst = null; for (const q of G.hud.threats || []) if (q.aiming && q.level > 0.02 && (!worst || q.level > worst.level)) worst = q; tone.update(p.alive ? worst : null);
   };
-  F.clear = () => { later.length = 0; for (const h of drones.values()) h?.stop(0.1); drones.clear(); A.woozy = 0; for (const a of alarms) a.h?.stop(0.1); alarms.length = 0; tone.update(null); F.sore = 0; F.dead = false; effort = 0; wet = 0; };
+  F.clear = () => { later.length = 0; bouts.clear(); for (const h of drones.values()) h?.stop(0.1); drones.clear(); A.woozy = 0; for (const a of alarms) a.h?.stop(0.1); alarms.length = 0; tone.update(null); F.sore = 0; F.dead = false; effort = 0; wet = 0; };
   return F;
 }

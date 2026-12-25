@@ -24,7 +24,7 @@ export function keycap(action, device) {
   const v = (KEYS[device] || KEYS.mouse)[action]; if (!v) return null; return v[0] === '#' ? el('span.key.glyph', icon(v.slice(1))) : el('span.key' + (v.length > 2 ? '.wide' : ''), v);
 }
 /** Which control each hint is about. */
-export const HINT_KEY = { look: 'look', move: 'move', charge: 'attack', toss: 'attack', sniff: 'sniff', sneak: 'sneak', kick: 'kick', sprint: 'sprint', bellow: 'bellow', eat: 'use', selfie: 'photo', dance: 'side', tree: null, home: null };
+export const HINT_KEY = { look: 'look', move: 'move', charge: 'attack', toss: 'attack', sniff: 'sniff', sneak: 'sneak', kick: 'kick', sprint: 'sprint', bellow: 'bellow', fetch: 'bellow', eat: 'use', selfie: 'photo', dance: 'side', tree: null, home: null };
 
 /** Fixed-width digits, so a running number does not wobble. */
 export function counter(cls = '') {

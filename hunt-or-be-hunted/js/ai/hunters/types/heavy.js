@@ -8,7 +8,7 @@ const BLAST = 13, CONE = 0.2, FORCE = 0.45;              // metres, half angle, 
 /** Both barrels, more or less: one honest wall of shot in front of him, wherever he happens to be pointing. */
 function blast(a) {
   const { H } = a, { G } = H, P = G.player, x = P.pos.x - fwdX(P.yaw) * 0.6 - a.pos.x, z = P.pos.z - fwdZ(P.yaw) * 0.6 - a.pos.z, d = Math.hypot(x, z), off = Math.abs(wrapPi(Math.atan2(-x, -z) - a.yaw)); const hit = !H.guns.quiet && d < BLAST * 1.35 && off < CONE + 0.6 / Math.max(2, d) && G.rng.chance(d < BLAST ? 1 : 0.5) && a.sight > 0.1;
-  H.guns.fire(a, { hit, dmg: a.def.dmg * clamp(1.75 - d / 16, 0.6, 1.5) * H.guns.older(), at: hit ? null : a.yaw }); for (let i = 0; i < 4; i++) H.guns.pellet(a, 0.16); P.addShake(d < 20 ? 0.5 : 0.25, 0.3); G.fx.burst({ x: a.pos.x + fwdX(a.yaw) * 1.6, y: a.pos.y + 1.4, z: a.pos.z + fwdZ(a.yaw) * 1.6, n: 7, kind: 'smoke', color: [0.6, 0.6, 0.58], size: 0.5, grow: 2.2, life: 1.3, speed: 3, spread: 0.5, vx: fwdX(a.yaw) * 4, vz: fwdZ(a.yaw) * 4 });
+  H.guns.fire(a, { hit, dmg: a.def.dmg * clamp(1.75 - d / 16, 0.6, 1.5) * G.director.grit(), at: hit ? null : a.yaw }); for (let i = 0; i < 4; i++) H.guns.pellet(a, 0.16); P.addShake(d < 20 ? 0.5 : 0.25, 0.3); G.fx.burst({ x: a.pos.x + fwdX(a.yaw) * 1.6, y: a.pos.y + 1.4, z: a.pos.z + fwdZ(a.yaw) * 1.6, n: 7, kind: 'smoke', color: [0.6, 0.6, 0.58], size: 0.5, grow: 2.2, life: 1.3, speed: 3, spread: 0.5, vx: fwdX(a.yaw) * 4, vz: fwdZ(a.yaw) * 4 });
 }
 /** Shoulder it, swing after you like a barn door, fire when you are close or when he has waited long enough. slow = seconds to line up, most = patience. */
 function* swing(a, slow, most) {

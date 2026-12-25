@@ -104,6 +104,12 @@ export async function create(G) {
     await paint(false);
     equip();
   });
+  G.events.on('context:restored', async () => {
+    painted = 0;
+    recipe = '';
+    await paint(false);
+    equip();
+  });
 
   groundShade(G).add((ball) => {
     forest.ground(ball, view);

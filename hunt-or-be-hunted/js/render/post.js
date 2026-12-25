@@ -50,6 +50,7 @@ class Chain {
       m.up.dispose();
     }
     this.hdr = null;
+    this.w = 0;
     this.mips.length = this.rays.length = this.eye.length = this.pupil.length = 0;
     this.at.set(1e9, 0, 0);
   }
@@ -306,6 +307,7 @@ export function create(G) {
       for (const m of [first, down, up, meterA, meterB, pupil, sharp, ...(Q.rays ? [raysA, raysB] : [])]) pass.hand(m, photo.hdr);
       pass.hand(Q.msaa ? sharp : fxaa, null);
       r.setRenderTarget(back);
+      tidy();
     },
     /** Photograph a scene (no rig, no HUD, no screen effects) from any camera into a new 2D canvas. */
     snapshot(camera, w = 960, h = 640, scene = G.scene) {
@@ -324,6 +326,7 @@ export function create(G) {
       draw(photo, scene, camera, false, shot, false);
       r.readRenderTargetPixels(shot, 0, 0, w, h, shot.px);
       r.setRenderTarget(back);
+      tidy();
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       const c = document.createElement('canvas');
@@ -348,6 +351,13 @@ export function create(G) {
     cu.tHdr.value = photo.hdr.texture;
     cu.tBloom.value = cu.tRays.value = cu.tEye.value = cu.tPupil.value = photo.mips[0].down.texture;
     pass.draw(sharp, photo.mips[0].up);
+    tidy();
+  }
+  /** Phones do not keep the tray for photos ready: 25 MB, a quarter of all pictures in memory, for one photo now and then. */
+  function tidy() {
+    if (Q.tier !== 'low') return;
+    photo.free();
+    shot?.dispose();
   }
   G.events.on('player:surface', () => {
     api.fx.wet = 1;

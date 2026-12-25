@@ -17,6 +17,9 @@ const { X, Z, H, door: DOOR } = den.DEN, LIB = { ...den, ...gear, bulbs, cooler,
 const HONEY = [0.34, 0.185, 0.082], DARKWOOD = [0.13, 0.072, 0.036], OAK = [0.27, 0.16, 0.08], GREYWOOD = [0.3, 0.26, 0.21];
 const panelled = (wall, curtain, o) => ({ wall, trim: DARKWOOD, floor: OAK, curtain, ...o }),
   painted = (wall, trim, floor, curtain, o) => ({ wall, boards: false, trim, floor, beams: false, curtain, ...o });
+const AWAY = 1000;
+/** From here on, of whatever is drawn AWAY to the left only a soft shadow shows, in its proper place. Canvas filters blur as well, but not on an iPhone. */
+const soft = (x, colour, px) => { x.shadowColor = colour; x.shadowBlur = px * 2; x.shadowOffsetX = AWAY; };
 const WHITE = [0.7, 0.69, 0.65], BEIGE = [0.42, 0.38, 0.31], LEATHER = [0.13, 0.08, 0.04];
 /** Who decorated, by id or, for the weekend hunters, by personality. Everybody not listed gets the panelling that came with the house. */
 const STYLE = {
@@ -148,8 +151,8 @@ export function createRoom(G) {
   }
   /** Moonlight that comes in through the window once the lamp is off, and the dust that hangs in the lamplight. */
   function air(r) {
-    const c = document.createElement('canvas'), x = ((c.width = c.height = 128), c.getContext('2d')); x.filter = 'blur(3px)'; x.fillStyle = '#fff';
-    for (const [u, v] of [[22, 16], [68, 16], [22, 66], [68, 66]]) x.fillRect(u, v, 39, 43);
+    const c = document.createElement('canvas'), x = ((c.width = c.height = 128), c.getContext('2d')); soft(x, '#fff', 3);
+    for (const [u, v] of [[22, 16], [68, 16], [22, 66], [68, 66]]) x.fillRect(u - AWAY, v, 39, 43);
     const map = new THREE.CanvasTexture(c), g = new THREE.PlaneGeometry(1, 1), p = g.attributes.position,
       L = [[-1.95, -3.95], [-0.72, -3.95], [-2.12, -5.15], [-0.96, -5.15]];
     for (let i = 0; i < 4; i++) p.setXYZ(i, L[i ^ 2][0], 0.006, L[i ^ 2][1]);
@@ -218,8 +221,8 @@ export function createRoom(G) {
       x.save();
       if (i % 4 === 0) { x.translate(70, 38); x.scale(1.25, 1.25); }
       if (i % 4 === 1) { x.translate(-178, -40); x.scale(2, 2); }
-      if (i % 4 === 2) { x.translate(120, -230); x.scale(4.6, 4.6); x.filter = 'blur(5px)'; }
-      x.fillStyle = g(150); mooseShape(x); x.globalAlpha = 0.35; x.translate(2, -3); x.fillStyle = g(225); mooseShape(x); x.restore();
+      const near = i % 4 === 2; if (near) { x.translate(120 - AWAY, -230); x.scale(4.6, 4.6); soft(x, g(150), 5); }
+      x.fillStyle = g(150); mooseShape(x); x.globalAlpha = 0.35; x.translate(2, -3); if (near) soft(x, g(225), 5); x.fillStyle = g(225); mooseShape(x); x.restore();
       if (i % 4 === 0) { x.fillStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 9; x.beginPath(); x.arc(112, 122, 3, 0, 7); x.fill(); x.shadowBlur = 0; }
     }
     const v = x.createRadialGradient(192, 140, 60, 192, 128, 250); v.addColorStop(0, g(0, 0)); v.addColorStop(1, g(0, 0.75)); x.fillStyle = v; x.fillRect(0, 0, 384, 256);

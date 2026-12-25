@@ -3,6 +3,7 @@
 import { clamp } from '../core/math.js';
 import { el, text, sty, cls } from './dom.js';
 import { icon } from './icons.js';
+import { hoofPad } from './steps.js';
 
 const REACH = 54, LOOK = 0.0052;
 export function createTouch(G) {
@@ -37,7 +38,7 @@ export function createTouch(G) {
   const circle = (host) => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), c = document.createElementNS(NS, 'circle'); s.setAttribute('viewBox', '0 0 72 72'); s.setAttribute('class', 'ring'); for (const [k, v] of [['cx', 36], ['cy', 36], ['r', 33], ['pathLength', 100]]) c.setAttribute(k, v); s.append(c); host.append(s); return c; }, ring = circle(btns.use.n), wind = circle(btns.charge.n);
 
   // ---- the dance: two hoof pads ----
-  const pads = el('div.pads'); for (const s of [-1, 1]) { const n = el('button.pad', { type: 'button', 'aria-label': s < 0 ? 'Left hoof' : 'Right hoof', tabindex: '-1' }, icon('hoof'), el('span', s < 0 ? 'Left' : 'Right')); let id = null; n.addEventListener('pointerdown', (e) => { e.preventDefault(); I.device = 'touch'; id = e.pointerId; grab(n, e); I.setMove(s, 0); cls(n, 'held', true); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) n.addEventListener(k, (e) => { if (e.pointerId !== id) return; id = null; cls(n, 'held', false); if (Math.sign(I.vmove.x) === s) I.setMove(0, 0); }); pads.append(n); } node.append(pads);
+  const pads = el('div.pads'), feet = []; for (const s of [-1, 1]) { const f = hoofPad(s, 'button.pad', { type: 'button', 'aria-label': s < 0 ? 'Left hoof' : 'Right hoof', tabindex: '-1' }, icon('hoof'), el('span', s < 0 ? 'Left' : 'Right')), n = f.node; feet.push(f); let id = null; n.addEventListener('pointerdown', (e) => { e.preventDefault(); I.device = 'touch'; id = e.pointerId; grab(n, e); I.setMove(s, 0); cls(n, 'held', true); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) n.addEventListener(k, (e) => { if (e.pointerId !== id) return; id = null; cls(n, 'held', false); if (Math.sign(I.vmove.x) === s) I.setMove(0, 0); }); pads.append(n); } node.append(pads);
 
   // The page itself must never scroll, zoom or open a callout while you play.
   for (const k of ['gesturestart', 'dblclick', 'contextmenu']) node.addEventListener(k, (e) => e.preventDefault()); document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.scroll,input') && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -48,8 +49,8 @@ export function createTouch(G) {
     node, btns, /** Pulse the button a hint is about. */ teach(action) { teach = action || ''; },
     update(on) {
       const touch = I.device === 'touch'; cls(node, 'on', on && touch); if (!on || !touch) { if (st.id !== null) letGo(); return; }
-      const H = G.hud, P = G.player, m = H.court ? 'dancing' : H.fight ? 'fighting' : ''; if (m !== mode) { cls(node, 'dancing', m === 'dancing'); cls(node, 'fighting', m === 'fighting'); if (m === 'dancing' || mode === 'dancing') letGo(); mode = m; for (const k of ['charge', 'dodge']) for (const c of ['big', 'dim']) cls(btns[k].n, c, false); }
-      if (m === 'fighting') { const c = H.fight.cue; cls(btns.dodge.n, 'big', c === 'dodge'); cls(btns.charge.n, 'dim', c === 'dodge'); cls(btns.charge.n, 'big', !!c && c !== 'dodge'); cls(btns.dodge.n, 'dim', !!c && c !== 'dodge'); sty(wind, 'stroke-dashoffset', (100 - 100 * clamp(H.fight.ring)).toFixed(0)); } const p = H.prompt; cls(btns.use.n, 'on', !!p); if (p) { text(btns.use.cap, p.label); sty(ring, 'stroke-dashoffset', (100 - 100 * clamp(p.progress || 0)).toFixed(0)); } const toss = P.charging && !H.fight; text(btns.charge.cap, toss ? 'Toss' : 'Charge'); cls(btns.charge.n, 'now', toss); cls(btns.sneak.n, 'held', I.down('sneak')); cls(btns.snap.n, 'on', !!G.selfie?.phone); for (const k in btns) cls(btns[k].n, 'teach', teach === btns[k].action);
+      const H = G.hud, P = G.player, m = H.court ? 'dancing' : H.fight ? 'fighting' : ''; if (m !== mode) { cls(node, 'dancing', m === 'dancing'); cls(node, 'fighting', m === 'fighting'); if (m === 'dancing' || mode === 'dancing') letGo(); for (const f of feet) f.reset(); mode = m; for (const k of ['charge', 'dodge']) for (const c of ['big', 'dim']) cls(btns[k].n, c, false); }
+      if (m === 'fighting') { const c = H.fight.cue; cls(btns.dodge.n, 'big', c === 'dodge'); cls(btns.charge.n, 'dim', c === 'dodge'); cls(btns.charge.n, 'big', !!c && c !== 'dodge'); cls(btns.dodge.n, 'dim', !!c && c !== 'dodge'); sty(wind, 'stroke-dashoffset', (100 - 100 * clamp(H.fight.ring)).toFixed(0)); } const p = H.prompt; cls(btns.use.n, 'on', !!p); if (p) { text(btns.use.cap, p.label); sty(ring, 'stroke-dashoffset', (100 - 100 * clamp(p.progress || 0)).toFixed(0)); } if (m === 'dancing') for (const f of feet) f.show(H.court); const toss = P.charging && !H.fight, cue = H.rally?.cue || H.ask?.cue, fetch = !m && H.fetch; text(btns.charge.cap, toss ? 'Toss' : cue === 'now' ? 'Tap' : cue === 'hold' ? 'Hold' : cue === 'go' ? 'Let go!' : 'Charge'); cls(btns.charge.n, 'now', toss || cue === 'now'); cls(btns.charge.n, 'ripe', !!cue); text(btns.bellow.cap, fetch ? 'Fetch' : 'Bellow'); cls(btns.bellow.n, 'ripe', !!fetch); cls(btns.bellow.n, 'new', !!fetch?.fresh); cls(btns.sneak.n, 'held', I.down('sneak')); cls(btns.snap.n, 'on', !!G.selfie?.phone); for (const k in btns) cls(btns[k].n, 'teach', teach === btns[k].action);
     },
   };
 }

@@ -39,6 +39,8 @@ function placeThings(G, plants, planted) {
       return [Math.cos(a) * d, Math.sin(a) * d];
     },
     dry = (x, z) => T.waterDepthAt(x, z) <= 0 && T.roadAt(x, z) < 0.03;
+  /** The lowest ground under a stone of radius R. Set on the height of its middle, a stone on a slope hangs in the air on one side. */
+  const low = (x, z, R) => Math.min(T.heightAt(x, z), T.heightAt(x + R, z), T.heightAt(x - R, z), T.heightAt(x, z + R), T.heightAt(x, z - R));
   const block = (t, rad, h, kind, ref) => {
     t.col = G.colliders.addCylinder({ x: t.x, z: t.z, r: rad, h, y: t.y, kind, ref });
     crowd.add(t.x, t.z, rad);
@@ -68,13 +70,13 @@ function placeThings(G, plants, planted) {
     s = Math.min(s, 2.4);
     const id = r.pick(['rockA', 'rockB', 'rockC']), R = plants[id].r * s;
     if (openness(x, z) < 1 + R || crowd.hits(x, z, R)) continue;
-    const t = put(id, x, z, s, { sink: s * r.range(0.12, 0.4) });
+    const t = put(id, x, z, s, { y: low(x, z, R * 0.7), sink: s * r.range(0.12, 0.4) });
     n++;
     if (R > 0.42) block(t, R * 0.92, t.h * 0.9, 'rock');
     else crowd.add(x, z, R * 0.7);
     if (r.next() < 0.55) {
       const a = r.range(0, TAU), q = s * 0.45, X = x + Math.cos(a) * (R + q * 0.8), Z = z + Math.sin(a) * (R + q * 0.8);
-      if (q > 0.14 && T.roadAt(X, Z) < 0.03) put(r.pick(['rockA', 'rockB', 'rockC']), X, Z, q, { sink: q * 0.3 });
+      if (q > 0.14 && T.roadAt(X, Z) < 0.03) put(r.pick(['rockA', 'rockB', 'rockC']), X, Z, q, { y: low(X, Z, q * 0.7), sink: q * 0.3 });
     }
   }
   // ---- fallen trunks ---- they lie on the ground between their two ends

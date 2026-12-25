@@ -17,6 +17,8 @@ import { createFeed } from './feed.js';
 const NS = 'http://www.w3.org/2000/svg', GRAB = { mouse: 'Click to look around' };
 function ringSvg(r, cl) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.setAttribute('class', cl); const c = [0, 1].map((i) => { const e = document.createElementNS(NS, 'circle'); for (const [k, v] of [['cx', 24], ['cy', 24], ['r', r], ['pathLength', 100], ['class', i ? 'fill' : 'rail']]) e.setAttribute(k, v); s.append(e); return e; }); return [s, c[1]]; }
 
+/** One of yours could bring you that man over there (game/household.js). */
+const FETCH = { action: 'bellow', label: 'Fetch', hold: 0, progress: 0 };
 export function createHud(G, touch) {
   const P = G.player, E = G.events, R = G.progression;
   const compass = createCompass(G), reticle = createReticle(G), launch = createLaunch(G), scents = createScents(G), list = createList(G), goals = createGoals(G), news = createNews(G), keep = createKeepsakes(G, launch), duel = createDuel(G), feed = createFeed(G);
@@ -44,7 +46,7 @@ export function createHud(G, touch) {
   const freed = (dev, rdt) => { const I = G.input; loose = dev === 'mouse' && I.everLocked && !I.locked && !I.noLock && !I.bot ? loose + rdt : 0; if (loose > 0.6 !== grab) { grab = !grab; drawHint(); } };
   /** calf = one in trouble: the arrow points there first */
   function asks(dev, rdt, calf, duo) {
-    freed(dev, rdt); const p = G.hud.prompt, use = !!p && dev !== 'touch'; tip = told && !use && !launch.busy && (!duo || grab); cls(prompt, 'on', use); cls(hint, 'on', tip); const still = G.hud.still > 0.62 && !duo && !use && !tip && !(cardT > 0 || launch.busy || (tower && news.busy)); treeV = damp(treeV, still ? 1 : 0, still ? 5 : 12, rdt); cls(tree, 'on', treeV > 0.3);
+    freed(dev, rdt); const p = G.hud.prompt || (G.hud.fetch && !duo ? FETCH : null), use = !!p && dev !== 'touch'; tip = told && !use && !launch.busy && (!duo || grab); cls(prompt, 'on', use); cls(hint, 'on', tip); const still = G.hud.still > 0.62 && !duo && !use && !tip && !(cardT > 0 || launch.busy || (tower && news.busy)); treeV = damp(treeV, still ? 1 : 0, still ? 5 : 12, rdt); cls(tree, 'on', treeV > 0.3);
     if (p) { if (pdev !== dev + p.action) { pdev = dev + p.action; pkey.replaceChildren(keycap(p.action, dev) || ''); } text(plab, p.label); sty(pfill, 'stroke-dashoffset', (100 - 100 * clamp(p.progress || 0)).toFixed(0)); cls(prompt, 'tap', !p.hold); cls(prompt, 'held', p.progress > 0.02); }
     if (hk && hdev !== dev) drawHint(); const at = calf ? calf.pos : hk && hopts?.at, a = at && G.hud.angleTo ? G.hud.angleTo(at.x, at.z) : 0; cls(arrow, 'on', !!at && Math.abs(a) > 0.42); if (at) cls(arrow, 'l', a < 0);
   }
@@ -62,7 +64,7 @@ export function createHud(G, touch) {
       const cold = !!G.director.hold, dev = G.input.device, duo = !!(G.hud.fight || G.hud.court), on = live && !cold && !duo; cls(node, 'on', live); cls(node, 'cold', cold); cls(node, 'slamming', slamT > 0); cls(node, 'duo', duo); cls(node, 'many', list.many); cls(node, 'naming', list.open);
       reticle.update(rdt, live); launch.update(rdt, live); scents.update(rdt, live); duel.update(rdt, live); cls(node, 'flying', launch.busy); const calf = news.cornered(on); if (live) asks(dev, rdt, calf, duo); if (live && !cold) { compass.update(rdt, calf?.sid); body(rdt); }
       // One big thing at a time: the card of the day, the number, the telephone, the print, the tag, the names, the news, who that is, what to do about it.
-      const up = cardT > 0 || launch.busy, busy = up || feed.busy || scents.reading || tip, full = busy || keep.busy; feed.update(rdt, on && !up); keep.update(rdt, on, busy, full || list.open || news.busy); list.update(rdt, on, full); news.update(rdt, on, full || list.open); goals.update(rdt, on && !(full || list.open || news.busy || keep.naming)); cls(node, 'telling', tower && (tip || treeV > 0.3 || (keep.busy && !busy) || (news.busy && !full && !list.open))); cls(node, 'dawn', cardT > 0);
+      const up = cardT > 0 || launch.busy, busy = up || feed.busy || scents.reading || tip, full = busy || keep.busy, fam = !!G.family && !G.family.free(); feed.update(rdt, on && !up); keep.update(rdt, on, busy || fam, full || list.open || news.busy); list.update(rdt, on, full); news.update(rdt, on, full || list.open || keep.naming, fam); goals.update(rdt, on && !(full || fam || list.open || news.busy || keep.naming)); cls(node, 'telling', tower && (tip || treeV > 0.3 || (keep.busy && !busy) || (news.busy && !full && !list.open))); cls(node, 'dawn', cardT > 0);
       if (cardT > 0 && (cardT -= rdt) <= 0) cls(card, 'on', false); if (slamT > 0 && (slamT -= rdt) <= 0) cls(slam, 'on', false);
     },
   };

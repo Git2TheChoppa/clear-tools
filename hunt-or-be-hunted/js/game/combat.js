@@ -7,7 +7,7 @@ const TOSS_BEFORE = 0.26, TOSS_AFTER = 0.34;     // real seconds around impact i
 const lift = (k) => (k <= 1 ? k : 1 + (k - 1) / (1 + (k - 1) * 0.45));
 export function createCombat(G) {
   const P = G.player, bullets = [], launches = [], hitSet = new Set(); let combo = 0, comboT = 0, toss = null, bumpCool = 0, clicks = 0, clickAt = -9;
-  const C = { launches, bullets, combo: 0, last: null };
+  const C = { launches, bullets, combo: 0, last: null, lift };
   const E = G.events;
   E.on('player:charge:start', () => { hitSet.clear(); clicks = 0; clickAt = -9; }); E.on('player:swipe', () => { hitSet.clear(); sw = 0.2; }); E.on('player:kick', () => { hitSet.clear(); kk = 0.16; }); let sw = 0, kk = 0;
 
@@ -113,7 +113,7 @@ export function createCombat(G) {
     // flights
     for (const r of launches) { if (r.done) continue; r.t += dt; const b = r.body.com; r.maxH = Math.max(r.maxH, b.y - r.y); r.dist = Math.hypot(b.x - r.x, b.z - r.z);
       if (r.body.speed > 4.5) for (const a of G.actors.slice()) { if (a === r.actor || !a.alive || a.launchedAt || !a.launchable || r.met?.has(a)) continue; if (Math.abs(b.y - (a.pos.y + 0.9)) < 1.15 && dist2(b.x, b.z, a.pos.x, a.pos.z) < 0.95) { const v = Math.max(0.1, r.body.speed / 20), l = Math.hypot(r.body.vel.x, r.body.vel.z) || 1; (r.met ??= new Set()).add(a); const n = C.hit(a, { kind: 'body', power: v * P.mods.bowl, dirX: r.body.vel.x / l, dirZ: r.body.vel.z / l, by: r.by }); if (n && !n.absorb) { r.bowled++; E.emit('bowling', { rec: r, target: a, hit: n }); } { const slow = r.actor.kind === 'bull' ? 0.12 : 0.45; r.body.push(-r.body.vel.x * slow, 0, -r.body.vel.z * slow); } } }
-      if (r.body.settled || r.t > 9) { r.done = true; r.landing ??= 'ground'; r.dist = Math.max(r.dist, r.flight || 0); E.emit('launch:end', r); } }
+      if (r.body.settled || r.t > 9) { r.done = true; r.landing ??= 'ground'; r.dist = Math.max(r.dist, r.flight || 0); r.total = (r.sum || 0) + r.dist; r.dist = Math.max(r.dist, r.best || 0); E.emit('launch:end', r); } }
     for (let i = launches.length - 1; i >= 0; i--) if (launches[i].done && launches[i].t > 0 && G.real - launches[i].real > 20) launches.splice(i, 1);
     for (const b of bullets) if (b.alive) stepBullet(b, dt); for (let i = bullets.length - 1; i >= 0; i--) if (!bullets[i].alive) bullets.splice(i, 1);
   };

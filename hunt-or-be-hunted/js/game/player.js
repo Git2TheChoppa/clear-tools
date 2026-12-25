@@ -21,18 +21,23 @@ export function createPlayer(G) {
 
   let alarm = -99, heard = -99; G.events.on('bullet:fire', ({ by }) => { if (by === P) return; if (G.time - heard > 15) alarm = G.time; heard = G.time; }); // the first and the latest shot of this encounter
 
+  /** Nobody stands with his nose against a rock. He goes round it, on the side where less of it is in the way, and stays on that side until he is past. */
+  let side = 0, slide = 0, touched = -9; const skirt = ({ it, nx, nz }, dt) => {
+    const into = -(P.vel.x * nx + P.vel.z * nz); if (into < 0.4 || (it.shape === 'box' && it.kind !== 'rock' && it.kind !== 'log')) return;
+    const off = G.time - touched; touched = G.time; if (off > 0.6) side = (it.x - P.pos.x) * P.vel.z < (it.z - P.pos.z) * P.vel.x ? 1 : -1; slide = damp(off > 0.1 ? 0 : slide, Math.min(3, into), 9, dt); const s = slide * side * dt; P.pos.x -= nz * s; P.pos.z += nx * s;
+  };
   G.events.on('input:drop', () => { P.winding = asked = false; P.windup = 0; });
   /** The two motion sliders in the settings, turned down further where the device asks for less motion. */
   const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'), motion = (slider) => G.save.data.settings[slider] * (calm?.matches ? 0.3 : 1);
   P.addShake = (a, d = 0.4) => { a *= motion('shakes'); if (a > shakeA * (1 - shakeT / shakeD)) { shakeA = a; shakeD = d; shakeT = 0; } };
   P.recoil = (p, y = 0) => { const k = motion('shakes'); kickP += p * k; kickY += y * k; };
   /** Follow somebody through the air with your eyes until shortly after he is down, then look level again. Looking around yourself ends it. */
-  P.trackBody = (body) => { if (G.fight?.phase) return; track = { body, t: 9, own: 0, frame: 0, level: track ? track.level : clamp(P.pitch, -0.12, 0.08) }; };
+  P.trackBody = (body) => { if (G.fight?.phase) return; track = body && { body, t: 9, own: 0, frame: 0, level: track ? track.level : clamp(P.pitch, -0.12, 0.08) }; };
   P.teleport = (x, z, yaw = P.yaw) => { P.pos.set(x, G.terrain.heightAt(x, z), z); P.vel.set(0, 0, 0); P.vy = 0; P.yaw = yaw; P.pitch = 0; P.charging = P.winding = false; P.windup = 0; eyeY = EYE * P.scale; P._sync(0); };
   P.heal = (n) => { P.hp = Math.min(P.maxHp, P.hp + n); };
   P.hurt = (dmg, { from, by, kind = 'bullet' } = {}) => {
     if (!P.alive || P.god || P.locked?.immune) return 0; dmg *= P.mods?.armor ?? 1; const before = P.hp, shot = kind === 'bullet' || kind === 'arrow';
-    if (!G.save.data.records.days) dmg *= 0.55;                                 // nobody should end up on a wall before he has lived through one day
+    if (!G.save.data.records.days) dmg = Math.min(dmg * 0.55, Math.max(3, before * 0.3)); // nobody should end up on a wall before he has lived through one day: the closer he gets to it, the less each hit takes
     if (shot && G.time - P.lastHurt < 1.2) dmg *= 0.5;                          // two at once
     if (dmg >= before && (before > 34 || G.time - alarm < 7)) dmg = Math.max(0, before - 6); // the first "killing" blow only nearly kills you, and nothing does until you have had 7 s to do something about the shooting
     P.hp = Math.max(0, P.hp - dmg); P.lastHurt = G.time; P.hurtDir = from ? Math.atan2(-(from.x - P.pos.x), -(from.z - P.pos.z)) : null; const s = clamp(dmg / 34, 0.35, 1.5);
@@ -62,16 +67,17 @@ export function createPlayer(G) {
     // --- charge / attack ---
     P.swipeT = Math.max(0, P.swipeT - dt); P.kickT = Math.max(0, P.kickT - dt); P.bellowT = Math.max(0, P.bellowT - dt); P.chargeCool = Math.max(0, (P.chargeCool || 0) - dt);
     // A press while he cannot act yet waits for as long as the button stays down
-    if (live && I.pressed('attack')) { P.pressAt = G.real; asked = true; } else if (live && L?.soft && I.down('attack')) asked = true; else if (!live || (!I.down('attack') && G.real - P.pressAt > 0.2)) asked = false;
+    if (live && I.pressed('attack') && G.family?.take()) { P.pressAt = -9; asked = false; } else if (live && I.pressed('attack')) { P.pressAt = G.real; asked = true; } else if (live && L?.soft && I.down('attack')) asked = true; else if (!live || (!I.down('attack') && G.real - P.pressAt > 0.2)) asked = false;
     if (live && P.stun <= 0 && P.swim < 0.5) {
-      if (asked && !P.charging && !P.winding && P.chargeCool <= 0) { asked = false; if (!L?.soft && P.speed > 8.2 && P.stamina > 12) P.startCharge(0.72); else { P.winding = true; P.windup = 0.001; } }
+      if (asked && !P.charging && !P.winding && P.chargeCool <= 0) { asked = false; if (!L?.soft && !G.family?.busy() && P.speed > 8.2 && P.stamina > 12) P.startCharge(0.72); else { P.winding = true; P.windup = 0.001; } }
       if (P.winding) {
         if (I.down('attack') && !L?.fires?.()) { const w0 = P.windup; P.windup = Math.min(1, P.windup + ((L?.soft ? dt / Math.max(0.05, G.rate || 1) : dt) / 0.8) * m.windup); if (w0 < 0.5 && P.windup >= 0.5) G.events.emit('player:paw'); if (w0 < 1 && P.windup >= 1) G.events.emit('player:ready'); }
+        else if (G.family?.keeps()) { P.winding = false; P.windup = 0; }
         else if (L?.soft) { if (!L.keeps()) { P.ring = P.windup; P.startCharge(Math.max(0.45, smooth(0.1, 1, P.ring)), true); } }
         else { const w = P.windup; P.winding = false; P.windup = 0; if ((w < 0.2 && !G.combat.eager()) || P.stamina <= 8) { if (P.swipeT <= 0) { P.swipeT = 0.5; P.swipeSide *= -1; P.recoil(0.02, 0.05 * P.swipeSide); G.events.emit('player:swipe', { side: P.swipeSide }); } } else P.startCharge(smooth(0.1, 1, w), w >= 0.2); }
       }
       if (I.pressed('kick') && P.kickT <= 0 && !P.charging) { P.kickT = 0.85; P.recoil(-0.14); P.addShake(0.35, 0.25); G.events.emit('player:kick'); }
-      if (I.pressed('bellow') && P.bellowT <= 0) { P.bellowT = 3.2; G.events.emit('player:bellow'); }
+      if (I.pressed('bellow') && P.bellowT <= 0 && G.family?.call()) P.bellowT = 1; else if (I.pressed('bellow') && P.bellowT <= 0) { P.bellowT = 3.2; G.events.emit('player:bellow'); }
       if (I.pressed('jump') && G.fight?.hop?.(mx)) { /* a step aside: game/fight.js moves him */ } else if (I.pressed('jump') && P.grounded && !P.charging) { P.vy = 5.4; P.grounded = false; P.stamina -= 6; G.events.emit('player:jump'); }
       if (P.charging && my < -0.5) P.endCharge('cancel');
     } else if (!live) { P.winding = false; P.windup = 0; }
@@ -91,7 +97,7 @@ export function createPlayer(G) {
       const n = T.normalAt(P.pos.x, P.pos.z, T._n); const up = -(P.vel.x * n.x + P.vel.z * n.z); const grade = clamp(up * 0.09, -0.15, 0.6); const steep = n.y < 0.62 ? 1 : 0;
       P.pos.x += P.vel.x * (1 - Math.max(0, grade)) * dt; P.pos.z += P.vel.z * (1 - Math.max(0, grade)) * dt; if (steep) { P.pos.x += n.x * 6 * dt; P.pos.z += n.z * 6 * dt; }
       const low = G.combat.hurdle(); if (low && !over && P.grounded) { P.vy = 1.2 + 0.12 * P.speed; P.grounded = false; } over = low;
-      const hit = G.colliders.resolve(P.pos, P.radius, { feet: P.pos.y + (low ? KNEE : 0) }); if (hit) G.combat.playerBump(hit, dt);
+      const hit = G.colliders.resolve(P.pos, P.radius, { feet: P.pos.y + (low ? KNEE : 0) }); if (hit) { G.combat.playerBump(hit, dt); if (!P.charging && !L) skirt(hit, dt); }
       const rad = Math.hypot(P.pos.x, P.pos.z), R = 455; if (rad > R) { P.pos.x *= R / rad; P.pos.z *= R / rad; }
     }
     P.speed = Math.hypot(P.vel.x, P.vel.z);
@@ -113,7 +119,7 @@ export function createPlayer(G) {
     const running = P.charging || P.speed > 7.5, stride = running ? 4.6 : P.speed > 3.2 ? 3.0 : 1.9; if (P.grounded && P.swim < 0.5) { const p0 = P.gait; P.gait += (P.speed * dt) / stride; const beats = running ? [0, 0.16, 0.3] : P.speed > 3.2 ? [0, 0.5] : [0, 0.25, 0.5, 0.75]; for (const b of beats) if (Math.floor(P.gait - b) !== Math.floor(p0 - b) && P.speed > 0.5) step(b, running); }
     // --- being noticed ---
     P.still = P.speed < 0.25 && Math.abs(I.look.x) < 0.02 && P.windup === 0 ? P.still + dt : 0; P.cover = damp(P.cover, G.veg.coverAt(P.pos.x, P.pos.z), 4, dt);
-    let vis = P.charging ? 1.6 : P.speed > 7 ? 1.25 : P.speed > 3 ? 0.85 : P.speed > 0.4 ? (P.sneaking ? 0.3 : 0.55) : lerp(0.5, m.treeform ? 0.02 : 0.14, smooth(0.4, 1.8, P.still)); vis *= 1 - 0.72 * P.cover; if (P.swim > 0.5) vis *= 0.45; if (P.underwater) vis = 0; vis *= lerp(1, 0.42, G.env.night) * (1 - 0.35 * G.env.mist) * m.stealth; P.visibility = vis;
+    let vis = P.charging ? 1.6 : P.speed > 7 ? 1.25 : P.speed > 3 ? 0.85 : P.speed > 0.4 ? (P.sneaking ? 0.18 : 0.55) : lerp(0.5, m.treeform ? 0.02 : 0.14, smooth(0.4, 1.8, P.still)); vis *= 1 - 0.72 * P.cover; if (P.swim > 0.5) vis *= 0.45; if (P.underwater) vis = 0; vis *= lerp(1, 0.42, G.env.night) * (1 - 0.35 * G.env.mist) * m.stealth; P.visibility = vis;
     P.noise = (P.charging ? 1 : P.speed > 7 ? 0.85 : P.speed > 3 ? 0.45 : P.speed > 0.4 ? (P.sneaking ? 0.08 : 0.2) : 0) * m.quiet;
     P._sync(dt);
   };
@@ -123,7 +129,7 @@ export function createPlayer(G) {
   function follow(r) {
     const b = track.body, x = b.com.x - P.pos.x, y = b.com.y - P.eye.y, z = b.com.z - P.pos.z, d = Math.hypot(x, z), k = 1 - Math.exp(-6.5 * r), I = G.input.look; track.t = !b.airborne && b.age > 0.3 ? Math.min(track.t, 0.9) - r : track.t - r; track.own = Math.max(0, track.own + Math.abs(I.x) + Math.abs(I.y) - 0.3 * r);
     if (track.own > 0.4) track = null;
-    else if (track.t > 0) { if (d > 1.2) P.yaw = wrapPi(P.yaw + clamp(wrapPi(Math.atan2(-x, -z) - P.yaw) * k, -3.6 * r, 3.6 * r)); const want = clamp(Math.atan2(y, d) + Math.atan(0.16 * Math.tan(cam.fov * 0.00873)), -0.35, 0.95); P.pitch += clamp((want - P.pitch) * k, -2.8 * r, 2.8 * r); zoom = calm?.matches ? 0 : damp(zoom, 78 - clamp(Math.atan(15 / d) * 114.6, 44, 78), 2.6, r); }
+    else if (track.t > 0) { if (d > 1.2) P.yaw = wrapPi(P.yaw + clamp(wrapPi(Math.atan2(-x, -z) - P.yaw) * k, -3.6 * r, 3.6 * r)); const want = clamp(Math.atan2(y, d) + Math.atan(0.16 * Math.tan(cam.fov * 0.00873)), -0.35, 0.95); P.pitch += clamp((want - P.pitch) * k, -2.8 * r, 2.8 * r); zoom = calm?.matches ? 0 : damp(zoom, 78 - clamp(Math.atan((b.span || 15) / d) * 114.6, b.span ? 22 : 44, 78), b.span ? 5 : 2.6, r); }
     else { P.pitch = damp(P.pitch, track.level, 4, r); if (Math.abs(P.pitch - track.level) < 0.01) track = null; }
   }
   /** Place the camera from the body. Runs even when the sim is paused so menus over gameplay look alive. */

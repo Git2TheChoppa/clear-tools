@@ -28,13 +28,14 @@ export function create(G, K) {
   /** Holds the rest of the valley off for as long as this lasts. You can still move: see player.js for what `soft` changes. near: how willingly your legs go toward him. */
   const hold = { type: 'fight', soft: true, immune: true, near: 1, run: false, fires: () => (F.cue === 'finish' ? full > 3 : full > 0.9), keeps };
   const F = { phase: null, rival: null, t: 0, no: 0, wins: 0, cool: 0, wait: 0, dread: 0, cue: null, gaze, hud };
-  /** You let go between your step aside and his nose in the ground: the ring stays as it is and goes off by itself the moment he is open. If he comes again instead, it runs out. */
+  /** The press that says yes, or again, is not a charge as well.
+   *  You let go between your step aside and his nose in the ground: the ring stays as it is and goes off by itself the moment he is open. If he comes again instead, it runs out. */
   function keeps() {
-    const a = F.rival; if (!a || F.phase !== 'fight') return false; if (a.state === 'wheel' || a.state === 'back') { if (!kept) return false; kept = P.winding = false; P.windup = 0; return true; }
+    const a = F.rival; if (!a || F.phase !== 'fight') return false; if (G.real - greet < 0.45) { P.winding = false; P.windup = 0; return true; } if (a.state === 'wheel' || a.state === 'back') { if (!kept) return false; kept = P.winding = false; P.windup = 0; return true; }
     return (kept = (a.dodged || a.passed) && (a.state === 'charge' || a.state === 'pass' || a.state === 'stroll'));
   }
   const clash = (F.clash = createClash(G, K, gaze, () => { if (F.phase) P.locked = hold; }));
-  let tally = {}, relapse = null, slide = null, hopT = -9, hopped = -9, full = 0, stop = null, sure = false, pending = null, last = 0, spoke = -9, touched = -9, away = 0, gone = 0, lost = null, rec = null, wrap = 0, blocked = 0, kept = false, want = null, bodies = new WeakSet();
+  let tally = {}, relapse = null, slide = null, hopT = -9, hopped = -9, full = 0, stop = null, sure = false, pending = null, last = 0, spoke = -9, touched = -9, away = 0, gone = 0, lost = null, rec = null, wrap = 0, blocked = 0, kept = false, want = null, greet = -9, errand = -9, bodies = new WeakSet();
 
   // ---------- small things ----------
   const enter = (p) => { F.phase = p; F.t = 0; hud.phase = p; hud.cue = F.cue = null; };
@@ -219,7 +220,7 @@ export function create(G, K) {
   function beatenBy(a, dt) { if (lost) return; F.cue = hud.cue = 'again'; hud.again = 8 - F.t; if (a.state === 'face' || a.state === 'paw') a.set('gloat', 9); if (F.t > 8 || P.speed > 3.2) { over(); a.calm = G.time + 60; a.stop('gloat', 3); } void dt; }
 
   // ---------- buttons ----------
-  E.on('input:attack', () => { if (G.state !== 'play') return; if (F.phase === 'stare' && F.t > 0.35) accept('press'); else if (F.phase === 'lost') lost ? lost.press('attack') : rematch(); });
+  E.on('input:attack', () => { if (G.state !== 'play') return; if (F.phase === 'stare' && F.t > 0.35) { greet = G.real; accept('press'); } else if (F.phase === 'lost') { greet = G.real; lost ? lost.press('attack') : rematch(); } });
   E.on('input:jump', () => { if (F.phase === 'lost') lost?.press('jump'); });
   E.on('player:bellow', () => { if (F.phase === 'stare') accept('bellow'); });
   E.on('player:charge:start', () => { const a = F.rival; sure = !!a && F.phase === 'fight' && a.open(); });
@@ -233,7 +234,8 @@ export function create(G, K) {
     const a = F.rival, day = G.director?.day; if (!a || F.phase !== 'fight' || !['back', 'face'].includes(a.state) || F.truce === (day || G) || !h?.alive || h.perched || h.vehicle || !h.launchable || dist(h, P) > 48 || Math.abs(h.pos.y - a.pos.y) > 6) return;
     F.truce = day || G; a.target = h; a.talk(BULL.interrupt, { force: true, last: true, far: 200 }); a.set('punish', 9); E.emit('fight:truce', { rival: a, hunter: h });
   });
-  F.resume = (hit) => { const a = F.rival; if (!a) return; a.target = null; if (hit) later(1.5, () => a.talk(BULL.resume, { force: true, far: 200 })); a.back(); };
+  /** He comes back from wherever that took him, and until he is back nobody has walked out on anybody. */
+  F.resume = (hit) => { const a = F.rival; if (!a) return; a.target = null; errand = G.time + 7; if (hit) later(1.5, () => a.talk(BULL.resume, { force: true, far: 200 })); a.back(); };
 
   // ---------- every step ----------
   /** How far round you he is on his way past: 0 = still ahead, pi = behind. */
@@ -253,8 +255,8 @@ export function create(G, K) {
     // the one sign
     const c = run && a.sworn && !a.dodged && !a.brakes && P.grounded && P.swim < 0.3 && along > 0 && !a.hopped ? 'dodge' : open && !P.charging ? 'open' : s === 'paw' && learned().open && !P.charging && !G.input.down('attack') && P.stun <= 0 ? 'ready' : null; F.cue = c; hud.cue = c && teach(LESSON[c]) ? c : null;
     // walking off
-    if (open || run || P.winding || P.charging || G.input.move.y > -0.5) gone = 0; else if (s !== 'paw' && s !== 'struck') gone += dt; away = bearing(P, a) > 1.3 && !past ? away + dt : 0; if (gone > 4 || away > 1.2 || d > CLOSE + 2) return leave();
-    blocked = s === 'back' || s === 'wait' || (s === 'face' && !F.ready(a)) ? blocked + dt : 0; if (blocked > 14) leave();
+    if (open || run || P.winding || P.charging || G.input.move.y > -0.5) gone = 0; else if (s !== 'paw' && s !== 'struck') gone += dt; away = bearing(P, a) > 1.3 && !past && !(s === 'punish' || G.time < errand) ? away + dt : 0; if (gone > 4 || away > 1.2 || d > (s === 'punish' || G.time < errand ? 60 : CLOSE + 2)) return leave();
+    blocked = s === 'back' || s === 'wait' || (s === 'face' && !F.ready(a)) ? blocked + dt : 0; if (blocked > 14 && G.time > errand) leave();
   }
   F.update = (dt, all = []) => {
     const a = F.rival, real = dt / Math.max(0.02, G.rate || 1), gap = G.real - last; last = G.real; if (!a) return void visit(all); if (a.removed) return F.clear(); F.t += dt; if (!P.alive) { pay2(); over(); a.talk(BULL.lost, { force: true }); return a.down ? undefined : a.stop('listen'); }
@@ -271,7 +273,7 @@ export function create(G, K) {
   const pay2 = () => { if (F.phase === 'won') pay(rec); };
   /** Kevin gets lost. Nobody who plays this for the first time should have to look for his first bull. */
   function visit(all) {
-    if (learned().met || F.phase || G.time < F.cool) return; const d = G.director?.day; if (!d || d.over || d.t < 110 || d.t / d.len > 0.8 || G.director.hold || P.locked) return; F.cool = G.time + 4; const a = all.find((q) => q.habit.rung === 1); if (!a || a.far < 70 || a.fighting || a.down) return; for (const h of G.actors) if (h.kind === 'hunter' && h.alive && !h.launchedAt && dist(h, P) < 60) return;
+    if (learned().met || F.phase || G.time < F.cool) return; const d = G.director?.day; if (!d || d.over || d.t < 150 || (G.family && !G.family.free()) || d.t / d.len > 0.8 || G.director.hold || P.locked) return; F.cool = G.time + 4; const a = all.find((q) => q.habit.rung === 1); if (!a || a.far < 70 || a.fighting || a.down) return; for (const h of G.actors) if (h.kind === 'hunter' && h.alive && !h.launchedAt && dist(h, P) < 60) return;
     const p = G.director.ahead(40, 56, true) || G.director.around(40, 56, 0.2); if (!p) return; a.pos.set(p.x, G.terrain.heightAt(p.x, p.z), p.z); a.yaw = heading(a, P); a.goal.x = P.pos.x; a.goal.z = P.pos.z; a.calm = 0; a.set('seek', 16); a.voice('bellow', { crack: true }); F.cool = G.time + 40;
   }
   F.clear = () => { pay2(); if (F.phase) over(); clash.stop(); F.cool = 0; };

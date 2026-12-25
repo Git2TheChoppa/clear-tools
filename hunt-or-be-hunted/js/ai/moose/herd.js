@@ -33,7 +33,7 @@ export function createHerd(G, K, F) {
       any = a; const alone = dist(a, P), cut = bd < 9 && alone > 9 && a.state !== 'leave' && G.time > a.dared && Math.abs(wrapPi(heading(a, bad) - heading(a, P))) < 1, fresh = cut && a.corner <= 0 && G.time > a.cried && G.time > H.cried;
       if (H.alarm <= 0 || fresh) { E.emit('family:danger', { actor: a, from: bad, cornered: cut }); a.say(cut ? CALVES.cornered : CALVES.scared, { force: true, far: 150 }); a.bleat(); } H.alarm = 9;
       if (fresh) { a.cried = G.time + 14; H.cried = G.time + 7; H.saved = a; a.t = 0; G.toast(`${a.name} is cut off. Get there, or bellow`, { hold: 4, kind: 'danger' }); } a.corner = alone < 8 ? 0 : cut ? 1.6 : Math.max(0, a.corner - dt);
-      a.peril = clamp(a.peril + (a.corner > 0 ? dt / 12 : -dt / (alone < 9 ? 5 : 12))); if (a.peril >= 1) { H.saved = null; lost(a, bad); }
+      a.peril = clamp(a.peril + (a.corner > 0 ? dt / 12 : -dt / (alone < 9 ? 5 : 12))); if (a.peril >= 1) { H.saved = null; if (G.run.year > 1) lost(a, bad); else a.peril = 0.6; }
       if (bd < 7) for (const m of H.cows) if (m.follow && m.kickT <= 0 && dist(m, a) < 16) { if (dist(m, bad) < 3.2) m.kick(bad, 0.5); else if (m.state === 'herd') m.guard = bad; }
     }
     if (!any && H.alarm > 0 && (H.alarm -= dt) <= 0) { const a = H.saved; H.saved = null; if (a && !a.removed && a.follow) { a.cheer(CALVES.safe); G.progression.addXP(30, `Came for ${a.name}`); E.emit('family:safe', { actor: a, calf: a.calf }); } }

@@ -1,5 +1,5 @@
 // The point of the whole exercise. Wobbly, nosy, wants to be you. Whims are short and rare enough to stay funny.
-import { clamp, damp, fwdX, fwdZ, lerp, dist2, noise2, yawTo } from '../../core/math.js';
+import { clamp, damp, fwdX, fwdZ, lerp, dist2, noise2, wrapPi, yawTo } from '../../core/math.js';
 import { GENES, MUTATIONS } from '../../content/genes.js';
 import { CALF } from '../../content/moose.js';
 import { makeBody, travel, stand, step, turnTo, show, pace, elbow, dist, heading } from './body.js';
@@ -23,6 +23,12 @@ export function makeCalf(G, K, { herd }, def, x, z) {
   const hop = (dt, rate = 9) => { a.act = 'toss'; a.nod = 0.35 * Math.sin(a.t * rate); a.tilt = 0.18 * Math.sin(a.t * rate * 0.5); };
 
   const busy = () => !!G.fight?.phase || !!G.court?.cow;
+  /** Somebody straight ahead of you who would make a good landing. */
+  function target() { let best = null, bw = 0.25; for (const h of G.actors) if (h.kind === 'hunter' && h.alive && !h.launchedAt && !h.intangible && !h.perched && !h.vehicle && h.launchable !== false) { const d = dist(a, h); if (d < 7 || d > 25) continue; const w = Math.abs(wrapPi(heading(P, h) - P.yaw)); if (w < bw) { bw = w; best = h; } } return best; }
+  /** A calf travels lighter than a man, but not by much. */
+  function strike(f) {
+    const h = f.at; if (h.removed || !h.alive || h.launchedAt) { f.at = null; return; } const dx = h.pos.x - a.pos.x, dz = h.pos.z - a.pos.z, d = Math.hypot(dx, dz); if (d > 1.5 || f.y > h.pos.y + 2.2) return; f.at = null; const l = Math.hypot(f.vel.x, f.vel.z) || 1, rec = G.combat.hit(h, { kind: 'charge', power: 0.45, dirX: f.vel.x / l, dirZ: f.vel.z / l, by: P }); f.hit = true; f.vel.x *= -0.18; f.vel.z *= -0.18; f.vel.y = 3.2; K.stars(a); K.dust(h.pos.x, h.pos.z, 10); G.hitstop(80); G.shake(0.4, 0.3); E.emit('calf:strike', { actor: a, calf: def, hunter: h, rec }); if (rec?.body && !P.locked) P.trackBody(rec.body);
+  }
 
   // ---------- whims ----------
   const water = () => { for (let i = 0; i < 10; i++) { const y = i * 0.63, r = 5 + (i % 3) * 3, X = a.pos.x + fwdX(y) * r, Z = a.pos.z + fwdZ(y) * r, w = G.terrain.waterDepthAt(X, Z); if (w > 0.05 && w < 0.7) return { x: X, z: Z }; } return null; };
@@ -33,7 +39,7 @@ export function makeCalf(G, K, { herd }, def, x, z) {
     const w = R().weighted(L); if (w.at) { a.goal.x = w.at.x; a.goal.z = w.at.z; } a.tree = w.id === 'stump' ? w.at : null; a.said = false; a.set(w.id, { zoom: R().range(3.6, 5), butterfly: R().range(5, 8), nuzzle: 6, shrub: 5 }[w.id] || 9);
   };
   const vroom = () => { if (G.time > herd.vroom) { herd.vroom = G.time + 45; once(CALVES.charge); } };
-  const once = (lines) => { if (!a.said) { a.said = true; a.say(lines); } };
+  const once = (lines) => { if (!a.said) { a.said = true; if (!G.rally?.rec) a.say(lines); } };
   const S = {
     /** Four new legs and nobody has explained the order. */
     newborn(dt) { if (a.t < 2.4) a.act = 'lie'; else { a.act = 'idle'; a.tilt = 0.16 * Math.sin(a.t * 7) * clamp((5 - a.t) / 2.6); a.look = P.eye; if (a.t > 3) once(CALVES.born); } stand(G, a, dt); if (a.t > 5.4) back(); },
@@ -75,6 +81,27 @@ export function makeCalf(G, K, { herd }, def, x, z) {
       if (d > 1.15 + 0.55 * a.scale) return; const y = heading(a, h), rec = G.combat.hit(h, { kind: 'charge', power: 0.04 * age, up: 1.36, dirX: fwdX(y), dirZ: fwdZ(y), by: a }); a.target = null; a.speed = 1; K.dust(h.pos.x, h.pos.z, 9); a.set('proud', 3.4);
       if (a.far < 45) { G.hitstop(60); G.slowmo(0.35, 0.35, 0.5); } if (rec?.body) { P.trackBody?.(rec.body, 1); E.emit('calf:launch', { calf: def, actor: a, hunter: h, rec }); G.progression.addXP(20, `${def.name} launched ${h.name}`); } K.later(0.8, () => a.say(CALVES.proud, { force: true, far: 80 }), a);
     },
+    // ---------- things you do with him ----------
+    /** Comes out from behind his mother, stops in front of you, and has a good look. */
+    arrive(dt) { a.alert = 0.8; a.look = P.eye; const d = dist(a, P), y = yawTo(P.pos.x, P.pos.z, a.pos.x, a.pos.z); if (d > 5.2 && a.t < 7 && !a.beat) { travel(G, a, dt, P.pos.x + fwdX(y) * 4.3, P.pos.z + fwdZ(y) * 4.3, 4.8, { near: 0.8, turn: 5, accel: 8 }); return; } if (!a.beat) { a.beat = 1; a.t = 0; a.bleat(); } a.act = a.t % 2.6 > 1.9 ? 'sniff' : 'idle'; a.tilt = 0.16 * Math.sin(a.t * 1.3); stand(G, a, dt, heading(a, P), 3); if (a.t > 6 || d > 14) back(); },
+    /** Somebody is about to land, and Dad is not going to get there. */
+    catch(dt) { const r = a.rally, b = r?.rec?.body.com; if (!b || r.leg !== 'kid') { if (!a.beat) return back(); a.act = a.t < 0.5 ? 'hit' : 'proud'; a.nod = 0.3; a.look = P.eye; stand(G, a, dt, heading(a, P), 5); if (a.t > 1.8) back(); return; } const k = Math.min(1, a.t / 0.26); a.pos.x = lerp(a.from.x, b.x, k); a.pos.z = lerp(a.from.z, b.z, k); a.speed = 8 * (1 - k); a.act = 'go'; a.look = b; a.nod = 0.5; if (k >= 1 && b.y < a.pos.y + 1.45 * a.scale + 0.45) { a.beat = 1; a.t = 0; a.speed = 0; K.stars(a); K.dust(a.pos.x, a.pos.z, 7, 0.5); r.bounce(a); a.say(CALVES.caught, { force: true, far: 120 }); a.bleat(); } },
+    /** His back to you, looking over his shoulder. He has thought about this. */
+    me(dt) {
+      const I = G.input, r = 4.2 - 1.25 * (P.winding ? P.windup : 0), d = dist(a, P), ox = P.pos.x + fwdX(P.yaw) * r, oz = P.pos.z + fwdZ(P.yaw) * r, off = dist2(a.pos.x, a.pos.z, ox, oz); const gone = d > 15 || (a.t > a.dur && !P.winding) || busy() || (P.locked && P.locked.type !== 'lens'); if (gone) { a.ready = false; return back(); } a.alert = 1;
+      if (P.speed > 4 && d < 2.5 && Math.abs(wrapPi(heading(P, a) - Math.atan2(-P.vel.x, -P.vel.z))) < 0.8) { const f = a.throw(P.charging ? 0.8 : 0.3); f.rude = true; G.hitstop(60); P.addShake(0.4, 0.3); G.viewmodel?.impact?.(0.5); if (P.charging) P.endCharge('hit'); if (!P.locked) P.trackBody(f); return; }
+      if (off > 0.55 && !P.winding && (P.speed < 2.5 || !a.ready)) { a.ready = off < 1.1; travel(G, a, dt, ox, oz, off > 3 ? 6.5 : 2.6, { near: 0.3, turn: 6, accel: 10 }); a.look = null; return; }
+      if (P.winding) { a.pos.x = damp(a.pos.x, ox, 9, dt); a.pos.z = damp(a.pos.z, oz, 9, dt); } a.ready = true; if (Math.abs(I.look.x) + Math.abs(I.look.y) < 0.004) P.pitch = damp(P.pitch, -0.24, 3, dt); if (!a.said) { a.said = true; a.say(a.at ? CALVES.at : G.save.data.seen.kidflights ? CALVES.me : CALVES.me.slice(2, 3), { force: true, far: 60 }); a.bleat(); } a.look = P.eye; a.act = 'idle'; a.nod = P.winding ? -0.25 : 0.1 * Math.sin(a.t * 9); a.tilt = (P.winding ? 0.05 : 0.08) * Math.sin(a.t * (P.winding ? 31 : 6)); stand(G, a, dt, P.yaw + 0.25 * a.side, 5);
+    },
+    /** Physics, but only the nice parts of it. */
+    flight(dt) {
+      const f = a.air; f.t += dt; f.age = f.t; f.airborne = !f.down; const T = G.terrain; if (!f.down) {
+        f.vel.y -= 9.81 * dt; let nx = a.pos.x + f.vel.x * dt, nz = a.pos.z + f.vel.z * dt; if (Math.hypot(nx, nz) > 440) { f.vel.x *= -0.3; f.vel.z *= -0.3; nx = a.pos.x; nz = a.pos.z; } f.y += f.vel.y * dt; a.pos.x = nx; a.pos.z = nz; const g = Math.max(T.heightAt(nx, nz), T.waterHeightAt(nx, nz) - 0.55 * a.scale); a.pos.y = g; a.lift = Math.max(0, f.y - g); a.act = 'glide'; a.look = null; a.nod = a.tilt = 0; a.push = 0; a.yaw = yawTo(0, 0, f.vel.x, f.vel.z); a.rock = clamp(f.vel.y * 0.035, -0.35, 0.4); f.top = Math.max(f.top, a.lift); a.speed = 0; f.rec.dist = dist2(f.x, f.z, nx, nz); f.rec.maxH = f.top; f.rec.t = f.t;
+        f.com.x = a.pos.x; f.com.y = f.y + 0.9 * a.scale; f.com.z = a.pos.z; f.speed = Math.hypot(f.vel.x, f.vel.y, f.vel.z); if (f.at) strike(f); if (f.y > g + 0.02 || f.t < 0.12) return; f.down = f.t; f.y = g; a.lift = 0; a.rock = 0; const wet = T.waterDepthAt(nx, nz) > 0.4; f.rec.landing = wet ? 'water' : 'ground'; if (wet) G.fx.splash?.(nx, T.waterHeightAt(nx, nz), nz, 0.8); else { K.dust(nx, nz, 16, 0.9, 2.4); G.veg.press?.(nx, nz, 1.2, 40); } a.t = 0; E.emit('calf:land', { actor: a, calf: def, x: nx, z: nz, dist: f.rec.dist, wet }); a.bleat();
+      }
+      const s = f.t - f.down, v = Math.max(0, 1 - s / 0.7); a.act = 'sit'; a.pos.x += f.vel.x * 0.5 * v * dt; a.pos.z += f.vel.z * 0.5 * v * dt; a.pos.y = Math.max(T.heightAt(a.pos.x, a.pos.z), T.waterHeightAt(a.pos.x, a.pos.z) - 0.55 * a.scale); f.com.x = a.pos.x; f.com.y = a.pos.y + 0.8; f.com.z = a.pos.z; f.speed = 6 * v; a.rock = 0.12 * v; f.rec.dist = dist2(f.x, f.z, a.pos.x, a.pos.z); if (!f.rec.done && s > 0.7) { f.rec.done = f.settled = true; f.speed = 0; f.rec.total = f.rec.dist; E.emit('calf:flew', { actor: a, calf: def, rec: f.rec }); }
+      if (s > 0.8) { a.look = P.eye; a.nod = 0.2 * Math.sin(a.t * 9); if (!f.said) { f.said = true; a.say(f.first ? CALVES.dad : f.hit ? CALVES.hit : f.rude ? CALVES.rammed : CALVES.flew, { force: true, far: 300 }); a.bleat(); } } if (s > 2.1) { a.air = null; back(); a.whimT = 8; a.again = G.time + 25; }
+    },
     proud(dt) { if (a.t < 1.6) hop(dt, 11); else { a.act = 'idle'; a.nod = 0.3; } a.look = P.eye; stand(G, a, dt, heading(a, P), 5); if (a.t > a.dur) back(); },
 
     // ---------- leaving ----------
@@ -89,23 +116,35 @@ export function makeCalf(G, K, { herd }, def, x, z) {
   a.leave = (from, speed = 9) => { const y = yawTo(from.x, from.z, a.pos.x, a.pos.z); a.goal.x = a.pos.x + fwdX(y) * 300; a.goal.z = a.pos.z + fwdZ(y) * 300; a.set('leave', speed); };
   a.farewell = () => { if (a.follow) { a.said = false; a.set('goodbye'); } };
 
+  a.arrive = () => { a.beat = 0; a.set('arrive', 9); };
+  /** A man is coming down and you are not going to be there. true = he will. */
+  a.catch = (rally) => { if (!a.follow || a.fear || a.state === 'flight' || a.state === 'leave' || a.state === 'goodbye') return false; a.rally = rally; a.from = { x: a.pos.x, z: a.pos.z }; a.set('catch', 3); return true; };
+  /** "Do ME!" at: he has seen somebody he would like to land on. */
+  a.ask = (at = false) => { if ((a.state !== 'herd' && a.state !== 'arrive') || a.fear || busy()) return false; a.said = a.ready = false; a.at = at; a.set('me', 11); return true; };
+  /** You did. power 0..1; a tap is a small hop and still counts. */
+  a.throw = (power) => {
+    const m = P.mods, v = (8.6 + 6.4 * clamp(power)) * G.combat.lift(m.launch), up = 0.78, x = fwdX(P.yaw), z = fwdZ(P.yaw), y0 = a.pos.y + 0.4; a.ready = false; a.look = null; const first = !(G.save.data.seen.kidflights > 0); G.save.data.seen.kidflights = (G.save.data.seen.kidflights || 0) + 1;
+    const f = (a.air = { t: 0, down: 0, top: 0, first, x: a.pos.x, z: a.pos.z, y: y0, vel: { x: x * v * Math.cos(up), y: v * Math.sin(up), z: z * v * Math.cos(up) }, com: { x: a.pos.x, y: y0 + 0.8, z: a.pos.z }, speed: v, settled: false, kind: 'calf', radius: 0.5, span: 5 }); f.point = (i, o = {}) => { o.x = f.com.x; o.y = f.com.y; o.z = f.com.z; return o; }; f.push = () => {};
+    f.rec = { actor: a, name: def.name, kind: 'calf', by: P, power, x: f.x, y: y0, z: f.z, t: 0, dist: 0, maxH: 0, landing: null, done: false, airT: 9, combo: 1, body: f }; const h = target(); if (h) { const dx = h.pos.x - a.pos.x, dz = h.pos.z - a.pos.z, T = 0.62 + dist(a, h) * 0.034, v2 = f.vel; f.at = h; v2.x = dx / T; v2.z = dz / T; v2.y = (h.pos.y + 0.75 - y0) / T + 4.905 * T; } a.set('flight', 30); K.later(0.25, () => a.say(CALVES.air, { force: true, far: 300, kind: 'shout' }), a); E.emit('calf:throw', { actor: a, calf: def, rec: f.rec }); return f;
+  };
+
   /** Somebody within reach who has it coming. Only from the second birthday. */
   function victim() { if (age < 2 || (a.buttT > 0) || P.locked) return null; let best = null, bd = 17; for (const h of G.actors) if (h.kind === 'hunter' && h.alive && !h.launchedAt && h.launchable) { const d = dist(a, h); if (d < bd && dist(h, P) < 28 && Math.abs(h.pos.y - a.pos.y) < 2.2) { bd = d; best = h; } } return best; }
   a.onHit = () => ({ launch: false });
   a.update = (dt0) => {
     a.busy = a.follow || a.state === 'leave'; const dt = pace(G, a, dt0); if (!dt) return; a.t += dt; a.buttT -= dt; a.whimT -= dt; a.chat -= dt;
-    const leaving = a.state === 'leave' || a.state === 'goodbye'; const afraid = !leaving && (a.fear || herd.scare > 0); if (afraid && a.state !== 'herd' && a.state !== 'butt') back();
+    const leaving = a.state === 'leave' || a.state === 'goodbye'; const afraid = !leaving && (a.fear || herd.scare > 0); if (afraid && !['herd', 'butt', 'flight', 'catch'].includes(a.state)) back();
     if (a.state === 'herd') {
-      herd.steer(a, dt); const d = dist(a, P);
+      a.lift = 0; a.rock = 0; herd.steer(a, dt); const d = dist(a, P);
       if (!afraid && !a.bolt && d < 30) {
         const h = a.buttT <= 0 && victim(); if (h) { a.buttT = age > 3 ? 13 : 20; a.target = h; a.set('butt', 5); a.said = false; a.bleat(); }
         else if (P.winding && P.windup > 0.35 && d < 13 && !P.locked) { a.said = false; a.set('mimic', 4); } else if (P.charging && d < 13 && G.rng.chance(dt * 3)) { a.said = false; a.goal.y = P.chargeYaw; a.set('toy', 0.8); }
-        else if (a.whimT <= 0 && !a.moving && !P.locked && !busy()) pick();
+        else if (a.whimT <= 0 && !a.moving && !P.locked && !busy() && !G.rally?.rec) { if (herd.asks?.(a)) a.ask(); else pick(); }
       }
       if (age === 0 && a.speed > 1) a.tilt = 0.05 * Math.sin(a.t * 6.5);
-      if (a.chat <= 0) { a.chat = R().range(28, 70); if (!P.locked && !herd.alarm && a.say(CALF, { far: 16 })) a.bleat(); }
+      if (a.chat <= 0) { a.chat = R().range(28, 70); if (!P.locked && !herd.alarm && G.family.free() && a.say(CALF, { far: 16 })) a.bleat(); }
     } else (S[a.state] || back)(dt);
-    K.hooves(a, dt, 0.15); elbow(G, a, 0.85); show(G, a, dt);
+    if (a.state !== 'flight') { K.hooves(a, dt, 0.15); if (a.state !== 'catch' && a.state !== 'me') elbow(G, a, 0.85); } show(G, a, dt);
   };
   if (age === 0 && (G.director?.day?.t || 0) > 8) { a.set('newborn'); a.look = P.eye; } else { a.set('herd'); }
   return a;

@@ -5,10 +5,9 @@ import { RNG, wrapPi, dist2, clamp, yawTo } from '../core/math.js';
 export function createBot(G) {
   const P = G.player, skill = parseFloat(G.params.get('bot')) || 0.6;
   const S = { goal: 'wander', time: {} };
-  let hold = 0, wander = 0, think = 0, goal = null, giveUp = 0, eatFor = 0, rest = 0;
+  let hold = 0, wander = 0, think = 0, goal = null, giveUp = 0, eatFor = 0, rest = 0, retreat = 0;
   const cooldown = new Map();                       // actors it is bored of, until when
-  const luck = new RNG(parseInt(G.params.get('seed')) || 7); let mud = null;
-  G.events.on('cow:snub', (e) => { if (e.reason === 'soap' && e.wallow) mud = { x: e.wallow.x, z: e.wallow.z, musk: e.wants, until: G.time + 80 }; });
+  const luck = new RNG(parseInt(G.params.get('seed')) || 7);
   let foe = null, sore = 0; G.events.on('player:hurt', ({ by }) => { if (by?.kind === 'hunter' && luck.next() < 0.3 + 0.7 * skill) { foe = by; sore = G.time + 10; think = 0; } });      // whoever shot last gets a visit
   const near = (a) => dist2(a.pos.x, a.pos.z, P.pos.x, P.pos.z);
   const bored = (a) => (cooldown.get(a) || 0) > G.time;
@@ -23,7 +22,6 @@ export function createBot(G) {
     if (hurt && food && !(man && man.d < 45)) return { id: 'eat', x: food.x, z: food.z };
     if (man && man.d < 75) return { id: 'hunt', a: man.a };
     if (G.director.canBed() && !(man && man.d < 90)) return { id: 'bed' };
-    if (mud && (G.time > mud.until || P.musk >= mud.musk)) mud = null; if (mud) return { id: 'mud', x: mud.x, z: mud.z };
     const cow = by((a) => a.kind === 'cow' && !a.family && !a.hidden); if (cow && cow.d < 230 && G.run.cows.length < 3 && P.hp > 45) return { id: 'court', a: cow.a };
     const wants = G.director.day?.objectives.some((o) => o.id === 'claim' && !o.done);
     if (wants && P.hp > P.maxHp * 0.8) { const bull = by((a) => a.kind === 'bull' && !a.family && (a.rival?.level || 1) <= 1 + G.progression.level / 2); if (bull && bull.d < 330) return { id: 'fight', a: bull.a }; }
@@ -37,6 +35,9 @@ export function createBot(G) {
     const dt = G.rdt; I.move.x = I.move.y = 0;
     if (G.state !== 'play' || !P.alive) { I.setMove(0, 0); return; }
     if (G.ai.goose?.actor?.state === 'latch' && luck.next() < skill * dt * 2) { hold = 0; I.release('attack', 'bot'); I.tap('attack'); return; }
+    if (G.rally?.bot(I, skill)) { hold = 0; return; }
+    if (G.hud.ask) { hold = 0; if (!I.down('attack')) { if (luck.next() < dt * (0.6 + 2 * skill)) I.press('attack', 'bot'); } else if (P.windup > 0.3 + 0.65 * skill) I.release('attack', 'bot'); return; }
+    if (G.hud.fetch && P.bellowT <= 0 && luck.next() < dt * (0.3 + skill)) I.tap('bellow');
     if (G.fight?.phase) { hold = 0; G.fight.bot(I, skill); return; }
     if (P.locked) { I.release('attack', 'bot'); hold = 0; P.locked.bot?.(I, skill); return; }
     if ((think -= dt) <= 0) {
@@ -50,10 +51,10 @@ export function createBot(G) {
     let gx, gz, go = 1, sprint = false, sneak = false, attack = false, d = 99;
     if (goal.a) { gx = goal.a.pos.x; gz = goal.a.pos.z; d = near(goal.a); }
     if (goal.id === 'hunt' || goal.id === 'predator') { attack = true; sprint = d > 26 && P.stamina > 35; const aim = goal.a.aiming || 0; if (aim > 0.35 && d > 18) { const side = Math.sin(G.time * 1.7) > 0 ? 1 : -1, l = Math.hypot(gx - P.pos.x, gz - P.pos.z) || 1, k = skill * 14; const nx = -(gz - P.pos.z) / l, nz = (gx - P.pos.x) / l; gx += nx * side * k; gz += nz * side * k; sprint = P.stamina > 10; } }
-    else if (goal.id === 'fight') { attack = d < 34; sprint = d > 60 && P.stamina > 45; if (d < 26 && !G.hud.fight && P.bellowT <= 0) I.tap('bellow'); }
-    else if (goal.id === 'court') { if (d < 4) go = 0; else if (d < 16) { go = 0.5; sneak = d < 9; } else sprint = d > 90 && P.stamina > 60; }
+    if (goal.id === 'hunt' && goal.a.perched) { if (d < 6 && retreat <= 0 && luck.next() < (0.1 + 0.4 * skill) * dt) retreat = 1.8; if ((retreat -= dt) > 0) { gx = 2 * P.pos.x - gx; gz = 2 * P.pos.z - gz; attack = false; } }      // a run-up
+    if (goal.id === 'fight') { attack = d < 34; sprint = d > 60 && P.stamina > 45; if (d < 26 && !G.hud.fight && P.bellowT <= 0) I.tap('bellow'); }
+    else if (goal.id === 'court') { if (d < 5) go = 0; sprint = d > 14 && P.stamina > 30; }
     else if (goal.id === 'eat') { gx = goal.x; gz = goal.z; if (dist2(gx, gz, P.pos.x, P.pos.z) < 2.2) go = 0; }
-    else if (goal.id === 'mud') { gx = goal.x; gz = goal.z; const m = dist2(gx, gz, P.pos.x, P.pos.z); if (m < 1.6) go = 0; else sprint = m > 50 && P.stamina > 60; }
     else if (goal.id === 'bed') { go = 0; }
     if (gx === undefined) { if ((rest -= dt) < -14) rest = 3; if (rest > 0) go = 0; wander += (luck.next() - 0.5) * dt * 2; gx = P.pos.x + Math.sin(wander) * 30; gz = P.pos.z + Math.cos(wander) * 30; if (Math.hypot(gx, gz) > 380) wander += Math.PI; }
 

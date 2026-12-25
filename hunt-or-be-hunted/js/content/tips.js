@@ -9,6 +9,7 @@ export const HINTS = {
   kick: { mouse: 'Behind you. F kicks backwards', touch: 'Behind you. Kick goes backwards', pad: 'Behind you. LB kicks backwards' },
   sprint: { mouse: 'Shift to gallop', touch: 'Push the stick all the way to gallop', pad: 'Click the left stick to gallop' },
   bellow: { mouse: 'Q to bellow. It spoils his aim', touch: 'Tap Bellow. It spoils his aim', pad: 'Y to bellow. It spoils his aim' },
+  fetch: { mouse: 'Q. She brings him to you', touch: 'Tap Fetch. She brings him to you', pad: 'Y. She brings him to you' },
   eat: { mouse: 'Hold E to eat. Leaves are medicine', touch: 'Hold the prompt to eat. Leaves are medicine', pad: 'Hold X to eat. Leaves are medicine' },
   tree: same('Stand still in cover. You are a tree'),
   lock: { mouse: 'W to push, A and D to stay upright, click when he slips', touch: 'Push up, keep level, tap Shove when he slips', pad: 'Push up, keep level, RT when he slips' },

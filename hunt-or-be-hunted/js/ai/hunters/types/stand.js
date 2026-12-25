@@ -14,7 +14,7 @@ function seat(G, s) {
 const can = (a, x = 0, z = 0) => a.H.gear.toss('can', { x: a.pos.x + fwdX(a.yaw) * 0.4, y: a.pos.y + 1.2, z: a.pos.z + fwdZ(a.yaw) * 0.4 }, { x, y: 1.6, z });
 
 export const type = {
-  nerve: 9, stoic: true, eyes: 130, wits: 1.1, aim: 0.6, range: [0, 130], busy: true, react: { freeze: 3, run: 2, throw: 1 }, menu: [['beer', 5], ['nap', 1.5], ['mutter', 2]],
+  nerve: 9, stoic: true, eyes: 130, wits: 1.1, aim: 0.55, bite: 1.6, range: [0, 130], busy: true, react: { freeze: 3, run: 2, throw: 1 }, menu: [['beer', 5], ['nap', 1.5], ['mutter', 2]],
   setup(a, o) { a.shakes = 0; if (!o.stand) return; const s = seat(a.H.G, o.stand); a.seat = s; if (s.prop) s.prop.occupied = true; a.perched = true; a.trunk = o.stand; a.pos.set(s.x, s.y, s.z); a.yaw = s.yaw; a.idle = 'sit'; a.eyeH = 1.2; },
   gone(a) { if (a.seat?.prop) a.seat.prop.occupied = false; },
   tick(a, dt) { a.shakes = Math.max(0, a.shakes - dt * 0.02); if (!a.seat || !a.alive || a.retired) return; a.perched = true; if (a.seat.prop?.broken && !a.clinging && a.next !== 'stagger') { if (a.unaware) a.alarm(true); a.go('stagger'); } },
@@ -27,10 +27,10 @@ export const type = {
     }
   },
   *alarm(a) {
-    if (!a.seat) return void (yield* alarm(a)); const { H } = a, G = H.G, P = G.player, R = G.rng; a.face = 'player'; yaw(a); yield* hold(0.7);
+    if (!a.seat) return void (yield* alarm(a)); const { H } = a, G = H.G, P = G.player, R = G.rng; let cans = 0; a.face = 'player'; yaw(a); yield* hold(0.7);
     for (;;) {
       if (H.engaged() || a.sight < LEAVES) { yield* scan(a, 1, () => a.sight > LEAVES && !H.engaged()); yaw(a); continue; }
-      if (a.dist < 6) { a.act = 'wave'; if (R.chance(0.35)) H.speech.line(a, 'below', 'talk'); yield* hold(0.3); const t = 0.9, c = can(a); c.body.setVelocity((P.pos.x - a.pos.x) / t, 0.5, (P.pos.z - a.pos.z) / t, 6, 3, 9); a.act = null; yield* hold(R.range(1.6, 2.6)); continue; }
+      if (a.dist < 6) { a.act = 'wave'; if (++cans === 2) H.speech.line(a, 'runup', 'talk', { prio: 54 }); else if (R.chance(0.35)) H.speech.line(a, 'below', 'talk'); yield* hold(0.3); const t = 0.9, c = can(a); c.body.setVelocity((P.pos.x - a.pos.x) / t, 0.5, (P.pos.z - a.pos.z) / t, 6, 3, 9); a.act = null; yield* hold(R.range(1.6, 2.6)); continue; }
       const r = yield* aimed(a); if (r === 'fired') yield* H.guns.reload(a); else yield* hold(0.4);
     }
   },

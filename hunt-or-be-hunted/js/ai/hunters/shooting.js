@@ -10,9 +10,9 @@ import { clamp, lerp, smooth, wrapPi, yawTo, fwdX, fwdZ } from '../../core/math.
 import { hold } from './moves.js';
 
 export const SEEN = 0.22;                               // how clearly they must see you to take aim, see perception.js
-const QUIET = 26, GAP = 0.8, MERCY = 1.3, REST = 2;         // seconds: a lull that resets the free miss, between any two shots, after you were hit, after a duel
-const BITE = 1.5, SHARP = 2.2;                           // how hard a hit hurts, times the damage on the person's card: a weekend hunter, and anybody the valley knows by name
-const EDGE = 0.5, WOBBLY = 0.52;                       // how much quicker everybody is at full alert. Below this share of your health you look finished, and they can tell
+const QUIET = 40, GAP = 0.8, MERCY = 1, REST = 2;         // seconds: a lull that resets the free miss, between any two shots, after you were hit, after a duel
+const BITE = 1.7, SHARP = 2.3;                           // how hard a hit hurts, times the damage on the person's card: a weekend hunter, and anybody the valley knows by name
+const EDGE = 0.6, WOBBLY = 0.52;                       // how much quicker everybody is at full alert. Below this share of your health you look finished, and they can tell
 const AMMO = { rifle: [230, 'bullet'], shotgun: [190, 'bullet'], scoped: [320, 'bullet'], crossbow: [80, 'arrow'], dart: [88, 'dart'] };
 const muzzle = new THREE.Vector3(), aim = new THREE.Vector3(), dir = new THREE.Vector3();
 
@@ -26,9 +26,7 @@ export function createGuns(H) {
   /** Winter: the bolt is made of metal and so are the fingers. */
   const cold = () => G.env.season === 1;
   /** What a flying friend, and half a tonne of moose coming straight at him, do to somebody's front sight. Weekend hunters flinch. Deb does not. */
-  const nerves = (a) => (a.type.stoic ? 1 : lerp(0.75, 1, clamp(a.nerve * 2.2)) * (P.charging ? lerp(0.45, 1, a.skill) : 1));
-  /** The valley learns: every year they bring something a little bigger. */
-  const older = () => 1 + 0.05 * Math.min(4, (G.run?.year || 1) - 1);
+  const nerves = (a) => (a.type.stoic ? 1 : lerp(0.8, 1, clamp(a.nerve * 2.2)) * (P.charging ? lerp(0.45, 1, a.skill) : 1));
   /** Would you see him do it? */
   const onScreen = (a) => { const c = G.camera, half = Math.atan(Math.tan((c.fov * Math.PI) / 360) * c.aspect); return Math.abs(wrapPi(yawTo(P.pos.x, P.pos.z, a.pos.x, a.pos.z) - P.yaw)) < half * 0.95; };
   /** 1 on a quiet morning, less for every friend you have launched lately (that is the alert level on the HUD), least of all when you wobble. */
@@ -54,9 +52,9 @@ export function createGuns(H) {
   function lane(a) { a.model.muzzle(muzzle); aim.set(P.pos.x - fwdX(P.yaw) * 0.6 - muzzle.x, P.pos.y + 1.5 * P.scale - muzzle.y, P.pos.z - fwdZ(P.yaw) * 0.6 - muzzle.z); const l = aim.length(); aim.divideScalar(l); return !G.colliders.raycast(muzzle.x, muzzle.y, muzzle.z, aim.x, aim.y, aim.z, l - 1, { skip: (it) => it.soft || it.ref === a.trunk }); }
 
   const S = {
-    aiming, onScreen, haste, older,
+    aiming, onScreen, haste,
     get quiet() { return G.time - shotAt > QUIET; },
-    canShoot: () => P.alive && !H.engaged() && !P.underwater,
+    canShoot: () => P.alive && !H.engaged() && !P.underwater && !G.rally?.rec,
     weak: () => P.hp < P.maxHp * WOBBLY,
     ask: (a) => a.armed && S.canShoot() && G.time > wait && (aiming.has(a) || aiming.size < ((G.run?.year || 1) >= 3 ? 3 : 2)),
     /** 0..1 for this trigger pull, if nothing solid is in the way. */
@@ -73,7 +71,7 @@ export function createGuns(H) {
     /** One of the pellets that never matter: goes wide of you by design. */
     pellet(a, spread) { for (let i = 0; i < 6; i++) { const y = a.yaw + G.rng.range(-spread, spread) * (1 + i * 0.3); dir.set(fwdX(y), G.rng.range(-0.12, 0.06), fwdZ(y)).normalize(); if (clears(muzzle, dir, 0.05, 0.1)) { G.combat.fire({ from: muzzle, dir, speed: 190, dmg: 0, by: a, spread: 0 }); return; } } },
     /** Pull the trigger. hit: force it one way or the other. at: a yaw to miss along, for guns that swing slower than you move. */
-    fire(a, { hit, dmg = a.def.dmg * (a.def.weapon === 'dart' ? 1 : (a.type.bite ?? (a.def.generic ? BITE : SHARP)) * older()), at = null, quiet = false } = {}) {
+    fire(a, { hit, dmg = a.def.dmg * (a.def.weapon === 'dart' ? 1 : (a.type.bite ?? (a.def.generic ? BITE : SHARP)) * G.director.grit()), at = null, quiet = false } = {}) {
       const [speed, kind] = AMMO[a.def.weapon] || AMMO.rifle; a.hello = S.quiet; a.model.group.updateMatrixWorld(); a.model.muzzle(muzzle); hit ??= !S.quiet && (a.shots > 0 || onScreen(a)) && G.rng.chance(S.chance(a));
       const lead = Math.hypot(P.pos.x - muzzle.x, P.pos.z - muzzle.z) / speed; aim.set(P.pos.x + P.vel.x * lead + fwdX(P.yaw) * -0.6, P.pos.y + 1.5 * P.scale, P.pos.z + P.vel.z * lead + fwdZ(P.yaw) * -0.6).sub(muzzle).normalize();
       let to = hit ? aim : null; if (!hit && at !== null) { dir.set(fwdX(at), aim.y - 0.03, fwdZ(at)).normalize(); if (clears(muzzle, dir, lead, 0.12)) to = dir; }

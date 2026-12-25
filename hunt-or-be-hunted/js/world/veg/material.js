@@ -166,6 +166,7 @@ void vegVertex(){
   vec4 a, b; corner(iB.w, a, b);
   float amount = floor(iB.z) / 64.0, seed = fract(iB.z), kind = b.w; vec3 m = un8(b.y), sw = un8(b.z); vec2 uv = un12(a.w);
   bool leaf = kind > 15.5;
+  if (!leaf && slot < 2.5) vFade = vec2(1.0, 0.0); // trunks hand over whole: the next one already stands inside, and a dithered line is a row of beads
   if ((leaf || kind > 8.5) && m.z > 0.0 && m.z > amount) return; // eaten
   if (!leaf && kind > 8.5 && sw.x > 0.0 && uSeason.y + uSeason.z > 0.5) return; // apples hang on the tree in summer and autumn only
   vec3 S = vec3(iB.x, iB.y, iB.x), p = a.xyz * S, n = normalize(octN(un12(b.x)) / S); float cy = cos(iA.w), sy = sin(iA.w);
@@ -228,7 +229,8 @@ void vegVertex(){
     vColB = vec4(0.0, 0.25, 0.0, 0.25);
   }
   else {
-    vTex.xy = uv * vec2(8.0, 32.0); vColA = vec4(vec3(mix(0.84, 1.16, fract(seed * 7.7))), 0.0); vColB = vec4(palMoss(), 0.0);
+    vTex.xy = uv * vec2(8.0, 32.0); vColA = vec4(vec3(mix(0.84, 1.16, fract(seed * 7.7))), (iC.w > 0.0 || slot > 2.5) && dist < 40.0 ? 1.0 : 0.0);
+    vColB = vec4(palMoss(), 0.0);
     vColW = vec4(palNeedles(), seed);
   }
 #endif
@@ -271,6 +273,7 @@ if (leaf) {
   bool broad = vKind > 18.5 && vKind < 21.5; float mip;
   vec4 g, t = leafTex(vTex.xy, broad ? 0.04 : 0.24, mip, g), nb = textureGrad(uLeafB, vTex.xy, g.xy, g.zw);
   if (faded(vFade, fract(t.b * 3.7 + vTex.w * 5.3))) discard;
+  if (vKind == 26.0 && t.b > 0.95 + 1.6 * vWP.y) discard; // reeds: fewer and fewer blades reach down into the clear water, where their packed feet would show as a sheet
   float isLeaf = smoothstep(0.25, 0.85, t.g), isPetal = 1.0 - smoothstep(0.12, 0.3, abs(t.g - 0.5));
   isLeaf = max(max(isLeaf, isPetal), (broad ? smoothstep(0.7, 2.0, mip) : 0.0));
   // bare twigs too fine to draw become a haze
@@ -301,7 +304,8 @@ if (leaf) {
 #endif
   vN = normalize(mix(vN, upV, pad * 0.6));
 } else if (vKind < 7.5) {
-  float L = gl_FrontFacing ? floor(vKind + 0.5) : 7.0; vec4 t = texture(uBark, vec3(vTex.xy, L)); // the inside of a broken trunk is raw wood
+  // the inside of a broken trunk is raw wood. Only there: on a branch thinner than a pixel the back shows through as a white speck
+  float L = gl_FrontFacing || vColA.a < 0.5 ? floor(vKind + 0.5) : 7.0; vec4 t = texture(uBark, vec3(vTex.xy, L));
   // pines redden higher up
   vec3 col = t.rgb * t.rgb * vColA.rgb; float h = t.a;
   if (L == 1.0) col *= mix(vec3(0.78, 0.9, 1.0), vec3(1.3, 1.0, 0.8), smoothstep(5.0, 15.0, vTex.y));
@@ -317,7 +321,8 @@ if (leaf) {
   }
 #endif
   // moss: in cushions on the tops of logs, round the feet of trunks and up their north side, out of the furrows first
-  vec3 wn = (vec4(vNormal, 0.0) * viewMatrix).xyz, bw = wn * wn;
+  // (normalised first: on a trunk thinner than a pixel the raw normal is read from beyond its edge, grows without limit and sprinkled it with snow)
+  vec3 wn = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz), bw = wn * wn;
   vec4 g1 = texture(uGrain, vWP.zy * 0.43) * bw.x + texture(uGrain, vWP.xz * 0.43) * bw.y + texture(uGrain, vWP.xy * 0.43) * bw.z;
   float facing = dot(vN, upV), n = g1.r, n2 = texture(uGrain, vec2(vWP.x + vWP.z, vWP.y) * 3.7).b, base = exp(-max(0.0, vTex.y - 0.7) * 4.5) * step(0.01, vTex.w); // the ground lies 0.7 m up the bark
   float moss = smoothstep(0.5, 0.66, vTex.w * (0.3 + 0.8 * max(facing, 0.0) - 0.35 * wn.z) + base * (0.62 - 0.14 * wn.z) + (n - 0.5) * 1.7
@@ -362,7 +367,9 @@ if (leaf) {
   vgAO *= 0.75 + 0.25 * vTex.y; float sn = smoothstep(0.4, 0.7, snow * vN.y);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.86, 0.92), sn);
 }
-if (vWP.y < 0.0) { vec3 tea = 0.34 * exp(vWP.y * vec3(2.0, 3.0, 4.6)); diffuseColor.rgb *= tea; vgThrough *= tea; } // what stands in the lake sinks into its brown
+if (vWP.y < 0.0) { // what stands in the lake sinks into its brown, pale things most of all
+  vec3 tea = exp(vWP.y * vec3(1.5, 2.5, 4.0)) / (1.0 + 4.0 * max(diffuseColor.r, diffuseColor.g)); diffuseColor.rgb *= tea; vgThrough *= tea;
+}
 `;
 
 /** Crisp edges where there is multisampling to draw them with, plain cut-outs elsewhere. Haze is thin by nature: without multisampling it becomes a sprinkle. */

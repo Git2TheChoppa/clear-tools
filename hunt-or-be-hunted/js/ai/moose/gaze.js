@@ -70,7 +70,7 @@ export function createGaze(G) {
       const want = Math.sign(off) * Math.min(cap, gain * Math.max(0, Math.abs(off) - free)) * Z.w * (P.winding ? 0.7 : 1); rate = damp(rate, want, sharp ? 16 : 10, r); P.yaw = wrapPi(P.yaw + clamp(rate * r, -Math.abs(off), Math.abs(off)));
     }
     const up = Math.atan2(V.y - P.eye.y, Math.max(0.8, d)); if (Z.mode === 'flight') { const want = clamp(up + Math.atan(0.16 * Math.tan(G.camera.fov * 0.00873)), -0.4, 0.95); P.pitch += clamp((want - P.pitch) * (1 - Math.exp(-7 * r)), -2.8 * r, 2.8 * r) * Z.w; }
-    else { const want = clamp(up, -0.62, 0.12), gap = want - P.pitch, slack = Z.mode === 'duel' || Z.mode === 'run' ? 0.03 : 0; P.pitch += clamp(Math.sign(gap) * Math.max(0, Math.abs(gap) - slack) * (1 - Math.exp(-(Z.mode === 'face' || Z.mode === 'body' ? 8 : 4) * r)), -1.6 * r, 1.6 * r) * Math.max(Z.w, Z.mode === 'pass' ? 1 : 0); }
+    else { const want = clamp(up, -0.85, 0.12), gap = want - P.pitch, slack = Z.mode === 'duel' || Z.mode === 'run' ? 0.03 : 0; P.pitch += clamp(Math.sign(gap) * Math.max(0, Math.abs(gap) - slack) * (1 - Math.exp(-(Z.mode === 'face' || Z.mode === 'body' ? 8 : 4) * r)), -1.6 * r, 1.6 * r) * Math.max(Z.w, Z.mode === 'pass' ? 1 : 0); }
   };
   /** Your heading as an angle that keeps counting past half a turn, in the direction of the pass. */
   const unwrapped = (from, dir) => { let b = wrapPi(P.yaw - from); if (b * dir < -0.9) b += dir * Math.PI * 2; return from + b; };

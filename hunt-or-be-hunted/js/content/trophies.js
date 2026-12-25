@@ -77,9 +77,10 @@ export const TROPHIES = [
   { id: 'gnome4', name: 'An old enemy', desc: 'Ram the suspicious gnome in all four seasons', icon: 'shuffle', xp: 80, hidden: true, hint: 'It does not go away. It goes somewhere else' },
 
   // ---- family ----
-  { id: 'cow', name: 'He asked again', desc: 'Be joined by a cow who had turned you down', icon: 'heart', xp: 25 },
+  { id: 'cow', name: 'He asked again', desc: 'Be joined by a cow who had kicked you', icon: 'heart', xp: 25 },
   { id: 'dance', name: 'Two left feet, two right', desc: 'Dance without missing a step', icon: 'hoof', xp: 35 },
-  { id: 'snub', name: 'There are other lakes', desc: 'Be turned down by three cows', icon: 'close', xp: 15 },
+  { id: 'snub', name: 'There are other lakes', desc: 'Be kicked by three different cows', icon: 'close', xp: 15 },
+  { id: 'rally', name: 'No, after you', desc: 'Give the same man back ten times in a row', icon: 'shuffle', xp: 45 },
   { id: 'herd', name: 'Four opinions', desc: 'Have four cows at once', icon: 'cowbell', xp: 40 },
   { id: 'calf', name: 'It has his nose', desc: 'Have a calf', icon: 'nose', xp: 20 },
   { id: 'twins', name: 'Nobody said two', desc: 'Have twins', icon: 'calf', xp: 30 },

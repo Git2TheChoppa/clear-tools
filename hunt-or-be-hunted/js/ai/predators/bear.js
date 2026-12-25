@@ -224,7 +224,7 @@ export function createBears(G, legs) {
 
   // ---------- contact ----------
   function maul(a, dmg, push) {
-    const k = push / (range(a) || 1), dx = P.pos.x - a.pos.x, dz = P.pos.z - a.pos.z; P.hurt(dmg * lerp(0.82, 1.1, clamp(((G.run?.year || 1) - 1) / 5)), { from: a.pos, by: a, kind: 'claw' });
+    const k = push / (range(a) || 1), dx = P.pos.x - a.pos.x, dz = P.pos.z - a.pos.z; P.hurt(dmg * 0.85 * G.director.grit(), { from: a.pos, by: a, kind: 'claw' });
     P.endCharge('hit'); P.vel.x += dx * k; P.vel.z += dz * k; P.stun = Math.max(P.stun, 0.3);
   }
   function crash(a, it) { if (it.ref) G.veg.shake?.(it.ref, 1); a.vel = -2.5; thump(a, 0.9); dirt(a, 6); shout('bear:bonk', a, { it }); go(a, 'dazed'); }
