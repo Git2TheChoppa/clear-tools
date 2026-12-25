@@ -93,7 +93,7 @@ function player() {
             }
           } else if (dc > 14) go(-me.pos.x, -me.pos.z);
           if (ring && dc > ring - 1.4 && skill > 0) { go(-me.pos.x, -me.pos.z); }
-        } else { Q.length = 0; busy = 0; if (A.L && A.L.st === 'scene' && t % 1 < 0.02) d.confirm = true; }
+        } else if (!(me && A.X && A.X.st === 'wait')) { Q.length = 0; busy = 0; if (A.L && A.L.st === 'scene' && t % 1 < 0.02) d.confirm = true; } // (not before a chest: the blow that opens it was wiped here, and every chest waited its nine seconds)
         for (const k of ['atk', 'jump', 'block', 'boost', 'confirm']) D.pr[k] = d[k] && !D.prev[k]; D.prev = d; D.down = d; if (seen.size > 200) seen.clear();
       },
       // the draft

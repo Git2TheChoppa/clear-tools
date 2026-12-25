@@ -14,6 +14,7 @@ Every tool says at its top what it does and which options it takes. They need No
 | `node save-check.js`, `node prog-check.js` | the career survives; rewards neither get lost nor repeat |
 | `node run-check.js`, `node ball-check.js` | the rules of the Gauntlet and of Harpastum |
 | `node last-blow.js <page> <w> <h> <touch: 0 or 1>` | the lens of a last blow, at nineteen places along the wall: both men in the picture, the winner never in front of the loser |
+| `node trick-duel.js` | what the trick of each of the twelve rivals costs somebody who does nothing about it, and what it is worth to answer it, in duels out of a hundred |
 | `node style-duel.js`, `node tactics.js`, `node run-play.js`, `node school-play.js` | balance: the weapons, one-trick players, whole Gauntlet runs, team matches with companions |
 | `node hands.js` | balance of a whole duel: six scripted hands (one that uses everything, one that hammers, one that parries, …) fight through the real controls at any rank; rounds won, how long a duel lasts, how it ends, who is helped by the wreath, how much blows wear out, how long a first cut can be seen |
 | `node loot-curve.js` | how many chests, pieces and sesterces an evening brings, match after match and run after run |
@@ -22,7 +23,7 @@ Every tool says at its top what it does and which options it takes. They need No
 | `node hitch-check.js`, `node cost.js`, `node gpu-mem.js`, `node leak-check.js` | stutter, cost of a frame, graphics memory, leaks |
 | `node sound-check.js` | how loud every sound is, and whether it clicks or clips |
 
-The lion's bout of the Gauntlet is a mode of its own for every tool that takes one: `venatio`, `venatio1` (the first meeting: he comes out of the dark) and `venatio2` (two of them).
+The lion's bout of the Gauntlet is a mode of its own for every tool that takes one: `venatio`, `venatio1` (the first meeting: he comes out of the dark) and `venatio2` (two of them). `node hitch-check.js run --upto 4` plays a run on to its first lion and names every shader that is built on the way.
 
 `GLADIUS=<file>` in front of a command tests another copy of the page.
 
