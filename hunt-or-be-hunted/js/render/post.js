@@ -3,21 +3,25 @@
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
 import { FullPass } from './post/pass.js';
-import { DOWN_FRAG, UP_FRAG, RAYS_FRAG, COMPOSITE_FRAG } from './post/shaders.js';
+import { DOWN_FRAG, UP_FRAG, RAYS_FRAG, METER_FRAG, COMPOSITE_FRAG } from './post/shaders.js';
 import { gradeFor } from './post/grade.js';
 
 const HALF = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter },
   RAY_STEP = 0.1;
+/** Dark places: brought toward this brightness (stops, 0 = white), by at most so many stops, this much of the way. */
+const EYE = { key: -2.6, most: 3.0, far: 0.88 };
 const FILM = { bloom: 0.1, vignette: 0.16, sharpen: 0.22, grain: 0.017 },
   PLAIN = { shade: [0, 0, 0, 0], light: [0, 0, 0, 1.15] };
 const u4 = () => ({ value: new THREE.Vector4() }),
   tex = () => ({ value: null });
 
-/** The sun on polished metal is brighter than a half-float pixel can hold, and once it reads "infinite" every filter spreads it into a hard
- *  square. So lit materials stop well above white, and sooner in the small mirror picture of the lake, whose camera hangs under the water. */
-function limitGlints() {
+/** The sun on polished metal is brighter than a half-float pixel can hold, and a bump worked out on a speck one pixel wide divides by zero.
+ *  Either way one bad pixel is spread into a hard square by every filter after it. So lit materials never write such a value: they stop
+ *  well above white, and sooner in the small mirror picture of the lake, whose camera hangs under the water. */
+function guardLight() {
   const chunk = THREE.ShaderChunk,
-    line = '\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(cameraPosition.y < -0.5 ? 4.0 : 64.0));';
+    line = `
+gl_FragColor.rgb = gl_FragColor.r + gl_FragColor.g + gl_FragColor.b >= 0.0 ? min(gl_FragColor.rgb, vec3(cameraPosition.y < -0.5 ? 4.0 : 64.0)) : vec3(0.0);`;
   if (!chunk.opaque_fragment.endsWith(line)) chunk.opaque_fragment += line;
 }
 
@@ -29,6 +33,7 @@ class Chain {
     this.hdr = null;
     this.mips = [];
     this.rays = [];
+    this.eye = [];
   }
   free() {
     this.hdr?.dispose();
@@ -37,8 +42,12 @@ class Chain {
       m.up?.dispose();
     }
     for (const t of this.rays) t.dispose();
+    for (const m of this.eye) {
+      m.down.dispose();
+      m.up.dispose();
+    }
     this.hdr = null;
-    this.mips.length = this.rays.length = 0;
+    this.mips.length = this.rays.length = this.eye.length = 0;
   }
   /** start = how much smaller than the picture the first bloom level is. */
   fit(w, h, samples, start) {
@@ -53,6 +62,13 @@ class Chain {
       a >>= 1;
       b >>= 1;
     } while (this.mips.length < 7 && Math.min(a, b) >= 6);
+    a = Math.max(4, Math.ceil(w / 16));
+    b = Math.max(4, Math.ceil(h / 16));
+    do {
+      this.eye.push({ w: a, h: b, down: new THREE.WebGLRenderTarget(a, b, HALF), up: new THREE.WebGLRenderTarget(a, b, HALF) });
+      a >>= 1;
+      b >>= 1;
+    } while (this.eye.length < 4 && Math.min(a, b) >= 3);
   }
   /** The bloom level the shafts are made from: a quarter of the picture or less. */
   get small() {
@@ -67,7 +83,7 @@ class Chain {
 export function create(G) {
   const r = G.renderer,
     Q = G.quality;
-  limitGlints();
+  guardLight();
   r.toneMapping = THREE.NoToneMapping;
   r.shadowMap.autoUpdate = false;
   r.setClearColor(0x000000, 0);
@@ -80,12 +96,14 @@ export function create(G) {
   const first = pass.material(DOWN_FRAG, { tSrc: tex(), uTexel: u4(), uKnee: { value: new THREE.Vector2(1, 1) } }, { FIRST: 1 }),
     down = pass.material(DOWN_FRAG, { tSrc: tex(), uTexel: u4() }),
     up = pass.material(UP_FRAG, { tSrc: tex(), tBase: tex(), uTexel: u4() });
+  const meterA = pass.material(METER_FRAG, { tSrc: tex(), uTexel: u4() }, { FIRST: 1 }),
+    meterB = pass.material(METER_FRAG, { tSrc: tex(), uTexel: u4() });
   const raysA = pass.material(RAYS_FRAG, { tSrc: tex(), uSun: u4(), uStep: u4() }, { FIRST: 1 }),
     raysB = pass.material(RAYS_FRAG, { tSrc: tex(), uSun: raysA.uniforms.uSun, uStep: u4() });
   raysA.uniforms.uStep.value.set(RAY_STEP, 1, 0.96, 0);
   raysB.uniforms.uStep.value.set(RAY_STEP * RAY_STEP, 0, 1, 0);
-  const cu = { tHdr: tex(), tBloom: tex(), tRays: tex() };
-  for (const k of ['uRes', 'uCam', 'uTime', 'uFx1', 'uFx2', 'uFx3', 'uFade', 'uShade', 'uLight', 'uRay', 'uSunAt']) cu[k] = u4();
+  const cu = { tHdr: tex(), tBloom: tex(), tRays: tex(), tEye: tex() };
+  for (const k of ['uEye', 'uRes', 'uCam', 'uTime', 'uFx1', 'uFx2', 'uFx3', 'uFade', 'uShade', 'uLight', 'uRay', 'uSunAt']) cu[k] = u4();
   const sharp = pass.material(COMPOSITE_FRAG, cu),
     fxaa = pass.material(COMPOSITE_FRAG, cu, { FXAA: 1 });
 
@@ -111,6 +129,32 @@ export function create(G) {
       up.uniforms.tSrc.value = src;
       up.uniforms.tBase.value = m.down.texture;
       up.uniforms.uTexel.value.set(1 / b.w, 1 / b.h, 0.62, 0);
+      pass.draw(up, m.up);
+      src = m.up.texture;
+    }
+    return src;
+  }
+
+  /** The land's brightness, blurred wide: what the eye gets used to in each part of the picture. */
+  function meter(C) {
+    let src = C.hdr.texture,
+      w = C.w,
+      h = C.h;
+    for (const m of C.eye) {
+      const mat = src === C.hdr.texture ? meterA : meterB;
+      mat.uniforms.tSrc.value = src;
+      mat.uniforms.uTexel.value.set(1 / w, 1 / h, 0, mat === meterA ? 4 : 1);
+      pass.draw(mat, m.down);
+      src = m.down.texture;
+      w = m.w;
+      h = m.h;
+    }
+    for (let i = C.eye.length - 2; i >= 0; i--) {
+      const m = C.eye[i],
+        b = C.eye[i + 1];
+      up.uniforms.tSrc.value = src;
+      up.uniforms.tBase.value = m.down.texture;
+      up.uniforms.uTexel.value.set(1 / b.w, 1 / b.h, 0.7, 0);
       pass.draw(up, m.up);
       src = m.up.texture;
     }
@@ -159,6 +203,9 @@ export function create(G) {
     }
     r.shadowMap.needsUpdate = false;
     cu.tBloom.value = bloom(C, exposure);
+    const see = world ? 1 - 0.85 * (G.sky?.dim ?? G.env.night) : 0;
+    cu.uEye.value.set(EYE.key, EYE.most * see, EYE.far, 0);
+    if (see > 0) cu.tEye.value = meter(C);
     if (world) rays(C, camera);
     else cu.uRay.value.set(0, 0, 0, 0);
     cu.tHdr.value = C.hdr.texture;
@@ -272,7 +319,7 @@ export function create(G) {
     primed = true;
     photo.fit(960, 640, Q.tier === 'low' ? 2 : 4, 4);
     cu.tHdr.value = photo.hdr.texture;
-    cu.tBloom.value = cu.tRays.value = photo.mips[0].down.texture;
+    cu.tBloom.value = cu.tRays.value = cu.tEye.value = photo.mips[0].down.texture;
     pass.draw(sharp, photo.mips[0].up);
   }
   G.events.on('player:surface', () => {

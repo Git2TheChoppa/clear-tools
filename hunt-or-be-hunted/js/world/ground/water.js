@@ -24,7 +24,7 @@ const float PI = 3.14159265;
 mat2 rot(float a){ float s = sin(a), c = cos(a); return mat2(c, s, -s, c); }
 /** Hills and sky without the mirror picture: the skyline as seen from the middle of the lake. */
 vec3 fakeMirror(vec3 r, vec3 fog){ float az = atan(r.z, r.x) * 0.15915494, el = asin(clamp(r.y, 0.0, 1.0)), top = texture2D(tSkyline, vec2(az, 0.5)).r * 0.7; vec3 hill = mix(vec3(0.022, 0.030, 0.016) * (uSkyAmb.rgb * uSkyAmb.w * 0.3 + uSunCol.rgb * uSunCol.w * 0.10), fog, 0.42 + 0.3 * smoothstep(0.0, 0.25, top)); return mix(hill, skyInMirror(r), smoothstep(top - 0.012, top + 0.02, el)); }
-vec3 reflected(vec3 r, vec3 fog){ vec3 fake = fakeMirror(r, fog); if (uMirrorOn < 0.5) return fake; vec4 q = uMirrorMat * vec4(vWp + r * 70.0, 1.0); vec2 uv = q.xy / q.w; vec2 e = smoothstep(vec2(0.0), vec2(0.03), min(uv, 1.0 - uv)); return mix(fake, min(texture2D(tMirror, uv).rgb, vec3(60.0)), e.x * e.y * step(0.0, q.w)); }
+vec3 reflected(vec3 r, vec3 fog){ vec3 fake = fakeMirror(r, fog); if (uMirrorOn < 0.5) return fake; vec4 q = uMirrorMat * vec4(vWp + r * 70.0, 1.0); vec2 uv = q.xy / q.w; vec2 e = smoothstep(vec2(0.0), vec2(0.03), min(uv, 1.0 - uv)); vec3 m = texture2D(tMirror, uv).rgb; return m.r >= 0.0 && m.g >= 0.0 && m.b >= 0.0 ? mix(fake, min(m, vec3(60.0)), e.x * e.y * step(0.0, q.w)) : fake; }
 void main(){
   vec2 p = vWp.xz; vec3 toCam = cameraPosition - vWp; float dist = length(toCam), t = uClock.x; vec3 V = toCam / dist; bool under = V.y < 0.0; vec4 fog = valleyFog(vWp, cameraPosition), line = texture2D(tLines, MAP_UV(p)); float far = smoothstep(20.0, 160.0, dist);
   vec4 n1 = texture2D(tNoise, p * 0.021), n2 = texture2D(tNoise, p * 0.11 + 0.3); float in_ = -line.g, run = vStream.w; float still = vWp.y - groundLin(p) - bankRelief(texture2D(tNoise, p * 0.071 + 0.37), texture2D(tNoise, p * 0.43 + 0.11)), depth = still + 0.012 * sin(t * 0.9 + n1.r * 18.0) * (1.0 - run); vec2 sun = sunReach(vWp);
@@ -46,7 +46,7 @@ void main(){
 
   if (under) {      // ---- from below ---- everything above is squeezed into a bright trembling disc, the rest mirrors the murk
     vec3 I = -V, nd = -normalize(vec3(-S.x * 2.2, 1.0, -S.y * 2.2)); vec3 T = refract(I, nd, 1.333); float up = max(I.y, 0.0), F = T == vec3(0.0) ? 1.0 : 0.02 + 0.98 * pow(1.0 - clamp(T.y, 0.0, 1.0), 5.0); vec3 murk = uFogCol.rgb * (0.55 + 0.5 * up); vec3 sky = T == vec3(0.0) ? murk : fakeMirror(vec3(T.x, max(T.y, 0.0), T.z), fog.rgb) * 1.25 + uSunCol.rgb * uSunCol.w * sun.y * (18.0 * sunDisc(sun.x) * smoothstep(0.9965, 0.9995, dot(T, uSunDir.xyz)) + 0.35 * pow(max(dot(T, uSunDir.xyz), 0.0), 24.0));
-    vec3 col = mix(sky * vec3(0.92, 0.80, 0.56), murk, F); gl_FragColor = vec4(mix(col, fog.rgb, fog.a * 0.75), 1.0); return; }
+    vec3 col = mix(sky * vec3(0.92, 0.80, 0.56), murk, F); gl_FragColor = vec4(mix(col, fog.rgb, fog.a * mix(0.75, 1.0, smoothstep(10.0, 40.0, dist))), 1.0); return; }
 
   // ---- mirror ----
   float sig = sqrt(lost + 1e-6), cv = max(dot(Nw, V), 0.02), F = 0.02 + 0.98 * pow(1.0 - cv, 5.0 * exp(-2.69 * sig)) / (1.0 + 22.7 * pow(sig, 1.5)); vec3 R = reflect(-V, Nw); R.y = max(abs(R.y), 0.004) + sig * 0.45; R = normalize(R); vec3 refl;

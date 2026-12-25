@@ -37,47 +37,60 @@ export function nearLine(line, x, z, out = {}) {
   return out;
 }
 
-/** Coarse distance cache so the per-cell passes only measure polylines they are actually near. */
-function lineCache(line) {
-  const c = 20, n = Math.ceil((half * 2) / c) + 2, d = new Float32Array(n * n), o = {};
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = nearLine(line, i * c - half, j * c - half, o).d;
-  const far = { d: 1e6, i: 0, t: 0, lvl: 0, tx: 0, tz: 0 };
-  return (x, z, out, reach) => { const m = d[Math.round((z + half) / c) * n + Math.round((x + half) / c)]; if (m > reach + c) return Object.assign(out, far); return nearLine(line, x, z, out); };
+/** Nearest point on a line, but only for places within `reach` of it: a coarse grid knows how far away the line is and which stretch of it can be the nearest. Fills and returns out; out.d stays large elsewhere. */
+function lineCache(line, reach) {
+  const c = 20, n = Math.ceil((half * 2) / c) + 2, last = line.length - 1, from = new Int16Array(n * n).fill(-1), to = new Int16Array(n * n), d2 = new Float32Array(last), ex = new Float64Array(last), ez = new Float64Array(last), ll = new Float64Array(last);
+  for (let i = 0; i < last; i++) { ex[i] = line[i + 1][0] - line[i][0]; ez[i] = line[i + 1][1] - line[i][1]; ll[i] = ex[i] * ex[i] + ez[i] * ez[i]; }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = i * c - half, z = j * c - half; let best = 1e9; for (let k = 0; k < last; k++) { const px = x - line[k][0], pz = z - line[k][1], t = clamp((px * ex[k] + pz * ez[k]) / ll[k]), dx = px - ex[k] * t, dz = pz - ez[k] * t; d2[k] = dx * dx + dz * dz; if (d2[k] < best) best = d2[k]; }
+    const m = Math.sqrt(best); if (m > reach + c) continue; const far = (m + c * 1.5) ** 2; let a = 0, b = last - 1; while (d2[a] > far) a++; while (d2[b] > far) b--; from[j * n + i] = a; to[j * n + i] = b; // nobody rounds to a node from more than 0.71 c away
+  }
+  return (x, z, out) => {
+    const o = Math.round((z + half) / c) * n + Math.round((x + half) / c), a0 = from[o]; if (a0 < 0) { out.d = 1e6; return out; }
+    let bd = 1e9, bi = 0, bt = 0; for (let k = a0, b = to[o]; k <= b; k++) { const p = line[k], px = x - p[0], pz = z - p[1], t = clamp((px * ex[k] + pz * ez[k]) / ll[k]), dx = px - ex[k] * t, dz = pz - ez[k] * t, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = k; bt = t; } }
+    const p = line[bi], q = line[bi + 1]; out.d = Math.sqrt(bd); out.t = (bi + bt) / last; out.lvl = p.length > 2 ? lerp(p[2], q[2], bt) : 0; return out;
+  };
 }
 
 const ca = Math.cos(LAKE.rot), sa = Math.sin(LAKE.rot);
-const ell = (x, z, cx, cz, a, b, c = 1, s = 0) => { const dx = x - cx, dz = z - cz, u = dx * c + dz * s, v = -dx * s + dz * c; return (Math.sqrt((u / a) ** 2 + (v / b) ** 2) - 1) * Math.min(a, b); };
+const ell = (x, z, cx, cz, a, b, c, s) => { const dx = x - cx, dz = z - cz, u = (dx * c + dz * s) / a, v = (-dx * s + dz * c) / b; return (Math.sqrt(u * u + v * v) - 1) * Math.min(a, b); };
 const smin = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k); return lerp(b, a, h) - k * h * (1 - h); };
 /** Signed distance-ish to the lake shore. Negative = in the lake. */
 export function lakeSD(x, z) {
   let d = ell(x, z, LAKE.x, LAKE.z, LAKE.a, LAKE.b, ca, sa);
-  d = smin(d, ell(x, z, -66, 50, 56, 40), 34);        // west lobe where the creek leaves
-  d = smin(d, ell(x, z, 82, -20, 44, 40), 30);        // north-east bay where it comes in
+  d = smin(d, ell(x, z, -66, 50, 56, 40, 1, 0), 34);        // west lobe where the creek leaves
+  d = smin(d, ell(x, z, 82, -20, 44, 40, 1, 0), 30);        // north-east bay where it comes in
   const wx = noise2(x * 0.011 + 7, z * 0.011) * 10;
   return d + wx + noise2(x * 0.027 + 3, z * 0.027 - 8) * 8 + noise2(x * 0.075 + 5, z * 0.075) * 2.8;
 }
 
-const wT = new Float32Array(TERRITORIES.length);
+const wT = new Float32Array(TERRITORIES.length), tX = TERRITORIES.map((t) => t.x), tZ = TERRITORIES.map((t) => t.z);
 /** Soft territory weights (sum 1) into wT, returns index of the strongest. */
-export function territoryWeights(x, z) {
+function territoryWeights(x, z) {
   const wx = x + noise2(x * 0.008, z * 0.008 + 40) * 46, wz = z + noise2(x * 0.008 + 80, z * 0.008) * 46;
-  let sum = 0, best = 0, bw = -1;
-  for (let i = 0; i < TERRITORIES.length; i++) { const t = TERRITORIES[i], d = Math.hypot(wx - t.x, wz - t.z) * (i === 0 ? 1.12 : 1); const w = Math.exp(-(d * d) / (2 * 78 * 78)); wT[i] = w; sum += w; if (w > bw) { bw = w; best = i; } }
-  if (sum < 1e-9) { let bd = 1e9; for (let i = 0; i < TERRITORIES.length; i++) { const t = TERRITORIES[i], d = Math.hypot(wx - t.x, wz - t.z); if (d < bd) { bd = d; best = i; } wT[i] = 0; } wT[best] = 1; return best; }
+  let sum = 0, best = 0, bw = -1, near = 1e9, nearest = 0;
+  for (let i = 0; i < wT.length; i++) { const dx = wx - tX[i], dz = wz - tZ[i], d2 = (dx * dx + dz * dz) * (i === 0 ? 1.12 * 1.12 : 1), w = Math.exp(-d2 / (2 * 78 * 78)); wT[i] = w; sum += w; if (w > bw) { bw = w; best = i; } if (d2 < near) { near = d2; nearest = i; } }
+  if (sum < 1e-9) { wT.fill(0); wT[nearest] = 1; return nearest; }
   for (let i = 0; i < wT.length; i++) wT[i] /= sum;
   return best;
 }
+
+const q = (v) => Math.round(clamp(v) * 255);
+
+/** The ground at height h, cut down to a river's bed and banks. */
+const carve = (h, r, w, x, z) => r.d < w ? Math.min(h, r.lvl - 1.15 * (1 - (r.d / w) ** 2) + 0.1 * noise2(x * 0.3, z * 0.3)) : lerp(r.lvl + 0.1 + (r.d - w) * 0.16, Math.max(h, r.lvl + 0.3), smooth(w, 46, r.d));
 
 export function buildHeightfield() {
   const N = res, n2 = N * N;
   const H = new Float32Array(n2), terr = new Uint8Array(n2);
   const A = new Uint8Array(n2 * 4), B = new Uint8Array(n2 * 4);   // A = forest, deciduous, grass, rock | B = wet, road, burn, sand
   const lk = new Float32Array(n2), W = new Float32Array(n2).fill(-Infinity), rI = {}, rO = {}, rR = {};
-  const nIn = lineCache(riverIn), nOut = lineCache(riverOut), nRoad = lineCache(road);
+  const nIn = lineCache(riverIn, 48), nOut = lineCache(riverOut, 48), nRoad = lineCache(road, 20);
+  const bio = new Float32Array(n2 * 6), F = TERRITORIES.map((t) => t.forest), D = TERRITORIES.map((t) => t.decid), S = TERRITORIES.map((t) => t.grass); // what the last pass wants to know about the territories: forest, birches, grass, ridge, burn, bog
   // --- pass 1: natural heights ---
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i * cell - half, z = j * cell - half, k = j * N + i;
-    terr[k] = territoryWeights(x, z);
+    terr[k] = territoryWeights(x, z); { let f = 0, d = 0, g = 0; for (let t = 0; t < wT.length; t++) { f += wT[t] * F[t]; d += wT[t] * D[t]; g += wT[t] * S[t]; } const o = k * 6; bio[o] = f; bio[o + 1] = d; bio[o + 2] = g; bio[o + 3] = wT[4]; bio[o + 4] = wT[5]; bio[o + 5] = wT[6]; }
     const L = lakeSD(x, z); lk[k] = L;
     const out = Math.max(0, L);
     const amp = 9.5 * wT[0] * 0.55 + 2.4 * wT[1] + 7 * wT[2] + 10 * wT[3] + 17 * wT[4] + 13 * wT[5] + 0.9 * wT[6] + 5 * wT[7];
@@ -102,7 +115,7 @@ export function buildHeightfield() {
       const shore = 0.06 + out * 0.095;
       h = L < 0 ? bowl : lerp(shore, h, smooth(2, 14, L));
     }
-    { const d = Math.hypot(x - ISLAND.x, z - ISLAND.z) + noise2(x * 0.1, z * 0.1) * 2.5; if (d < ISLAND.r * 1.9) h = Math.max(h, ISLAND.h * (1 - smooth(ISLAND.r * 0.35, ISLAND.r * 1.25, d)) * 1.0 - smooth(ISLAND.r, ISLAND.r * 1.9, d) * 6.5 + 0.0); }
+    if (Math.abs(x - ISLAND.x) < ISLAND.r * 3 && Math.abs(z - ISLAND.z) < ISLAND.r * 3) { const d = Math.hypot(x - ISLAND.x, z - ISLAND.z) + noise2(x * 0.1, z * 0.1) * 2.5; if (d < ISLAND.r * 1.9) h = Math.max(h, ISLAND.h * (1 - smooth(ISLAND.r * 0.35, ISLAND.r * 1.25, d)) * 1.0 - smooth(ISLAND.r, ISLAND.r * 1.9, d) * 6.5 + 0.0); }
     // rim: the valley walls. You cannot leave.
     const rad = Math.hypot(x, z), e = Math.max(rad - 448, Math.max(Math.abs(x), Math.abs(z)) - 452);
     if (e > 0) { const c = e / 72; h += (1 - Math.exp(-Math.pow(c, 1.5) * 0.62)) * (96 + 46 * ridged2(x * 0.009, z * 0.009, 4)) + c * 6; }
@@ -115,37 +128,36 @@ export function buildHeightfield() {
   for (let i = 0; i < prof.length; i++) prof[i] = Math.max(prof[i], 1.35);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i * cell - half, z = j * cell - half, k = j * N + i; let h = H[k];
-    for (const p of pads) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.flat * 1.9) h = lerp(p.h, h, smooth(p.flat * 0.75, p.flat * 1.9, d)); }
-    nRoad(x, z, rR, 16);
+    for (const p of pads) { const dx = x - p.x, dz = z - p.z, r = p.flat * 1.9; if (dx * dx + dz * dz >= r * r) continue; const d = Math.hypot(dx, dz); h = lerp(p.h, h, smooth(p.flat * 0.75, p.flat * 1.9, d)); }
+    nRoad(x, z, rR);
     if (rR.d < 15) { const f = rR.t * (road.length - 1), a = f | 0, rh = lerp(prof[a], prof[Math.min(a + 1, prof.length - 1)], f - a) - (Math.abs(rR.d - 1.05) < 0.55 ? 0.05 : 0); h = lerp(rh, h, smooth(ROAD.w + 0.4, 15, rR.d)); }
-    nIn(x, z, rI, 48); nOut(x, z, rO, 48);
-    const carve = (r, w) => { if (r.d > 46) return; const bed = r.lvl - 1.15 * (1 - (r.d / w) ** 2); if (r.d < w) h = Math.min(h, bed + 0.1 * noise2(x * 0.3, z * 0.3)); else { const bank = r.lvl + 0.1 + (r.d - w) * 0.16; h = lerp(bank, Math.max(h, r.lvl + 0.3), smooth(w, 46, r.d)); } };
-    if (lk[k] > -4) { carve(rI, RIVER_IN.w); carve(rO, RIVER_OUT.w); }
+    nIn(x, z, rI); nOut(x, z, rO);
+    if (lk[k] > -4) { if (rI.d <= 46) h = carve(h, rI, RIVER_IN.w, x, z); if (rO.d <= 46) h = carve(h, rO, RIVER_OUT.w, x, z); }
     H[k] = h; W[k] = rI.d < RIVER_IN.w + 1.6 && rI.lvl > 0.02 ? rI.lvl - 0.12 : h < 0 ? 0 : -Infinity;
   }
   // --- pass 3: slope and biome maps ---
+  const places = Object.values(PLACES);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i * cell - half, z = j * cell - half, k = j * N + i, h = H[k];
     const hx = H[j * N + Math.min(N - 1, i + 1)] - H[j * N + Math.max(0, i - 1)], hz = H[Math.min(N - 1, j + 1) * N + i] - H[Math.max(0, j - 1) * N + i];
-    const slope = Math.hypot(hx, hz) / (2 * cell);
-    territoryWeights(x, z);
-    let forest = 0, dec = 0, grass = 0; for (let t = 0; t < wT.length; t++) { const T = TERRITORIES[t]; forest += wT[t] * T.forest; dec += wT[t] * T.decid; grass += wT[t] * T.grass; }
+    const slope = Math.sqrt(hx * hx + hz * hz) / (2 * cell);
+    const b = k * 6, ridge = bio[b + 3]; let forest = bio[b], dec = bio[b + 1], grass = bio[b + 2];
     const patch = fbm2(x * 0.02 + 9, z * 0.02, 3), fine = noise2(x * 0.075, z * 0.075);
     forest = clamp(forest * 1.18 + patch * 0.42 + fine * 0.14 - 0.06); dec = clamp(dec + fbm2(x * 0.013 - 30, z * 0.013, 3) * 0.55);
-    let rock = smooth(0.62, 1.15, slope) + wT[4] * smooth(0.2, 0.7, ridged2(x * 0.03, z * 0.03, 3) - 0.35 + slope * 0.5) * 0.8; rock = clamp(rock);
-    nIn(x, z, rI, 20); nOut(x, z, rO, 20); nRoad(x, z, rR, 20);
+    let rock = smooth(0.62, 1.15, slope) + ridge * smooth(0.2, 0.7, ridged2(x * 0.03, z * 0.03, 3) - 0.35 + slope * 0.5) * 0.8; rock = clamp(rock);
+    nIn(x, z, rI); nOut(x, z, rO); nRoad(x, z, rR);
     const L = lk[k], rd = Math.min(rI.d - RIVER_IN.w, rO.d - RIVER_OUT.w);
-    let wet = Math.max(1 - smooth(0, 7, Math.max(L, 0)), 1 - smooth(0, 4.5, Math.max(0, rd)), smooth(0.25, 0.75, wT[6]) * (1 - smooth(0.2, 0.9, h)));
-    for (const w of WALLOWS) wet = Math.max(wet, 1 - smooth(w.r * 0.7, w.r * 1.7, Math.hypot(x - w.x, z - w.z)));
+    let wet = Math.max(1 - smooth(0, 7, Math.max(L, 0)), 1 - smooth(0, 4.5, Math.max(0, rd)), smooth(0.25, 0.75, bio[b + 5]) * (1 - smooth(0.2, 0.9, h)));
+    let mud = 0; for (const w of WALLOWS) { const dx = x - w.x, dz = z - w.z, r = w.r * 1.7; if (dx * dx + dz * dz >= r * r) continue; const d = Math.hypot(dx, dz); wet = Math.max(wet, 1 - smooth(w.r * 0.7, r, d)); mud = Math.max(mud, 1 - smooth(w.r, r, d)); }
     const roadW = 1 - smooth(ROAD.w - 0.4, ROAD.w + 1.3, rR.d);
     const sand = (1 - smooth(1, 8, Math.abs(L + 1))) * smooth(-0.15, 0.5, noise2(x * 0.018 + 3, z * 0.018 + 8));
-    let clear = 1; for (const p of Object.values(PLACES)) clear = Math.min(clear, smooth(p.r * 0.8, p.r * 1.25, Math.hypot(x - p.x, z - p.z)));
+    let clear = 1; for (const p of places) { const dx = x - p.x, dz = z - p.z, r = p.r * 1.25; if (dx * dx + dz * dz < r * r) clear = Math.min(clear, smooth(p.r * 0.8, r, Math.hypot(dx, dz))); }
     clear = Math.min(clear, smooth(3.5, 8, rR.d), smooth(1, 6, rd), smooth(1.5, 7, L), smooth(0.05, 0.5, h));
-    for (const w of WALLOWS) clear = Math.min(clear, smooth(w.r, w.r * 1.7, Math.hypot(x - w.x, z - w.z)));
+    clear = Math.min(clear, 1 - mud);
     forest *= clear * (1 - rock * 0.7); grass = clamp(grass + patch * 0.3) * (1 - roadW) * (1 - rock * 0.85) * (1 - forest * 0.35) * (h > 0.02 ? 1 : 0);
-    const o = k * 4, q = (v) => Math.round(clamp(v) * 255);
+    const o = k * 4;
     A[o] = q(forest); A[o + 1] = q(dec); A[o + 2] = q(grass); A[o + 3] = q(rock);
-    B[o] = q(wet); B[o + 1] = q(roadW); B[o + 2] = q(smooth(0.3, 0.75, wT[5])); B[o + 3] = q(sand);
+    B[o] = q(wet); B[o + 1] = q(roadW); B[o + 2] = q(smooth(0.3, 0.75, bio[b + 4])); B[o + 3] = q(sand);
   }
   return makeAPI(H, A, B, terr, W);
 }

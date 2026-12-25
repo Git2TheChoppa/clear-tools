@@ -111,23 +111,26 @@ const SHEETS =
   VALUE +
   /* glsl */ `
 uniform sampler2D tFibres;
-void main() {
-  vec2 p = vUv;
-  vec4 w = fbm(p, 6, 4);
-  // cloudlets: soft puffs on a jittered grid in wandering rows. The value falls from the middle of each one to the gap between them, so a cut-off shrinks them evenly.
-  const vec2 N = vec2(46.0, 36.0);
-  vec2 q = (p + w.xy * 0.085 + fbm(p, 4, 2).xy * 0.022 + fbm(p + 0.2, 2, 2).xy * 0.012) * N, c = floor(q), f = q - c;
-  float sum = 0.0, top = 0.0;
+/** Puffs of very different size that melt into their neighbours along the row. N: how many fit in the tile. */
+float puffs(vec2 p, vec2 N, vec2 shift) {
+  vec2 q = p * N, c = floor(q), f = q - c;
+  float sum = 0.0;
   for (int a = -1; a < 2; a++)
     for (int b = -1; b < 2; b++) {
       vec2 o = vec2(a, b);
-      vec4 h = texelFetch(tWhite, ivec2(mod(c + o, N)), 0);
-      vec2 d = (o + 0.5 + (h.xy - 0.5) * vec2(0.9, 0.7) - f) * vec2(1.0, 0.9);
-      float g = exp(-(5.0 + 3.5 * h.z) * dot(d, d));
-      sum += g;
-      top = max(top, g);
+      vec4 h = texelFetch(tWhite, ivec2(mod(c + o, N) + shift), 0);
+      vec2 d = (o + 0.5 + (h.xy - 0.5) * vec2(1.0, 0.8) - f) * vec2(0.62, 1.12);
+      sum += h.w * h.w * 1.3 * exp(-(3.6 + 4.5 * h.z) * dot(d, d));
     }
-  float ac = top * (0.35 + 0.75 * top / max(sum, 0.02)) + fbm(p, 3, 5).x * 0.62;
+  return 1.0 - exp(-sum * 1.25);
+}
+void main() {
+  vec2 p = vUv;
+  vec4 w = fbm(p, 6, 4);
+  // cloudlets in wandering rows, two sizes. The value falls from the middle of each one to the gap between them, so a cut-off shrinks them evenly.
+  vec2 e = p + w.xy * 0.085 + fbm(p, 4, 2).xy * 0.022 + fbm(p + 0.2, 2, 2).xy * 0.012, r = fbm(p + 0.6, 2, 3).xy * 0.010;
+  float ac = puffs(e + r, vec2(70.0, 58.0), vec2(0.0)) * 0.56 + puffs(e + r * 1.6, vec2(168.0, 140.0), vec2(80.0, 31.0)) * 0.30 +
+    fbm(p, 3, 5).x * 0.50 + fbm(p + 0.4, 1, 2).x * 0.18;
   float br = fbm(p + 0.3, 6, 5).y + 0.5;
   gl_FragColor = vec4(clamp(ac, 0.0, 1.0), clamp((texture2D(tFibres, p).r + fbm(p, 3, 3).w * 0.35) * smoothstep(0.2, 0.75, br), 0.0, 1.0),
     clamp(fbm(p + 0.7, 5, 5).z * 1.25 + 0.5, 0.0, 1.0), clamp(fbm(p + 0.5, 6, 5).w * 1.25 + 0.5, 0.0, 1.0));

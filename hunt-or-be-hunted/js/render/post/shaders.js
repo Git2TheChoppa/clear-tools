@@ -32,6 +32,26 @@ void main() {
 #endif
 `;
 
+/** How bright the land is around here: r = mean log2 brightness times coverage, g = coverage. The sky does not count. */
+export const METER_FRAG = /* glsl */ `
+uniform sampler2D tSrc;
+uniform vec4 uTexel;
+varying vec2 vUv;
+void main() {
+  vec2 s = vec2(0.0);
+#ifdef FIRST
+  for (int i = 0; i < 16; i++) {
+    vec4 c = texture2D(tSrc, vUv + (vec2(i & 3, i >> 2) - 1.5) * uTexel.xy * uTexel.w);
+    float a = clamp(c.a, 0.0, 1.0), l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+    if (l >= 0.0) s += vec2(clamp(log2(l + 1e-5), -14.0, 6.0) * a, a);
+  }
+  gl_FragColor = vec4(s / 16.0, 0.0, 1.0);
+#else
+  for (int i = 0; i < 4; i++) s += texture2D(tSrc, vUv + (vec2(i & 1, i >> 1) - 0.5) * uTexel.xy * uTexel.w).rg;
+  gl_FragColor = vec4(s / 4.0, 0.0, 1.0);
+#endif
+}`;
+
 /** Tent-filtered upsample of the smaller level, folded into the current one. */
 export const UP_FRAG = /* glsl */ `
 uniform sampler2D tSrc, tBase;
@@ -91,7 +111,7 @@ vec3 toneMap(vec3 c, float sat) {
 }`;
 
 export const COMPOSITE_FRAG = /* glsl */ `
-uniform sampler2D tHdr, tBloom, tRays;
+uniform sampler2D tHdr, tBloom, tRays, tEye;
 uniform vec4 uRes; // width, height, 1/width, 1/height
 uniform vec4 uCam; // exposure, bloom, vignette, sharpen
 uniform vec4 uTime; // seconds, motion 0..1, grain, heartbeat 0..1
@@ -103,6 +123,7 @@ uniform vec4 uShade; // shadow tint rgb, contrast
 uniform vec4 uLight; // highlight tint rgb, saturation
 uniform vec4 uRay; // shaft colour, on/off
 uniform vec4 uSunAt; // the sun on screen, z = how dark-adapted the eye is
+uniform vec4 uEye; // stops: the brightness dark places are brought toward, the most they get; then how far they go
 varying vec2 vUv;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 float hash(vec2 p) {
@@ -216,6 +237,11 @@ void main() {
   if (drunk > 0.004) {
     vec2 s = uRes.zw * 1.2;
     c = mix(c, 0.25 * (tap(uv + two + s) + tap(uv + two - s) + tap(uv - two + s) + tap(uv - two - s)), min(1.0, drunk * 1.8));
+  }
+  if (uEye.y > 0.0) {
+    vec2 m = texture2D(tEye, uv).rg;
+    float want = max(uEye.x - log2(uCam.x) - m.r / max(m.g, 0.02), 0.0) * uEye.z;
+    c *= exp2(uEye.y * (1.0 - exp(-want / uEye.y)) * clamp(texture2D(tHdr, uv).a, 0.0, 1.0) * smoothstep(0.0, 0.08, m.g));
   }
   vec3 glow = 0.5 * (texture2D(tBloom, uv + two).rgb + texture2D(tBloom, uv - two).rgb);
   c += glow * uCam.y * (1.0 + 2.0 * drunk + 1.5 * trip);

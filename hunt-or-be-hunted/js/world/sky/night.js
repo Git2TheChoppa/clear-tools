@@ -38,6 +38,7 @@ uniform sampler2D tSheet;
 uniform vec4 uA; // time, activity, seed
 varying vec2 vUv;
 vec4 n(float x, float y) { return texture2D(tSheet, vec2(x, y)); }
+float sq(float x) { return x * x; }
 void main() {
   float az = (vUv.x - 0.5) * 3.7, el = vUv.y * 1.45, t = uA.x;
   vec3 c = vec3(0.0);
@@ -55,12 +56,12 @@ void main() {
     float patchy = smoothstep(0.46, 0.76,
       n(x * 0.55 - t * 0.0017, 0.45 + k * 0.29 + t * 0.0013).a * 0.8 + n(x * 1.3 + t * 0.003, 0.2 + k * 0.41).b * 0.24 + 0.06 * uA.y);
     float g = smoothstep(92.0, 105.0, hgt) * exp(-max(hgt - 105.0, 0.0) / (16.0 + 46.0 * ray)),
-          v = smoothstep(112.0, 200.0, hgt) * exp(-max(hgt - 170.0, 0.0) / (50.0 + 80.0 * ray)), p = exp(-pow((hgt - 97.0) / 5.0, 2.0));
+          v = smoothstep(112.0, 200.0, hgt) * exp(-max(hgt - 170.0, 0.0) / (50.0 + 80.0 * ray)), p = exp(-sq((hgt - 97.0) / 5.0));
     float b = patchy * (0.22 + 0.95 * ray) * (0.6 + slope) / (1.0 + 0.25 * k);
     c += b * (g * vec3(0.13, 1.0, 0.40) + v * 0.42 * vec3(0.52, 0.20, 1.0) + p * uA.y * 0.45 * vec3(1.0, 0.25, 0.62));
   }
-  c += vec3(0.05, 0.30, 0.14) * 0.16 * exp(-pow((el - 0.24) / 0.26, 2.0));
-  gl_FragColor = vec4(sqrt(clamp(c * 0.5 * pow(smoothstep(0.0, 0.32, min(vUv.x, 1.0 - vUv.x)), 2.0), 0.0, 1.0)), 1.0);
+  c += vec3(0.05, 0.30, 0.14) * 0.16 * exp(-sq((el - 0.24) / 0.26));
+  gl_FragColor = vec4(sqrt(clamp(c * 0.5 * sq(smoothstep(0.0, 0.32, min(vUv.x, 1.0 - vUv.x))), 0.0, 1.0)), 1.0);
 }`;
 
 export function createNight(G, noise) {

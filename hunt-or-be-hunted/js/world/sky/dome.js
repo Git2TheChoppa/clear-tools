@@ -52,7 +52,7 @@ uniform vec4 uShift; // xz slide per unit slope for both maps
 uniform vec4 uClear; // extinction exponents of distant cloud, low cloud present
 uniform vec4 uDeck; // height of the low cloud, its drift xy, how far (rad) the edges are frayed
 uniform vec4 uFlash; // direction of the lightning, strength
-uniform vec4 uVeil; // x: how much thicker the valley's fog is than the clear air that atmoSky already contains, y: thunderstorm, z: rainbow, w: camera under water
+uniform vec4 uVeil; // how much thicker the valley's fog is than the clear air in atmoSky, thunderstorm, rainbow, camera under water
 varying vec3 vDir;
 ${GLSL_ATMO}
 ${GLSL_SKYMAP}
@@ -86,7 +86,7 @@ vec4 moonDisc(vec3 d) {
 }
 void main() {
   vec3 d = normalize(vDir);
-  float y = max(d.y, 0.0), el = asin(y), cs = dot(d, uSun.xyz);
+  float y = clamp(d.y, 0.0, 1.0), el = asin(y), cs = dot(d, uSun.xyz);
   vec2 h = normalize(d.xz + 1e-5), s = normalize(uSun.xz + 1e-5);
   vec3 air = atmoSky(el, acos(clamp(dot(h, s), -1.0, 1.0)), cs) * uGain.x *
     mix(vec3(1.0), uTwilight.rgb, uTwilight.w * (0.3 + 0.7 * smoothstep(0.05, 0.8, el)));
@@ -128,13 +128,17 @@ void main() {
     vec2 p = (d.xz * shell(y, 5200.0) + uHighPos.zw) / 11000.0;
     vec4 a = texture2D(tSheet, p), m = texture2D(tSheet, p * 0.21 + 0.11), n = texture2D(tSheet, p.yx * 0.47 + 0.7);
     float b = texture2D(tSheet, p + s * 0.009).r;
-    float bank = clamp((m.a * 0.7 + m.b * 0.3 + (n.b - 0.5) * 0.45 - (0.86 - 0.52 * uMack.w)) * 3.4, 0.0, 1.0);
-    float cut = 0.46 - 0.58 * bank,
-          k = smoothstep(cut, cut + 0.60, a.r + (n.a - 0.5) * 0.30) * smoothstep(0.0, 0.6, bank) + bank * bank * 0.34;
+    vec2 r = texture2D(tSheet, p * 5.3 + 0.4).ba - 0.5;
+    float bank = clamp((m.a * 0.7 + m.b * 0.3 + (n.b - 0.5) * 0.45 - (0.86 - 0.52 * uMack.w)) * 3.4, 0.0, 1.0),
+          fray = r.x * 0.6 + r.y * 0.4;
+    // each cell frays at the edge and thins out in its own way, and a milky film holds them together
+    float cut = 0.40 - 0.58 * bank,
+          k = smoothstep(cut, cut + 0.60, a.r + (n.a - 0.5) * 0.45 + fray * 0.55) * smoothstep(0.0, 0.7, bank) +
+      bank * (0.12 + 0.34 * bank) * (1.0 + 1.6 * fray);
     k = clamp(k, 0.0, 1.0) * smoothstep(0.03, 0.17, y);
-    float shade = clamp(0.70 + (a.r - b) * 1.1 - k * bank * 0.30, 0.12, 1.3),
+    float shade = clamp(0.72 + (a.r - b) * 0.7 + fray * 0.35 - k * bank * 0.30, 0.12, 1.3),
           f = 0.55 + 0.45 * cs * cs + 1.1 * pow(max(cs, 0.0), 6.0) * (1.0 - 0.6 * k);
-    c = mix(c, uMack.rgb * f * shade + uHighAmb.rgb, k * 0.90);
+    c = mix(c, uMack.rgb * f * shade + uHighAmb.rgb, k * 0.78);
     cover = mix(cover, 1.0, k * 0.8);
   }
   // low cloud: two baked maps sliding with the wind while they cross-fade

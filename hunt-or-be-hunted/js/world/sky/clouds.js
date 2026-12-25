@@ -55,9 +55,20 @@ vec2 field(vec2 p) {
   float big = textureLod(tSheet, q / 21000.0 + uSeed.xy, SHEET_LOD - 1.0).a, mid = textureLod(tSheet, q / 7300.0 + uSeed.yx, SHEET_LOD).b,
         n = big * 0.55 + mid * 0.45;
   float c = remap(n, 0.80 - 0.62 * uCov.x, 0.98 - 0.52 * uCov.x);
+  // in fair weather they stand apart: heaps a kilometre or two wide, in loose groups, with steep sides
+  float fair = smoothstep(0.75, 0.42, uCov.x), heap = 0.0;
+  if (fair > 0.0) {
+    heap = textureLod(tSheet, q / 96000.0 + uSeed.yx, SHEET_LOD - 3.0).r + (big - 0.5) * 0.9 + (mid - 0.5) * 0.3;
+    heap = remap(heap + 0.16 * uCov.z, 1.10 - uCov.x, 1.54 - uCov.x);
+    c = mix(c, smoothstep(0.0, 0.10, heap) * (0.62 + 0.38 * heap), fair);
+  }
   c = mix(c, 0.45 + 0.75 * n, uCov.y * uCov.x);
   c *= 1.0 - uLight.w * smoothstep(-3500.0, 4500.0, dot(p, normalize(uLight.xz)) + (mid - 0.5) * 6000.0);
-  return vec2(c, mix(0.10 + 0.90 * smoothstep(0.05, 0.85, c), 1.0, uCov.z * c));
+  float sheet = mix(0.10 + 0.90 * smoothstep(0.05, 0.85, c), 1.0, uCov.z * c);
+  // when thunder is about they grow together, and some swell into towers
+  float pile =
+    (0.28 + 0.72 * smoothstep(0.0, 0.9, heap)) * mix(1.0 / (1.0 + 2.1 * uCov.z), 1.0 - 0.40 * uCov.z, smoothstep(0.46, 0.74, big));
+  return vec2(c, mix(sheet, pile, fair));
 }
 // fine carves the billows; without it the result is a slightly larger smooth hull, good enough for shadows and for finding the edge
 float density(vec3 p, bool fine) {
@@ -96,32 +107,33 @@ void main() {
   float mu = dot(d, uLight.xyz), big = max((t1 - t0) / float(STRIDES), 60.0), small = clamp(big * 0.22, 20.0, 20.0 + t0 * 0.002);
   vec3 ph = vec3(mix(hg(mu, 0.82), hg(mu, -0.25), 0.35), mix(hg(mu, 0.45), hg(mu, -0.12), 0.4), 1.0);
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed.w * 5.588, vec2(0.06711056, 0.00583715)))), t = t0 + small * j, T = 1.0,
-        far = 0.0, sum = 0.0;
+        far = 0.0, sum = 0.0, seen = t; // everything nearer than "seen" has been looked at closely
   vec2 L = vec2(0.0);
-  int inside = 0;
+  int inside = 0, back = int(big / small) + 1;
   for (int i = 0; i < STEPS; i++) {
     if (t > t1) break;
     vec3 p = vec3(d.x * t, d.y * t + t * t / 12742000.0, d.z * t);
     if (inside == 0) {
       if (density(p, false) > 0.0) {
-        inside = 5;
-        t = max(t - big + small, t0 + small * j);
+        inside = back;
+        t = max(t - big + small, seen);
       } else
         t += big;
       continue;
     }
-    float a = density(p, FINE == 1);
+    float a = density(p, true);
     if (a < 0.004) {
       inside--;
       t += small;
+      seen = t;
       continue;
     }
-    inside = 5;
+    inside = max(inside, 5);
     float tau = 0.0, s = 42.0;
     vec3 q = p;
     for (int k = 0; k < LIGHT; k++) {
       q += uLight.xyz * s;
-      tau += density(q, FINE == 1 && k < 1) * s;
+      tau += density(q, k < 1) * s;
       s *= GROW;
     }
     tau *= uCov.w;
@@ -139,6 +151,7 @@ void main() {
       break;
     }
     t += small;
+    seen = t;
   }
   gl_FragColor = vec4(sqrt(clamp(L * vec2(0.25, 1.0), 0.0, 1.0)), sum > 0.0 ? 1.0 - exp(-far / sum / 24000.0) : 0.0, 1.0 - T);
 }`;
@@ -160,9 +173,13 @@ void main() {
   gl_FragColor = vec4(s.rg / 9.0, s.a > 0.0 ? far / s.a : 0.0, s.a / 9.0);
 }`;
 
-// map size, coarse strides across the slab, step limit, light samples, frames per map
-const SKETCH = 384,
-  TIER = { low: [384, 12, 44, 3, 64], medium: [640, 16, 64, 4, 80], high: [1024, 20, 84, 5, 96], ultra: [1024, 24, 100, 6, 96] };
+// map size, coarse strides across the slab, step limit, light samples, frames per map, size of the quick map after a jump
+const TIER = {
+  low: [384, 12, 44, 3, 64, 384],
+  medium: [640, 16, 64, 4, 80, 512],
+  high: [1024, 20, 84, 5, 96, 896],
+  ultra: [1024, 24, 100, 6, 96, 1024]
+};
 /** Growth of the steps toward the light: few or many, together they always reach about a kilometre. */
 const GROW = { 3: '4.2', 4: '2.55', 5: '1.9', 6: '1.6' };
 export function createClouds(G, noise) {
@@ -210,7 +227,7 @@ export function createClouds(G, noise) {
     },
     spare = () => ring.find((t) => t !== C.old && t !== C.cur);
   function fit() {
-    const [n, strides, steps, light, f] = TIER[G.quality.tier];
+    const [n, strides, steps, light, f, sketch] = TIER[G.quality.tier];
     if (n === size) return;
     for (const t of ring) t.dispose();
     raw?.dispose();
@@ -219,11 +236,11 @@ export function createClouds(G, noise) {
     quick?.dispose();
     size = n;
     frames = f;
-    fine = pass.material(MARCH, uniforms, { SHEET_LOD, STRIDES: strides, STEPS: steps, LIGHT: light, GROW: GROW[light], FINE: 1 });
-    quick = pass.material(MARCH, uniforms, { SHEET_LOD, STRIDES: 14, STEPS: 40, LIGHT: 3, GROW: GROW[3], FINE: 0 });
+    fine = pass.material(MARCH, uniforms, { SHEET_LOD, STRIDES: strides, STEPS: steps, LIGHT: light, GROW: GROW[light] });
+    quick = pass.material(MARCH, uniforms, { SHEET_LOD, STRIDES: 14, STEPS: 48, LIGHT: 3, GROW: GROW[3] });
     ring = [make(n), make(n), make(n)];
     raw = make(n);
-    rough = make(SKETCH);
+    rough = make(sketch);
     C.old = C.cur = ring[0];
     stale = true;
   }
@@ -266,7 +283,7 @@ export function createClouds(G, noise) {
     uniforms.uLight.value.set(st.light.x, st.light.y, st.light.z, st.parting);
   }
   /**
-   * Advance the maps by one strip. After a jump in time a small, smooth map covers up until the first fine one is ready; `full` goes
+   * Advance the maps by one strip. After a jump in time a small, quick map covers up until the first fine one is ready; `full` goes
    * straight to the fine one.
    */
   C.bake = (st, jump, full) => {

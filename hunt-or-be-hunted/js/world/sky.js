@@ -302,12 +302,12 @@ export function create(G) {
       fs[k] = useMoon ? MOON[k] * 0.035 * moonUp * dusk * veiled : Math.max(0, near[k] - base[k]) * pk * airGain * veiled;
     }
     fs[3] = useMoon ? 6 : ex;
-    const thick = (0.0026 * env.mist + Math.max(env.rain * 0.0042, env.snowfall * 0.0105)) * air;
+    const thick = (0.0026 * env.mist + Math.max(env.rain * 0.0042, env.snowfall * 0.0105, (env.fog || 0) * 0.05)) * air;
     fc[3] = (0.00055 + 0.00012 * W.haze) * air + thick;
     du.uVeil.value.x = thick;
     du.uVeil.value.y = W.gloom;
     du.uVeil.value.z = W.bow;
-    fh[0] = lerp(0.008, 0.045, env.mist * (1 - lid));
+    fh[0] = lerp(lerp(0.008, 0.045, env.mist * (1 - lid)), 0.012, env.fog || 0);
     fh[1] = 0;
     fh[2] = 1;
     fh[3] = env.mist * 0.75;
