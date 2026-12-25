@@ -13,7 +13,7 @@ const PERSON = { dale: 'dale', terry: 'terry', caller: 'walt', kyles: 'kyles', d
 const NEAR = 5, IRONRACK = 4, GAP = 12, RUSH = 8, BEAT = 1.8, HEAD = 0.3;        // metres; whose hill it is; seconds between two banners, the same when more are waiting, and between the deed and its banner; seconds a badge may jump ahead per xp
 
 export function create(G) {
-  const E = G.events, P = G.player, D = G.director, S = G.save; let day = { flew: {}, born: {} }, queue = [], wait = 0, frame = -1, lap = 0;
+  const E = G.events, P = G.player, D = G.director, S = G.save; const pins = new WeakMap(); let day = { flew: {}, born: {} }, queue = [], wait = 0, frame = -1, lap = 0;
   /** Counts that outlive the bull. Everything about today is in `day`. */
   const life = () => (S.data.feats ??= {}), up = (o, k, n = 1) => (o[k] = (o[k] || 0) + n), mark = (k, id) => { const o = (life()[k] ??= {}); o[id] = 1; return Object.keys(o).length; }, size = (k) => Object.keys(life()[k] || {}).length;
   const win = (id) => { if (S.data.trophies?.[id] || !BY[id]) return; (S.data.trophies ??= {})[id] = Date.now(); S.flush(); queue.push({ t: BY[id], due: id === 'first' ? -1e9 : G.real - BY[id].xp * HEAD }); queue.sort((a, b) => a.due - b.due); wait = Math.max(wait, BEAT); };
@@ -28,7 +28,7 @@ export function create(G) {
   const landed = (r) => { if (!mine(r) || !r.landing) return; if (LANDED[r.landing]) win(LANDED[r.landing]); if (r.landing !== 'ground' && mark('landed', r.landing) >= 10) win('tour'); if (r.airT >= 4) win('air'); };
   on('launch:land', landed); on('launch:end', (r) => { landed(r); if (!mine(r)) return; if (r.dist >= 50) win('d50'); if (r.dist >= 100) win('d100'); if (r.dist >= 200) win('d200'); if (r.body && r.y - r.body.com.y >= 10) win('down'); });
   on('player:toss', ({ recs }) => { if (!recs?.length) return; win('perfect'); if (up(day, 'toss', recs.length) >= 4) win('perfect4'); });
-  on('bowling', ({ rec }) => { if (!mine(rec)) return; win('bowl'); if (rec.bowled >= 2) win('bowl2'); }); on('combo', ({ n }) => { if (n >= 3) win('combo3'); if (n >= 5) win('combo5'); });
+  on('bowling', ({ rec, target, hit }) => { if (!mine(rec) || hit?.absorb || target?.kind !== 'hunter') return; const n = (pins.get(rec) || 0) + 1; pins.set(rec, n); win('bowl'); if (n >= 2) win('bowl2'); }); on('combo', ({ n }) => { if (n >= 3) win('combo3'); if (n >= 5) win('combo5'); });
   on('hunter:down', ({ hunter: h, hit }) => {
     // the daily hunt brings eight Garys at once, and the later years bring everybody's relatives. Neither counts as the man himself
     if (hit?.by !== P) return; const id = h.def?.id, seen = G.run?.roster || {}; if (PERSON[id] && (h.name === HUNTERS[id].name || id === 'kyles')) win(PERSON[id]);
@@ -43,7 +43,7 @@ export function create(G) {
   on('prop:smash', ({ name }) => { if (up(day, 'smashed') >= 20) win('camp'); if (name !== 'Suspicious gnome') return; win('gnome'); if (mark('gnome', G.env.season) >= 4) win('gnome4'); });
   on('tree:smash', () => { if (up(day, 'trees') >= 10) win('timber'); }); on('player:bonk', () => { win('bonk'); if (up(day, 'bonks') >= 10) win('bonk10'); });
   on('player:bellow', () => { if (dist2(P.pos.x, P.pos.z, PLACES.throne.x, PLACES.throne.z) < PLACES.throne.r + 1) win('throne'); }); on('wallow', ({ w }) => { if (w && mark('mud', w.id) >= WALLOWS.length) win('spa'); });
-  on('wild:perch', (e) => { if (e.on) win('bird'); }); on('loot', () => { if (G.progression.loot.length >= 5) win('junk'); }); once('car:alarm', 'alarm'); once('lick:stuck', 'stuck'); once('player:nap', 'nap'); once('player:trapped', 'trap');
+  on('wild:perch', (e) => { if (e.on) win('bird'); }); on('loot', () => { if (G.progression.loot.length >= 5) win('junk'); }); once('car:alarm', 'alarm'); once('lick:stuck', 'stuck'); once('player:nap', 'nap'); once('player:trapped', 'trap'); once('bear:rubbed', 'rub'); on('wild:mock', ({ actor: a }) => { if (a?.kind === 'hunter') win('raven'); });
 
   // ---------- company ----------
   on('family:join', () => { win('cow'); if (G.run?.cows.length >= 3) win('herd'); }); on('family:born', ({ calf }) => { win('calf'); if (up(day.born, calf?.mother) > 1) win('twins'); }); once('calf:launch', 'proud'); once('calf:grown', 'grown');

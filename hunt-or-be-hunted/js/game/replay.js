@@ -24,7 +24,9 @@ export function createReplay(G) {
   const them = () => { const m = new Map(); for (const a of G.actors) if (a.kind === 'hunter' && a.alive && !a.launchedAt && Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) < 30) { const s = a.model?.last || {}; m.set(a, { t: G.time, x: a.pos.x, y: a.pos.y, z: a.pos.z, yaw: a.yaw || 0, speed: a.speed || 0, action: s.action || 'idle', aimYaw: s.aimYaw || 0, aimPitch: s.aimPitch || 0, mood: s.mood ?? 1 }); } return m; };
   /** Somebody in the picture. rec, at, poses: once they have left the ground. */
   const part = (a) => ({ actor: a, rec: null, name: a.name, spec: a.model?.spec || null, pre: past.map((q) => q.them.get(a)).filter(Boolean), at: Infinity, times: [], poses: [], ended: false });
-  function leaves(c, r) { let k = c.cast.find((q) => q.actor === r.actor); if (!k) { if (c.cast.filter((q) => q.rec).length >= 3) return; c.cast.push((k = part(r.actor))); } k.rec = r; k.at = G.time; }
+  function leaves(c, r) { let k = c.cast.find((q) => q.actor === r.actor); if (!k) { if (c.cast.filter((q) => q.rec).length >= 3) return; c.cast.push((k = part(r.actor))); } k.rec = r; k.at = G.time; if (!k.pre.length) unmask(c, k); }
+  /** The Kyles are nobody until they leave their moose suit, so what is remembered of the moments before is the suit. */
+  function unmask(c, k) { k.inside = true; if (c.suit) return; const seen = past.map((q) => [...q.them].find(([a, p]) => a.model?.suit && Math.hypot(p.x - k.rec.x, p.z - k.rec.z) < 4)?.[1]).filter(Boolean); if (seen.length) c.suit = seen; }
   E.on('launch:start', (r) => {
     if (r.by !== P || G.noRender || r.actor.kind !== 'hunter') return;
     if (live) { if (G.time - live.at < 2.5) leaves(live, r); return; } const e = G.env;
@@ -70,7 +72,9 @@ export function createReplay(G) {
   const around = (list, t) => { let i = list.length - 1; while (i > 0 && list[i - 1].t > t) i--; const b = list[i], a = list[Math.max(0, i - 1)]; return [a, b, b === a ? 0 : clamp((t - a.t) / Math.max(1e-4, b.t - a.t))]; };
   const sample = (list, t) => { const [a, b, k] = around(list, t); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), yaw: mixAngle(a.yaw, b.yaw, k), speed: lerp(a.speed, b.speed, k), low: lerp(a.low || 0, b.low || 0, k), action: b.action, aimYaw: b.aimYaw, aimPitch: b.aimPitch, mood: b.mood }; };
   /** You saw it yourself, unless you did it with your hind legs. */
-  const seen = (c) => { const m = c.mine.find((q) => q.t >= c.at - 0.15), him = c.cast[0].pre[c.cast[0].pre.length - 1]; return !!(m && him) && c.rec.kind !== 'kick' && c.at - c.start > 0.8 && Math.abs(wrapPi(Math.atan2(-(him.x - m.x), -(him.z - m.z)) - m.look)) < 0.9; };
+  /** Where the one who is about to leave stood, or the suit he stood in. */
+  const before = (c) => (c.cast[0].pre.length ? c.cast[0].pre : c.suit || []);
+  const seen = (c) => { const m = c.mine.find((q) => q.t >= c.at - 0.15), him = before(c).at(-1); return !!(m && him) && c.rec.kind !== 'kick' && c.at - c.start > 0.8 && Math.abs(wrapPi(Math.atan2(-(him.x - m.x), -(him.z - m.z)) - m.look)) < 0.9; };
   /** The cut. Each shot is a stretch of the past seen by one camera; the card at the end lasts real seconds and lets the picture run on. */
   function edit(c, reel) {
     if (!reel) return [{ cam: 'bush', from: Math.max(c.start, c.at - 1.3), to: c.end + 0.15 }]; const own = seen(c), shots = own ? [{ cam: 'eyes', from: Math.max(c.start, c.at - 2.1), to: c.at + 0.42 }] : [];
@@ -83,16 +87,16 @@ export function createReplay(G) {
   };
   const place = (m, p) => { m.group.position.set(p.x, p.y, p.z); m.group.rotation.y = p.yaw; };
   const start = (k) => k.pre[0] || { x: k.poses[0][6], y: G.terrain.heightAt(k.poses[0][6], k.poses[0][8]), z: k.poses[0][8], yaw: 0 };
-  function dress(q) { if (q.m) { q.m.sweep?.(); q.m.dispose(); } q.m = G.humans.spawn({ ...(q.k.spec || {}) }); q.body = null; place(q.m, start(q.k)); }
+  function dress(q) { if (q.m) { q.m.sweep?.(); q.m.dispose(); } q.m = G.humans.spawn({ ...(q.k.spec || {}) }); q.body = null; place(q.m, start(q.k)); if (q.k.inside) q.m.setVisible(false); }
   /** Start showing a clip on the main canvas. Everything else in the scene is hidden meanwhile.
       frame: a 2D canvas that receives every finished picture, ink(x, W, H, stage) writes on it. reel: the full cut. size: [w, h] to draw in while it runs, instead of the window's own. */
   R.begin = (clip, { frame = null, record = false, loop = true, reel = false, size = null, ink = null } = {}) => {
     R.end(); if (!clip) return null; const spot = scout(clip); if (!spot) return null; const shots = edit(clip, reel), fx = G.post.fx;
-    const s = (R.stage = { clip, spot, shots, shot: shots[0], t: shots[0].from, was: 0, loop, frame, ink, reel, look: null, fov: 40, real: 0, since: 0, hit: 0, card: 0, flash: 0, stride: 0, far: 0, hidden: [], people: [], tod: G.env.tod, vm: G.vm.visible, rounds: 0, dt: 0, film: null, ghost: null, own: null });
+    const s = (R.stage = { clip, spot, shots, shot: shots[0], t: shots[0].from, was: 0, loop, frame, ink, reel, look: null, fov: 40, real: 0, since: 0, hit: 0, card: 0, flash: 0, stride: 0, far: 0, hidden: [], people: [], tod: G.env.tod, vm: G.vm.visible, rounds: 0, dt: 0, film: null, ghost: null, own: null, suit: null, tall: 1 });
     for (const a of G.actors) if (a.model?.group?.visible) { a.model.setVisible?.(false); s.hidden.push(a.model); } for (const k in fx) if (typeof fx[k] === 'number') fx[k] = 0;
     if (size) { G.quality.film = { w: size[0], h: size[1] }; G.quality.resize(); if (size[1] > size[0]) { const v = G.vm.camera; s.lens = v.fov; v.fov = 86; v.updateProjectionMatrix(); } }          // on a tall picture the antlers would be out of frame
     s.moose = G.trailcam.selfModel(); s.moose.setAntlers?.(clip.antlers); s.moose.setLoot?.(clip.loot); if (reel) { G.viewmodel.setAntlers?.(clip.antlers); G.viewmodel.setLoot?.(clip.loot); s.own = Object.assign(Object.create(P), { locked: null, alive: true, hideRig: false, stun: 0, eating: 0, underwater: false, vel: new Vector3() }); }
-    for (const k of clip.cast) { const q = { k, m: null, body: null }; dress(q); s.people.push(q); } G.env.tod = daylight(clip.tod, G.env.season | 0); cut(s, shots[0]); if (record && frame) film(s); return s;
+    for (const k of clip.cast) { const q = { k, m: null, body: null }; dress(q); s.people.push(q); } if (clip.suit) { s.suit = G.creatures.spawn('costume', {}); s.tall = s.suit.group.scale.y; } G.env.tod = daylight(clip.tod, G.env.season | 0); cut(s, shots[0]); if (record && frame) film(s); return s;
   };
   /** For whoever plays along: 'eyes' and 'bush' (a shot begins), 'hit', 'land', 'card', 'end'. Only for the full cut. */
   const tell = (s, phase) => { if (s.reel) E.emit('reel', { phase, stage: s, clip: s.clip }); };
@@ -109,9 +113,10 @@ export function createReplay(G) {
     const c = s.clip, t = s.t, dt = s.dt, i = t - c.at, m = sample(c.mine, t), eyes = s.shot.cam === 'eyes', passed = (q) => s.was < q && t >= q;
     if (eyes) { if (passed(c.at)) { s.hit = 1e-4; G.viewmodel.impact?.(1); } through(s, step); } else { const g = s.moose.group; g.position.set(m.x - fwdX(m.yaw) * 0.9, m.y, m.z - fwdZ(m.yaw) * 0.9); g.rotation.y = m.yaw; s.moose.update(dt, { speed: m.speed, action: i > -0.05 && i < 0.7 ? 'toss' : m.action, t: Math.max(0, i), headPitch: i > 0 ? 0.45 * smooth(0, 0.18, i) * smooth(1.6, 0.6, i) : -0.5 * m.low }); }
     if (m.speed > 6 && (s.stride += m.speed * dt) > 1.9) { s.stride = 0; G.fx.hoof?.({ x: m.x, z: m.z, surface: G.terrain.surfaceAt(m.x, m.z, G.env.snowCover), running: true }); }
+    if (s.suit) { const p = sample(c.suit, Math.min(t, c.at)), g = s.suit.group; place(s.suit, p); s.suit.update(dt, { speed: p.speed, action: p.speed > 0.1 ? 'walk' : 'idle', t, headYaw: Math.sin(t * 0.7) * 0.4, alert: 1 }); g.scale.y = s.tall * (1 - 0.8 * clamp(i * 2.2) ** 2); }
     for (const q of s.people) {
       const { k, m: h } = q; if (t < k.at || !k.poses.length) { if (q.body) continue; const p = k.pre.length ? sample(k.pre, t) : null; if (p) { place(h, p); h.update(dt, { speed: p.speed, action: p.action, t, mood: p.mood, aimYaw: p.aimYaw, aimPitch: p.aimPitch, look: { x: m.x, y: m.y + 1.9, z: m.z } }); } continue; }
-      if (!q.body) body(q); if (!q.body) continue; let j = 0; while (j < k.times.length - 1 && k.times[j + 1] < t) j++; const a = k.poses[j], b = k.poses[Math.min(j + 1, k.poses.length - 1)], f = clamp((t - k.times[j]) / RATE), p = q.body.p; let x = 0, y = 0, z = 0; for (let n = 0; n < 45; n++) { p[n] = lerp(a[n], b[n], f); q.body.o[n] = p[n]; } for (let n = 0; n < 15; n++) { x += p[n * 3] / 15; y += p[n * 3 + 1] / 15; z += p[n * 3 + 2] / 15; } q.body.com.x = x; q.body.com.y = y; q.body.com.z = z; h.update(dt, {});
+      if (!q.body) { body(q); if (k.inside) h.setVisible(true); } if (!q.body) continue; let j = 0; while (j < k.times.length - 1 && k.times[j + 1] < t) j++; const a = k.poses[j], b = k.poses[Math.min(j + 1, k.poses.length - 1)], f = clamp((t - k.times[j]) / RATE), p = q.body.p; let x = 0, y = 0, z = 0; for (let n = 0; n < 45; n++) { p[n] = lerp(a[n], b[n], f); q.body.o[n] = p[n]; } for (let n = 0; n < 15; n++) { x += p[n * 3] / 15; y += p[n * 3 + 1] / 15; z += p[n * 3 + 2] / 15; } q.body.com.x = x; q.body.com.y = y; q.body.com.z = z; h.update(dt, {});
       if (passed(k.at)) { G.fx.hit?.({ x, y: y - 1.1, z }); if (q === s.people[0]) tell(s, 'hit'); } if (passed(k.at + (k.rec.airT || 1.2))) { G.fx.land?.({ kind: k.rec.landing === 'water' ? 'water' : 'ground', speed: 7, x, y, z }); if (q === s.people[0]) tell(s, 'land'); }
     }
     s.was = t;
@@ -129,7 +134,7 @@ export function createReplay(G) {
   /** Degrees up and down that show `deg` side to side. */
   const upright = (deg, aspect) => (aspect >= 1.4 ? deg / aspect : Math.atan(Math.tan(deg / 114.6) / aspect) * 114.6);
   function aim(s, rdt) {
-    const cam = G.camera, c = s.clip, o = s.spot, i = s.t - c.at, first = s.people[0], a = s.moose.group.position; let x, y, z; if (i > 0 && first.body) { const b = whereabouts(first.k, s.t + (s.dt / Math.max(0.001, rdt)) * 0.13), k = smooth(0, 0.35, i);       /* aims a little ahead, because it turns a little late */ x = lerp((a.x + b.x) / 2, b.x, k); y = lerp(a.y + 1.4, b.y, k); z = lerp((a.z + b.z) / 2, b.z, k); } else { const p = c.cast[0].pre, q = p.length ? p[p.length - 1] : { x: c.cast[0].poses[0][6], y: a.y, z: c.cast[0].poses[0][8] }, k = 0.62; x = lerp(a.x, q.x, k); y = a.y + 1.35; z = lerp(a.z, q.z, k); }
+    const cam = G.camera, c = s.clip, o = s.spot, i = s.t - c.at, first = s.people[0], a = s.moose.group.position; let x, y, z; if (i > 0 && first.body) { const b = whereabouts(first.k, s.t + (s.dt / Math.max(0.001, rdt)) * 0.13), k = smooth(0, 0.35, i);       /* aims a little ahead, because it turns a little late */ x = lerp((a.x + b.x) / 2, b.x, k); y = lerp(a.y + 1.4, b.y, k); z = lerp((a.z + b.z) / 2, b.z, k); } else { const q = before(c).at(-1) || { x: c.cast[0].poses[0][6], z: c.cast[0].poses[0][8] }, gap = Math.abs(wrapPi(Math.atan2(a.x - o.x, a.z - o.z) - Math.atan2(q.x - o.x, q.z - o.z))), k = Math.max(0.62, 1 - (0.5 * Math.atan(0.65 * cam.aspect)) / Math.max(0.01, gap));      /* no room for both: he stands there, and then a moose comes in */ x = lerp(a.x, q.x, k); y = a.y + 1.35; z = lerp(a.z, q.z, k); }
     if (!s.look) s.look = { x, y, z, new: true }; const r = i > 0 && i < 0.6 ? 9 : 6.5; s.look.x = damp(s.look.x, x, r, rdt); s.look.y = damp(s.look.y, y, r, rdt); s.look.z = damp(s.look.z, z, r, rdt); const d = Math.hypot(s.look.x - o.x, s.look.y - o.y, s.look.z - o.z); let want = clamp(Math.atan((s.t > c.land + 0.3 ? 1.9 : i > 0.5 ? (cam.aspect < 0.8 ? 3.4 : 2.5) : 3.3) / d) * 114.6, 9, 62); if (i < 0) { const q = first.m.group.position, u = Math.atan2(a.x - o.x, a.z - o.z), v = Math.atan2(q.x - o.x, q.z - o.z); want = clamp(Math.max(want, upright(Math.abs(wrapPi(u - v)) * 57.3 + 14, cam.aspect) + 6), 20, 66); } s.fov = s.look.new ? want : damp(s.fov, want, 3.2, rdt); s.look.new = false;
     const t = G.real; cam.position.set(o.x + noise2(t * 0.7, 5) * 0.03, o.y + noise2(t * 0.8, 8) * 0.03, o.z); cam.lookAt(s.look.x, s.look.y, s.look.z); cam.rotation.z += 0.018 + noise2(t * 0.6, 2) * 0.008; if (Math.abs(cam.fov - s.fov) > 0.01) { cam.fov = s.fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); const fx = G.post.fx; fx.speed = damp(fx.speed || 0, 0, 30, rdt); fx.focus = 0;
   }
@@ -166,7 +171,7 @@ export function createReplay(G) {
     });
   }
   R.end = () => {
-    const s = R.stage; if (!s) return; R.stage = null; tell(s, 'end'); if (s.film?.done === false) s.film.stop(); for (const q of s.people) { q.m.sweep?.(); q.m.dispose(); } s.moose.setVisible(false); for (const m of s.hidden) m.setVisible?.(true); G.vm.visible = s.vm; G.env.tod = s.tod;
+    const s = R.stage; if (!s) return; R.stage = null; tell(s, 'end'); if (s.film?.done === false) s.film.stop(); for (const q of s.people) { q.m.sweep?.(); q.m.dispose(); } s.suit?.dispose(); s.moose.setVisible(false); for (const m of s.hidden) m.setVisible?.(true); G.vm.visible = s.vm; G.env.tod = s.tod;
     if (s.own) { G.viewmodel.setAntlers?.(P.antlers); G.viewmodel.setLoot?.(G.progression.loot); } if (s.lens) G.vm.camera.fov = s.lens; if (G.quality.film) { G.quality.film = null; G.quality.resize(); }
   };
   return R;

@@ -20,7 +20,7 @@ export function createFlow(G) {
   // ---------- title ----------
   F.title = async () => {
     D.cleanup(); D.day = null; G.interact.clear(); G.state = 'title'; G.input.enabled = false; G.input.unlock(); P.hideRig = true; G.vm.visible = false; G.env.tod = 7.05; G.env.season = 0; G.daily.clear(); E.emit('season', { season: 0, instant: true }); G.audio.music?.('title'); for (const k in G.post.fx) if (typeof G.post.fx[k] === 'number') G.post.fx[k] = 0;
-    const p = G.terrain.shore(-2.35, 2), spot = { x: p.x, z: p.z }; const m = G.creatures.spawn('bull', { antlers: { size: 1.35, points: 20, seed: 11 }, scale: 1.05 }); const inn = G.terrain.shore(-2.35, -5.5); m.group.position.set(inn.x, G.terrain.heightAt(inn.x, inn.z), inn.z); m.group.rotation.y = yawTo(inn.x, inn.z, LAKE.x + 60, LAKE.z - 60); F.titleMoose = m; F.titleSpot = { x: inn.x, z: inn.z, cx: spot.x, cz: spot.z }; F.titleT = 0; G.ui.fade?.(0, 0.8);
+    const p = G.terrain.shore(-2.46, 2), spot = { x: p.x, z: p.z }; const m = G.creatures.spawn('bull', { antlers: { size: 1.35, points: 20, seed: 11 }, scale: 1.05 }); const inn = G.terrain.shore(-2.46, -5.5); m.group.position.set(inn.x, G.terrain.heightAt(inn.x, inn.z), inn.z); m.group.rotation.y = yawTo(inn.x, inn.z, LAKE.x + 60, LAKE.z - 60); F.titleMoose = m; F.titleSpot = { x: inn.x, z: inn.z, cx: spot.x, cz: spot.z }; F.titleT = 0; G.ui.fade?.(0, 0.8);
     const r = await G.ui.title({ run: S.data.run, records: S.data.records, hall: S.data.hall }); m.dispose(); F.titleMoose = null; P.hideRig = false; G.vm.visible = true; return r;
   };
   F.titleCam = (dt) => { F.titleT += dt; const s = F.titleSpot, a = -0.5 + Math.sin(F.titleT * 0.05) * 0.22, r = 9.5 + Math.sin(F.titleT * 0.037) * 1.2; const base = Math.atan2(s.cz - LAKE.z, s.cx - LAKE.x) + a; const x = s.x + Math.cos(base) * r, z = s.z + Math.sin(base) * r, y = Math.max(G.terrain.heightAt(x, z), 0) + 1.5 + Math.sin(F.titleT * 0.09) * 0.25; const c = G.camera; c.position.set(x, y, z); c.lookAt(s.x + (LAKE.x - s.x) * 0.06, y + 0.55, s.z + (LAKE.z - s.z) * 0.06); if (c.fov !== 46) { c.fov = 46; c.updateProjectionMatrix(); } c.updateMatrixWorld(); F.titleMoose?.update(dt, { speed: 0, action: Math.sin(F.titleT * 0.13) > 0.2 ? 'graze' : 'idle', t: F.titleT, headYaw: Math.sin(F.titleT * 0.21) * 0.4 }); };
@@ -89,6 +89,6 @@ export function createFlow(G) {
     }
   };
   /** Called every rendered frame. */
-  F.update = () => { if (G.state === 'play' && pr.picks > 0 && !modal && !P.locked && P.alive && !P.charging && !G.salt?.stuck && G.timeScale > 0.9 && !D.hold && G.combat.launches.every((r) => r.done || r.t > 2.2) && D.quiet > 1.5) F.perk(); if (F.room) F.room.update?.(G.rdt); };
+  F.update = () => { if (G.state === 'play' && pr.picks > 0 && !modal && !P.locked && P.alive && !P.charging && !G.salt?.stuck && !G.hud.fight && !G.hud.court && G.timeScale > 0.9 && !D.hold && G.combat.launches.every((r) => r.done || r.t > 2.2) && D.quiet > 1.5) F.perk(); if (F.room) F.room.update?.(G.rdt); };
   return F;
 }

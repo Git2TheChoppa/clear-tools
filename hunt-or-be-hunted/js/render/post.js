@@ -13,6 +13,14 @@ const FILM = { bloom: 0.1, vignette: 0.16, sharpen: 0.22, grain: 0.017 },
 const u4 = () => ({ value: new THREE.Vector4() }),
   tex = () => ({ value: null });
 
+/** The sun on polished metal is brighter than a half-float pixel can hold, and once it reads "infinite" every filter spreads it into a hard
+ *  square. So lit materials stop well above white, and sooner in the small mirror picture of the lake, whose camera hangs under the water. */
+function limitGlints() {
+  const chunk = THREE.ShaderChunk,
+    line = '\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(cameraPosition.y < -0.5 ? 4.0 : 64.0));';
+  if (!chunk.opaque_fragment.endsWith(line)) chunk.opaque_fragment += line;
+}
+
 /** The render targets it takes to develop one picture of a given size. The live view and the photo camera each keep a set. */
 class Chain {
   constructor() {
@@ -59,6 +67,7 @@ class Chain {
 export function create(G) {
   const r = G.renderer,
     Q = G.quality;
+  limitGlints();
   r.toneMapping = THREE.NoToneMapping;
   r.shadowMap.autoUpdate = false;
   r.setClearColor(0x000000, 0);

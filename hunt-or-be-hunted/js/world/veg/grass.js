@@ -97,7 +97,7 @@ void main(){
   float gloss = pow(clamp(dot(reflect(-uSunDir.xyz, N), V), 0.0, 1.0), 6.0) * (1.0 - far);
   vC.rgb = leafLight(a, thr, mix(0.4, 0.1, far), ao, N, V, uSunDir.xyz, S * sun, S * hill)
     + (a + thr * 0.3) * ambientLit(N) * ao * (1.0 - 0.5 * iQ.y) + S * sun * gloss * 0.022 * ao;
-  vC.a = 1.0 - far; vF = valleyFog(wp, cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  vC.rgb = lampLit(vC.rgb, wp); vC.a = 1.0 - far; vF = valleyFog(wp, cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }`;
 const FRAG = /* glsl */ `
 uniform sampler2D uLeafA; uniform vec2 uLeafSize; varying vec4 vC, vF; varying vec3 vT;

@@ -4,7 +4,7 @@ export function createCoach(G) {
   const did = (k) => { const s = seen(); s[k] = (s[k] || 0) + 1; if (cur === k) { cur = null; left = Math.min(left, 0); G.ui.hint?.(null); gap = 1.5; } }; const known = (k, n = 1) => (seen()[k] || 0) >= n;
   /** Offer a hint. Ignored if you already know it, or if another one is up. */
   const tip = (k, secs = 6, n = 1) => { if (cur || gap > 0 || known(k, n) || G.director.hold || P.locked || !G.director.day) return false; cur = k; left = secs; const s = seen(); s['shown ' + k] = (s['shown ' + k] || 0) + 1; if (s['shown ' + k] > 4) { cur = null; return false; } G.ui.hint?.(k); return true; };
-  E.on('player:charge:start', () => did('charge')); E.on('player:toss', () => did('toss')); E.on('player:kick', () => did('kick')); E.on('player:bellow', () => did('bellow')); E.on('eat', () => did('eat')); E.on('smell', () => did('sniff')); E.on('fight:lock', () => { cur = null; G.ui.hint?.('lock'); cur = 'lock'; left = 5; }); E.on('court:start', () => { G.ui.hint?.('dance'); cur = 'dance'; left = 4; }); E.on('toss:early', () => tip('toss', 4, 3));
+  E.on('player:charge:start', () => did('charge')); E.on('player:toss', () => did('toss')); E.on('player:kick', () => did('kick')); E.on('player:bellow', () => did('bellow')); E.on('eat', () => did('eat')); E.on('smell', () => did('sniff')); const first = (k, secs, n) => { const s = seen(), key = 'shown ' + k; if ((s[key] || 0) >= n) return; s[key] = (s[key] || 0) + 1; cur = k; left = secs; G.ui.hint?.(k); }; E.on('fight:lock', () => first('lock', 5, 3)); E.on('court:start', () => first('dance', 4, 3)); E.on('toss:early', () => tip('toss', 4, 3));
   let sprintT = 0, sneakT = 0, t = 0;
   return {
     did, tip,

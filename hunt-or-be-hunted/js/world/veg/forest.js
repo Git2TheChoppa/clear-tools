@@ -76,7 +76,7 @@ export class Forest {
     this.group.add(this.main.group);
     // shadows: real branches close by, one card per tree further off. The low tier has no cards, only trunks.
     const caster = (t) => (low ? t.trunk : t.lod[1]).n;
-    this.near = new Batches(this.lib.map(caster), mats.main, { cap: () => (low ? 300 : 110), depth: mats.depth });
+    this.near = new Batches(this.lib.map(caster), mats.main, { cap: () => (low ? 700 : 110), depth: mats.depth });
     this.group.add(this.near.group);
     this.cards = low ? null : impostors.casters(1800);
     if (this.cards) this.group.add(this.cards);

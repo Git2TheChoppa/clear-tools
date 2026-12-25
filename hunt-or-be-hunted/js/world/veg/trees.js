@@ -623,19 +623,20 @@ export const TREE = Object.fromEntries(TREES.map((t, i) => [t.id, i]));
 /** How many of them have their picture taken for the distance: one row each, see `imp` above. */
 export const IMPOSTORS = 16;
 
-/** Builds every tree at every level. Returns [{lod: [{off, n} x3], trunk, wide, tall, ...}]: trunk = the bare wood the simplest level starts with, wide and
- *  tall = the half width and height a picture of the tree needs. */
+/** Tree number i at one level. Every level grows from the same seed. */
+function grow(M, i, level) {
+  M.begin();
+  TREES[i].make(M, new RNG(500 + i * 17), level);
+  M.ao = 1;
+  M.ex = 0;
+  M.hue = 0.5;
+  return M.end();
+}
+/** Builds every tree at the two simpler levels. Returns [{lod: [{off, n} x3], trunk, wide, tall, ...}]: trunk = the bare wood the simplest level starts with,
+ *  wide and tall = the half width and height a picture of the tree needs. */
 export function growTrees(M) {
   return TREES.map((t, i) => {
-    const lod = [0, 1, 2].map((l) => {
-        M.begin();
-        t.make(M, new RNG(500 + i * 17), l);
-        M.ao = 1;
-        M.ex = 0;
-        M.hue = 0.5;
-        return M.end();
-      }),
-      { off, n } = lod[1], d = M.data;
+    const lod = [{ off: 0, n: 0 }, grow(M, i, 1), grow(M, i, 2)], { off, n } = lod[1], d = M.data;
     let wide = 0, tall = 0;
     for (let k = off * 32; k < (off + n) * 32; k += 8) {
       wide = Math.max(wide, Math.hypot(d[k], d[k + 2]));
@@ -644,5 +645,11 @@ export function growTrees(M) {
     let wood = 0;
     while (wood < lod[2].n && d[(lod[2].off + wood) * 32 + 7] < 8) wood++;
     return { ...t, lod, trunk: { off: lod[2].off, n: wood }, wide: wide * 1.02, tall: tall * 1.02 };
+  });
+}
+/** Adds the arm's-length level, two thirds of all model data. The low tier never shows it. */
+export function growNear(M, lib) {
+  lib.forEach((t, i) => {
+    t.lod[0] = grow(M, i, 0);
   });
 }

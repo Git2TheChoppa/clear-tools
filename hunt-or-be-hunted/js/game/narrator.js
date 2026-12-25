@@ -94,14 +94,17 @@ export function createNarrator(G) {
     if (!e.persona && !kin(e)) return; h.def = person(e); if (h.scent) h.scent = { ...h.scent, lines: h.def.scent };
   }
 
+  /** People knocked over by somebody in the air. rec.bowled also counts Dale, who did not notice. */
+  const pins = new WeakMap(), bowled = (r) => pins.get(r) || 0; E.on('bowling', ({ rec, target, hit }) => { if (hit?.absorb || target?.kind !== 'hunter') return; pins.set(rec, bowled(rec) + 1); today.bowled = target.name; });
+
   // ---------- the diary, for the paper ----------
   const log = (k, data) => { const L = D.day?.stats?.events; if (L && L.length < 140) L.push({ t: Math.round(D.day.t), k, ...data }); }; const diary = (type, k, data) => E.on(type, (e) => { const v = data(e || {}); if (v) log(k, v); });
-  diary('launch:end', 'launch', (r) => r.by === P && r.actor?.kind === 'hunter' && { id: disguised(r.actor) ? 'guest' : r.actor.def?.id, persona: r.actor.def?.persona, who: r.name, m: +r.dist.toFixed(1), h: +r.maxH.toFixed(1), air: +(r.airT || 0).toFixed(1), land: S.landing(r), on: landingKind(r.landing) === r.landing ? undefined : r.landing, how: r.kind, perfect: !!r.perfect, bowled: r.bowled || 0, combo: r.combo || 0, sneaky: !!r.sneaky });
+  diary('launch:end', 'launch', (r) => r.by === P && r.actor?.kind === 'hunter' && { id: disguised(r.actor) ? 'guest' : r.actor.def?.id, persona: r.actor.def?.persona, who: r.name, m: +r.dist.toFixed(1), h: +r.maxH.toFixed(1), air: +(r.airT || 0).toFixed(1), land: S.landing(r), on: landingKind(r.landing) === r.landing ? undefined : r.landing, how: r.kind, perfect: !!r.perfect, bowled: bowled(r), combo: r.combo || 0, sneaky: !!r.sneaky });
   diary('launch:end', 'goose', (r) => r.by === P && r.actor?.kind === 'goose' && { m: +r.dist.toFixed(1) }); diary('goose:steal', 'robbed', ({ item }) => ({ what: item?.noun || item?.name || NOUN[item] })); diary('record', 'record', ({ d, r }) => ({ m: +d.toFixed(1), who: r?.name })); diary('avenged', 'avenged', ({ hunter: h }) => ({ who: h?.name }));
   diary('player:hurt', 'hurt', ({ by, kind, dmg }) => dmg >= 4 && { who: by?.name, id: by?.def?.id || by?.kind, how: kind }); diary('bullet:deflect', 'deflect', ({ b }) => ({ who: b?.by?.name })); diary('backup', 'backup', ({ n }) => ({ n })); diary('boss', 'boss', ({ hunter: h }) => ({ who: h?.name, id: h?.def?.id })); diary('predator:down', 'predator', ({ actor }) => ({ what: actor?.kind }));
   diary('fight:win', 'rival', ({ rival: a }) => ({ who: a?.name, zone: a?.rival?.t, won: true })); diary('fight:lose', 'rival', ({ rival: a, fled }) => ({ who: a?.name, zone: a?.rival?.t, won: false, fled: !!fled })); diary('territory:claim', 'land', ({ t, from }) => ({ zone: t, who: from })); diary('fight:truce', 'truce', ({ hunter: h }) => ({ who: h?.name }));
   diary('family:join', 'cow', ({ cow }) => ({ who: (cow?.cow || cow)?.name })); diary('court:lose', 'snub', ({ cow }) => ({ who: (cow?.cow || cow?.def || cow)?.name })); diary('court:draw', 'cutin', ({ by }) => ({ who: by?.name })); diary('family:born', 'calf', ({ calf, cow }) => ({ who: calf?.name, mother: cow?.name })); diary('calf:launch', 'prodigy', ({ calf, hunter: h }) => ({ who: calf?.name, hit: h?.name })); diary('family:lost', 'lost', ({ calf }) => calf && { who: calf.name });
-  diary('prop:smash', 'smash', ({ name }) => ({ what: name || 'something' })); diary('loot', 'loot', ({ item }) => ({ id: item?.id, what: item?.noun })); diary('car:alarm', 'alarm', () => ({}));
+  diary('prop:smash', 'smash', ({ name }) => ({ what: name || 'something' })); diary('loot', 'loot', ({ item }) => ({ id: item?.id, what: item?.noun })); diary('car:alarm', 'alarm', () => ({})); diary('wild:mock', 'mock', ({ actor: a }) => a?.kind === 'hunter' && { who: a.name }); diary('bear:rubbed', 'rub', () => ({}));
   diary('lick', 'lick', ({ n, thing }) => ({ n, what: thing?.name })); diary('lick:stuck', 'stuck', () => ({})); diary('selfie', 'selfie', (p) => ({ what: p.title, name: p.name, fans: p.fans, likes: p.likes, with: p.who }));
   /** What the paper cannot work out from single events: the weather, what he ate, what he was wearing at bedtime. */
   E.on('day:end', () => { queue = []; hangUp('late'); const st = D.day?.stats; if (!st) return; st.kg = Math.max(0, P.mass - (st.kg0 ?? P.mass)); st.wearing = pr.loot.slice(); const [sky, n] = Object.entries(today.sky).sort((a, b) => b[1] - a[1])[0] || [, 0]; st.sky = today.storm ? 'storm' : n > 100 ? sky : undefined; });
@@ -110,8 +113,8 @@ export function createNarrator(G) {
   E.on('day:start', ({ season: s, year: y, list, coldOpen }) => {
     const run = G.run, m = memo(), key = SEASON[s], later = key + Math.min(y, s ? 3 : 4); R = new RNG((run.seed ^ Math.imul(run.stats.days * 7 + run.gen * 131 + 5, 0x9e3779b1)) >>> 0);
     queue = []; call = null; was = {}; free = G.real + 5; ends = own = G.real; guest = busy = still = talk = 0; chat = G.real + 26; today = { not: {}, launches: 0, eats: 0, sky: {}, flew: {} }; cast(list, run, R.fork('cast'), (m.cast ??= {})); if (!coldOpen) lead(key, y > 1 && LINES[later] ? later : key); lead('wallow');
-    const early = { planned: true, delay: 9.5, ttl: 14, prio: 8, tag: 'opening' };
-    if (run.daily) { if (!twist()) offer('daily', early); } else if (run.gen > 1 && m.heir !== run.gen) { m.heir = run.gen; offer('heir', { ...early, vars: { gen: run.gen, moose: run.name } }); } else if (run.gen === 1 && y === 1 && s === 0) offer('bull_' + run.bull, early); else if (m.grown) offer('calf_grown', early); m.grown = false;
+    if (run.daily) return; const early = { planned: true, delay: 9.5, ttl: 14, prio: 8, tag: 'opening' };       // the twist of the day has its own opening
+    if (run.gen > 1 && m.heir !== run.gen) { m.heir = run.gen; offer('heir', { ...early, vars: { gen: run.gen, moose: run.name } }); } else if (run.gen === 1 && y === 1 && s === 0) offer('bull_' + run.bull, early); else if (m.grown) offer('calf_grown', early); m.grown = false;
   });
   E.on('calf:grown', () => { memo().grown = true; });
 
@@ -135,9 +138,9 @@ export function createNarrator(G) {
     if (d >= 200) add('m200', 175); else if (d >= 100) add('m100', 160); else if (d >= 75) add('m75', 120); else if (d >= 50) add('m50', 80); else if (d > 33) add(mood('far'), 26); else if (d < 6.5 && where === 'ground') add('short', 45); if (r.maxH > 9.5) add('high', 34);
     if (r.landing === 'outhouse') add('on_outhouse', 200); else if (where === 'potty') add('potty', 200); else { if (LINES['on_' + r.landing]) add('on_' + r.landing, 125); if (where === 'tent' || where === 'vehicle') add(where, 80); else if (where === 'roof') add('roof', 85); else if (where === 'water') { add('water', 42); if (today.water > 2) add('water_n', 34, { n: today.water }); } else if (where === 'tree') { add('tree', 55); if (today.tree > 2) add('tree_n', 40, { n: today.tree }); } }
     if (r.kind === 'kick') add('kick', 60); else if (r.kind === 'swipe') add('swipe', 40); else if (r.kind === 'trample') add('trample', 60); else if (r.kind === 'bullet') add('ownbullet', 150);
-    if (r.bowled) add('bowl', 95, { target: today.bowled }); if (r.combo > 1) add('combo' + Math.min(5, r.combo), 22 + r.combo * 16, { n: r.combo }); if (r.perfect) add('perfect', 26); if (today.flew[r.name] > 1) add('again', 75); if (r.sneaky) add('sneaky', 30); if (P.effects.drunk > 0) add('drunk', 70); if (family('calf', 22)) add('calf_saw', 34);
+    if (bowled(r)) add('bowl', 95, { target: today.bowled }); if (r.combo > 1) add('combo' + Math.min(5, r.combo), 22 + r.combo * 16, { n: r.combo }); if (r.perfect) add('perfect', 26); if (today.flew[r.name] > 1) add('again', 75); if (r.sneaky) add('sneaky', 30); if (P.effects.drunk > 0) add('drunk', 70); if (family('calf', 22)) add('calf_saw', 34);
     const at = r.actor.pos, dent = where === 'ground' && memo().dents?.find((q) => dist2(q.x, q.z, at.x, at.z) < 3.5 && q.who !== r.name); if (dent) add('samespot', 80, { prev: dent.who });
-    const tw = twist(); if (tw) add('up_' + tw, 90, { who: r.name }); if (tw === 'league' && (r.bowled > 2 || r.combo > 3)) add('strike', 400);
+    const tw = twist(); if (tw) add('up_' + tw, 90, { who: r.name }); if (tw === 'league' && (bowled(r) > 2 || r.combo > 3)) add('strike', 400);
     if (id === 'gary') { if (n > 1 && tw !== 'gary') add('gary' + Math.min(7, n), 95, { n }); } else if (!disguised(r.actor)) { add('down_' + id, def.generic ? 16 : 62, { closed: D.day.season ? 'closed' : null }); if (kin(r.actor)) add('down_kin', 75, { m: whole(d), who: r.name, elder: HUNTERS[id].name }); } if (today.launches === 1 && G.run.stats.days) add('firstToday', 60); add(mood('launch'), 24); return L;
   }
   const told = new WeakSet();
@@ -147,7 +150,7 @@ export function createNarrator(G) {
     const [key, , vars] = R.weighted(list, (q) => q[1] ** 1.6); offer(key, { prio: 5 + clamp(top / 60, 0.3, 2.5), delay: where === 'tree' ? 0.3 : 0.5, ttl: 6, vars, tag: 'launch', she: isShe(r.actor), ready: landed });
   }
   const landed = () => G.combat.launches.every((q) => q.done || q.landing || q.by !== P);
-  E.on('launch:start', (r) => { if (r.by === P && r.actor?.kind === 'hunter') { today.best = G.save.data.records.launch || 0; today.bestWho = G.save.data.records.launchName || 'Somebody'; } }); E.on('bowling', ({ target }) => { today.bowled = target?.name; }); E.on('launch:land', comment);
+  E.on('launch:start', (r) => { if (r.by === P && r.actor?.kind === 'hunter') { today.best = G.save.data.records.launch || 0; today.bestWho = G.save.data.records.launchName || 'Somebody'; } }); E.on('launch:land', comment);
   E.on('launch:end', (r) => { comment(r); if (r.by !== P || r.actor?.kind !== 'hunter' || !G.run) return; const p = r.actor.pos, L = (memo().dents ??= []); L.push({ x: Math.round(p.x), z: Math.round(p.z), who: r.name, m: Math.round(r.dist), day: G.run.stats.days }); if (L.length > 14) L.shift(); if (r.actor.def?.id === 'gary') memo().gary = { how: S.landing(r), m: Math.round(r.dist) }; });
   on('avenged', ({ hunter: h }) => offer('avenged', { prio: 10, delay: 2.4, ttl: 12, planned: true, tag: 'launch', vars: { who: h?.name } })); on('challenge:beaten', ({ challenge: c }) => offer('challenge', { prio: 9, delay: 1, ttl: 10, vars: { who: c?.name, m: tenths(c?.dist || 0) } }));
   on('list:clear', () => offer('clear', { prio: 8, delay: 5.5, ttl: 12, vars: { n: D.day.list.length } })); on('day:perfect', () => offer('perfectday', { prio: 9, delay: 7, ttl: 14 }));
@@ -181,6 +184,16 @@ export function createNarrator(G) {
   });
   on('car:alarm', () => every('alarm', 60) && offer('alarm', { prio: 6, delay: 1.6, ttl: 6 })); E.on('perk', () => maybe(0.4, 'perk', { prio: 5, delay: 1, ttl: 8 })); on('antler:shed', ({ last }) => offer(last ? 'shed_last' : 'shed', { prio: 9, delay: 1, ttl: 8 })); on('bounty', ({ bounty: b }) => offer('bounty', { prio: 5, delay: 5.5, ttl: 8, vars: { money: b?.money, extra: b?.extra } }));
   on('loot', ({ item, lost }) => { const full = lost && R.chance(0.4); offer(full ? 'loot_full' : 'loot_' + item?.id, { prio: 5.2, delay: 1.4, ttl: 14, tag: 'loot', ready: landed, vars: { n: pr.loot.length, season: SEASON[D.day.season] } }); });
+
+  // ---------- everything small and alive ----------
+  /** Who calls, and how -> what there is to say about it. The first time is always worth a remark, after that once a day at most. */
+  const WILD = { 'geese late': 'geese', 'loon wail': 'loon', 'loon yodel': 'loon', 'loon tremolo': 'loon_alarm', 'owl hoot': 'owl', 'duck flush': 'ducks', 'duck worry': 'brood', 'beaver slap': 'beaver', 'frog jump': 'frog', 'squirrel scold': 'squirrel', 'squirrel cone': 'cone', 'mosquito hum': 'mosquito', 'finch burst': 'finches', 'trout jump': 'trout' };
+  on('wild:call', ({ kind, mood, level = 1, x, z }) => {
+    const key = WILD[`${kind} ${mood}`], k = 'heard ' + key; if (!key || level < 0.3 || G.real < (today.wild || 0) || D.quiet < 3 || dist2(x, z, P.pos.x, P.pos.z) > 100) return;
+    const debut = unsaid(k); if (!debut && !(R.chance(0.2) && every(k, 1e4))) return; today.wild = G.real + 30; offer(key, { prio: debut ? 5 : 3, delay: 0.8, ttl: 7, tag: 'wild', once: k, ready: () => D.quiet > 3 });
+  });
+  let bird = false; on('wild:perch', ({ on: sits }) => { bird = !!sits; if (bird && every('perch', 200)) offer('perch', { prio: 4, delay: 1.4, ttl: 8, ready: () => bird }); });
+  on('wild:mock', ({ actor: a }) => a?.kind === 'hunter' && every('raven', 90) && (unsaid('mocked') || R.chance(0.6)) && offer('raven', { prio: 5, delay: 0.9, ttl: 12, once: 'mocked', vars: { who: a.name }, she: isShe(a), ready: () => !!a.body })); on('bear:rubbed', () => offer('bear_rub', { prio: 8, delay: 1.4, ttl: 9 }));
 
   // ---------- where and when ----------
   on('zone', ({ t }) => unsaid('zone ' + t) && (t || G.run.stats.days) && offer('zone' + t, { prio: 3, delay: 1, ttl: 9, tag: 'place', once: 'zone ' + t })); on('thunder', ({ delay = 1 }) => (today.storm = true) && every('thunder', 1e4) && offer('thunder', { prio: 4, delay: delay + 0.8, ttl: 6 }));

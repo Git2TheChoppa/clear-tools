@@ -57,7 +57,7 @@ const A = {
   charge(p, a) { const k = a.kind === 'bear' ? 0.35 : 1; p.neck = p.neck * 0.5 - (k < 1 ? 0.12 : 0.6); p.head = p.head * 0.3 - (k < 1 ? -0.1 : 0.66); p.y -= 0.035 * a.g; p.pitch -= 0.03; p.wide = 1; p.cross = 0.3; p.earL = p.earR = -1; p.jaw += k < 1 ? 0.5 : 0.08; p.lip += k < 1 ? 0.6 : 0; },
   lock(p, a) {
     const { T, st, g, rnd } = a, push = clamp(st.push || 0, -1, 1), on = max(0, push), off = max(0, -push), n = noise2(T * 0.9 + rnd * 7, 2), n2 = noise2(T * 1.3, 9 + rnd), shiver = sin(T * 33) * 0.004;
-    p.neck = -0.7 + 0.05 * n + shiver; p.head = -0.82 + 0.08 * n2 - 0.06 * on; p.headRoll = 0.2 * n; p.neckYaw = 0.17 * n2; p.headYaw = 0; p.y -= (0.09 + 0.05 * abs(push)) * g; p.pitch += -0.07 - 0.05 * on + 0.04 * off; p.z -= (0.13 * push + 0.03 * n) * g; p.roll += 0.05 * n; p.arch += 0.07 * on - 0.02 + shiver * 2; p.bend += 0.07 * n2;
+    p.neck = -0.7 + 0.05 * n + shiver + a.pitch * 0.42; p.head = -0.82 + 0.08 * n2 - 0.06 * on + a.pitch * 0.62; p.headRoll = 0.2 * n; p.neckYaw = 0.17 * n2; p.headYaw = 0; p.y -= (0.09 + 0.05 * abs(push)) * g; p.pitch += -0.07 - 0.05 * on + 0.04 * off; p.z -= (0.13 * push + 0.03 * n) * g; p.roll += 0.05 * n; p.arch += 0.07 * on - 0.02 + shiver * 2; p.bend += 0.07 * n2;
     p.stand(FL, 0.11 * g, (-0.12 - 0.12 * off + 0.12 * on) * g); p.stand(FR, 0.11 * g, (-0.02 - 0.18 * off + 0.22 * on) * g); p.stand(HL, 0.09 * g, (0.13 + 0.2 * on - 0.1 * off) * g); p.stand(HR, 0.09 * g, (0.28 + 0.1 * on - 0.12 * off) * g); p.wide = 1; p.earL = p.earR = -0.9; p.jaw += 0.06 + 0.05 * n; p.tail += 0.3;
   },
   kick(p, a) {

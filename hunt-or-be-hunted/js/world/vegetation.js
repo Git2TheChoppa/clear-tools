@@ -9,7 +9,7 @@ import { noiseTexture } from '../render/noisetex.js';
 import { buildAtlas } from './veg/atlas.js';
 import { buildBark } from './veg/bark.js';
 import { Mesher } from './veg/mesher.js';
-import { growTrees } from './veg/trees.js';
+import { growTrees, growNear } from './veg/trees.js';
 import { growPlants } from './veg/undergrowth.js';
 import { vegMaterials } from './veg/material.js';
 import { Impostors } from './veg/impostor.js';
@@ -26,13 +26,14 @@ const SUN_STEP = 420; // plants whose sunlit height is refreshed per frame while
 const HIDES = { spruce: 0.3, black: 0.24, pine: 0.1, birch: 0.07, aspen: 0.06, apple: 0.12, snag: 0.02, burnt: 0.02 };
 
 export async function create(G) {
-  const breathe = () => new Promise((r) => setTimeout(r, 0)), scale = () => ({ low: 0.5, medium: 0.75 })[G.quality.tier] ?? 1;
+  const breathe = () => new Promise((r) => setTimeout(r, 0)), scale = () => ({ low: 0.5, medium: 0.6875 })[G.quality.tier] ?? 1;
   // ---- models ----
-  const M = new Mesher(), lib = growTrees(M), plants = growPlants(M);
+  let models = new Mesher();
+  const lib = growTrees(models), plants = growPlants(models);
   await breathe();
   // ---- pictures ---- uniforms rather than textures, so that all materials see it when one is painted again for a better quality tier
   const tex = {
-    store: { value: M.texture() },
+    store: { value: null },
     grain: { value: noiseTexture(G) },
     leafA: { value: null },
     leafB: { value: null },
@@ -41,8 +42,18 @@ export async function create(G) {
     uVegCam: { value: new THREE.Vector4() },
   };
   let painted = 0, atlas = null, bark = null, mats = null, impostors = null, tier = '', recipe = '', rebuilt = true;
+  /** Hand the models to the graphics card, with the arm's-length trees unless the tier has no use for them. */
+  function upload() {
+    if (!models) return;
+    const near = G.quality.tier !== 'low';
+    if (near) growNear(models, lib);
+    tex.store.value?.dispose();
+    tex.store.value = models.texture();
+    if (near) models = null; // complete
+  }
   async function paint(pause) {
     if (painted >= scale()) return;
+    upload();
     const old = [atlas, bark];
     painted = scale();
     atlas = buildAtlas(G, painted);
@@ -85,6 +96,7 @@ export async function create(G) {
       pics.dispose();
     }
   }
+  await paint(false); // the tier may have changed while we were busy
   equip();
   G.events.on('quality', async () => {
     if (G.quality.tier === tier) return;
