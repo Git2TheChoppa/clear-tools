@@ -17,8 +17,8 @@ export function createViewfinder(G) {
       }
       return n;
     },
-    /** Nothing solid between the two, and no ground. */
-    clear(ax, ay, az, bx, by, bz, gap = 0.6) { const x = bx - ax, y = by - ay, z = bz - az, d = Math.hypot(x, y, z) || 1; return !G.colliders.raycast(ax, ay, az, x / d, y / d, z / d, d - gap) && !(G.terrain.raycast(ax, ay, az, x / d, y / d, z / d, d - gap) >= 0); },
+    /** Nothing solid between the two, and no ground. thick = how wide a gap it takes. */
+    clear(ax, ay, az, bx, by, bz, gap = 0.6, thick = 0) { const x = bx - ax, y = by - ay, z = bz - az, d = Math.hypot(x, y, z) || 1; return !G.colliders.raycast(ax, ay, az, x / d, y / d, z / d, d - gap, { r: thick }) && !(G.terrain.raycast(ax, ay, az, x / d, y / d, z / d, d - gap) >= 0); },
     /** Is there sky or at least open air behind the second point, seen from the first? */
     open(ax, ay, az, bx, by, bz, far = 90) { const x = bx - ax, y = by - ay, z = bz - az, d = Math.hypot(x, y, z) || 1, ex = bx + (x / d) * 14, ey = by + (y / d) * 14, ez = bz + (z / d) * 14; return !(G.terrain.raycast(bx, by, bz, x / d, y / d, z / d, far) >= 0) && V.leaves(bx, by, bz, ex, ey, ez) === 0; },
     /** -1 looking straight into the sun, 1 with the sun behind you, near 0 when there is none to speak of. */
