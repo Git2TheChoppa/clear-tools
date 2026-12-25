@@ -2,21 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hunt or Be Hunted</title>
+<title>Hunt or be Hunted</title>
 <meta name="claude:search" content="A first-person 3D game where you are a bull moose. Charge and launch hunters with your antlers before they shoot you, fight rival bulls for territory, court cows, raise calves and carry on as your heir when you get mounted on a wall. Realistic forest, dry comedy, roguelite moose RPG.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=National+Park:wght@400..800&family=Newsreader:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Noto+Serif+Display:wdth,wght@62.5,800&family=Manufacturing+Consent&display=swap">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
-<canvas id="game" tabindex="0" aria-label="Hunt or Be Hunted game view"></canvas>
-<div id="boot"><div class="boot-in"><h1>Hunt or Be Hunted</h1><p id="boot-label">Waking up the valley</p><div class="bar"><i id="boot-bar"></i></div><p id="boot-fact">A bull moose can run 35 miles an hour. You cannot.</p></div></div>
+<canvas id="game" tabindex="0" aria-label="Hunt or be Hunted game view"></canvas>
+<div id="boot"><div class="boot-in">
+<svg class="logo" viewBox="0 0 600 380" role="img" aria-label="Hunt or be Hunted"><text x="-18" y="160" font-size="224.8" textLength="619.8" lengthAdjust="spacingAndGlyphs">HUNT</text><text x="185.4" y="241.5" font-size="78" textLength="229.2" lengthAdjust="spacingAndGlyphs">OR BE</text><text x="-12.2" y="377" font-size="153.1" textLength="618" lengthAdjust="spacingAndGlyphs">HUNTED</text><rect x="0" y="209" width="168" height="10" rx="5"/><rect x="432" y="209" width="168" height="10" rx="5"/></svg>
+<div class="trail"><i id="boot-bar"></i></div><p id="boot-label" role="status">Waking up the valley</p><p id="boot-fact">A bull moose can run 35 miles an hour. You cannot.</p><button type="button" onclick="location.reload()">Try again</button></div></div>
+<link rel="stylesheet" href="css/hud.css"><link rel="stylesheet" href="css/screens.css">
 <script>
-{ const b = document.getElementById('boot'), bar = document.getElementById('boot-bar'), lab = document.getElementById('boot-label');
-  window.hobhProgress = (p, t) => { bar.style.width = Math.round(p * 100) + '%'; if (t) lab.textContent = t; };
-  window.hobhReady = () => { b.classList.add('done'); setTimeout(() => b.remove(), 900); };
-  window.hobhFail = (e) => { lab.textContent = 'This browser could not start the 3D view. Try a recent Chrome, Edge, Safari or Firefox with hardware acceleration on.'; }; }
+{ const $ = (id) => document.getElementById(id), boot = $('boot'), fact = $('boot-fact'); let turn = 0;
+  import('./js/content/lines.js').then(({ FACTS }) => { if (boot.classList.contains('failed')) return; let i = Math.floor(Math.random() * FACTS.length); const next = () => { fact.textContent = FACTS[i++ % FACTS.length]; }; next(); turn = setInterval(next, 5500); }).catch(() => {});
+  window.hobhProgress = (p, t) => { $('boot-bar').style.width = Math.round(p * 100) + '%'; if (t) $('boot-label').textContent = t; };
+  window.hobhReady = () => { clearInterval(turn); boot.classList.add('done'); setTimeout(() => boot.remove(), 900); };
+  window.hobhFail = () => { clearInterval(turn); boot.classList.add('failed'); $('boot-label').textContent = 'The valley did not load'; fact.textContent = 'The 3D view could not start in this browser. A recent Chrome, Edge, Safari or Firefox with hardware acceleration switched on should do it.'; }; }
 </script>
 <script type="module" src="js/main.js"></script>
 </body>

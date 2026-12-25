@@ -15,6 +15,8 @@ import { createCombat } from './game/combat.js';
 import { createProgression } from './game/progression.js';
 import { createInteract } from './game/interact.js';
 import { createDirector } from './game/director.js';
+import { createDaily } from './game/daily.js';
+import { createLamps } from './render/lamps.js';
 import { createTrailcam } from './game/trailcam.js';
 import { createReplay } from './game/replay.js';
 import { createSenses } from './game/senses.js';
@@ -61,11 +63,11 @@ async function boot() {
   await progress(0.38, 'Combing the moose'); G.creatures = await load('creatures', () => import('./actors/creatures.js'), stubs.creatures);
   await progress(0.44, 'Issuing hunting licences'); G.humans = await load('humans', () => import('./actors/humans.js'), stubs.humans); remember(G.humans);
   await progress(0.47, 'Polishing your antlers'); G.viewmodel = await load('viewmodel', () => import('./actors/viewmodel.js'), stubs.viewmodel);
-  await progress(0.5, 'Pitching tents'); G.props = await load('props', () => import('./world/props.js'), stubs.props); G.fx = (await import('./render/fx.js')).create(G);
+  await progress(0.5, 'Pitching tents'); G.props = await load('props', () => import('./world/props.js'), stubs.props); G.fx = (await import('./render/fx.js')).create(G); G.lamps = createLamps(G);
   await progress(0.55, 'Tuning the banjo'); G.audio = await load('audio', () => import('./audio/audio.js'), aiStubs.audio);
   G.player = createPlayer(G); G.progression = createProgression(G); G.combat = createCombat(G); G.interact = createInteract(G);
   G.ai = { hunters: await load('hunters', () => import('./ai/hunters.js'), aiStubs.hunters), moose: await load('moose', () => import('./ai/moose.js'), aiStubs.moose), predators: await load('predators', () => import('./ai/predators.js'), aiStubs.predators), goose: await load('goose', () => import('./ai/goose.js'), aiStubs.goose) };
-  G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', () => import('./world/wildlife.js'), aiStubs.wildlife); G.trophies = await load('trophies', () => import('./game/trophies.js'), aiStubs.trophies); G.ui = await load('ui', () => import('./ui/ui.js'), uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.wanted = createWanted(G); G.sites = createSites(G); G.mayor = createMayor(G); G.selfie = createSelfie(G); G.salt = createSalt(G); G.progression.recompute();
+  G.daily = createDaily(G); G.director = createDirector(G); G.trailcam = createTrailcam(G); G.replay = createReplay(G); G.wildlife = await load('wildlife', () => import('./world/wildlife.js'), aiStubs.wildlife); G.trophies = await load('trophies', () => import('./game/trophies.js'), aiStubs.trophies); G.ui = await load('ui', () => import('./ui/ui.js'), uiStub.create); G.senses = createSenses(G); G.hudModel = createHud(G); G.narrator = createNarrator(G); G.flow = createFlow(G); G.coach = createCoach(G); G.wanted = createWanted(G); G.sites = createSites(G); G.mayor = createMayor(G); G.selfie = createSelfie(G); G.salt = createSalt(G); G.progression.recompute();
   registerFood(); addEventListener('resize', () => G.quality.resize()); G.quality.resize(); G.events.emit('quality', G.quality); globalThis.claude?.hot?.snapshot?.(() => ({ v: 1 }));
   const free = G.params.has('scene'), warm = G.params.has('nowarm') ? null : createWarmup(G); G.ready = () => (warm ? wait(warm) : null); if (!free) G.flow.run(); await progress(0.6, 'Shaders. It is always shaders'); await warm?.start((k) => progress(0.6 + 0.4 * k)); if (free) await warm?.done();
   await progress(1, 'Ready'); if (G.params.has('dev') || G.params.has('auto')) globalThis.G = G; globalThis.hobhReady?.();
@@ -93,7 +95,7 @@ G.step = (rdt, { render = !G.noRender } = {}) => {
   if (playing && G.state === 'play') { const n = dt > 0.034 ? Math.ceil(dt / 0.034) : 1, h = dt / n; for (let i = 0; i < n; i++) { G.player.update(h); G.player.locked?.update?.(h); G.interact.update(h); G.director.update(h); G.ai.hunters.update(h); G.ai.moose.update(h); G.ai.predators.update(h); for (const a of G.actors.slice()) if (!a.removed) a.update(h); G.physics.update(h); G.combat.update(h); G.progression.update(h); G.replay.record(h); if (i < n - 1) { G.input.look.x = G.input.look.y = 0; } } G.trailcam.update(); G.senses.update(dt); G.hudModel.update(dt); G.coach.update(dt); G.wanted.update(dt); G.sites.update(); G.selfie.update(dt); G.salt.update(dt); }
   else if (G.state === 'title') G.flow.titleCam(rdt); else if (G.state === 'modal' && !G.replay.stage) G.player._sync(0);
   runTasks(playing ? dt : 0, rdt); G.flow.update();
-  if (render) { G.sky.update(dt); G.ground.update?.(dt); G.veg.update?.(dt); G.creatures.update?.(dt); G.humans.update?.(dt); G.props.update?.(dt); G.wildlife.update?.(dt); G.senses.draw(dt); G.fx.update(dt); if (G.vm.visible) G.viewmodel.update(dt, G.replay.stage?.ghost || G.player); G.audio.update?.(rdt); G.ui.update(rdt); G.post.update?.(rdt); G.renderer.info.reset(); const room = !G.replay.stage && G.flow.room; if (room?.scene) G.post.render({ scene: room.scene, camera: room.camera, vm: false, overlay: false }); else G.post.render(); G.replay.capture(); G.quality.tick(rdt); }
+  if (render) { G.sky.update(dt); G.ground.update?.(dt); G.veg.update?.(dt); G.creatures.update?.(dt); G.humans.update?.(dt); G.props.update?.(dt); G.wildlife.update?.(dt); G.senses.draw(dt); G.fx.update(dt); G.lamps.update(rdt); if (G.vm.visible) G.viewmodel.update(dt, G.replay.stage?.ghost || G.player); G.audio.update?.(rdt); G.ui.update(rdt); G.post.update?.(rdt); G.renderer.info.reset(); const room = !G.replay.stage && G.flow.room; if (room?.scene) G.post.render({ scene: room.scene, camera: room.camera, vm: false, overlay: false }); else G.post.render(); G.replay.capture(); G.quality.tick(rdt); }
   else { G.sky.update(dt); G.ui.update(rdt); }
   G.input.end();
 };

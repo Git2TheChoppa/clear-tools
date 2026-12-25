@@ -31,6 +31,7 @@ export const G = {
     uWeather: v4(),            // x snow cover, y wetness, z rain, w snowfall
     uSeason: v4(1, 0, 0, 0),   // blend weights autumn, winter, spring, summer
     uPlayerP: v4(),            // xyz player ground position, w speed
+    uLampP: v4(), uLampD: v4(0, 0, -1, 0.9), uLampQ: v4(), uLampE: v4(0, 0, -1, 0.9), // two headlamps (render/lamps.js): xyz position, w power | xyz direction, w cosine of the cone
   },
 
   // Plain-data HUD model. Game code writes it every frame, ui/ only reads it. Shape at the top of js/game/hud.js

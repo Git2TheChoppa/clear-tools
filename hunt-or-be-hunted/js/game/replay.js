@@ -4,6 +4,7 @@
 import { Quaternion, Euler, Vector3 } from 'three';
 import { clamp, lerp, damp, smooth, wrapPi, noise2, fwdX, fwdZ } from '../core/math.js';
 import { SUN } from '../world/sky/orbit.js';
+import { createViewfinder } from './viewfinder.js';
 
 const RATE = 1 / 40, BEFORE = 2.3, LONGEST = 7, KEEP = 6, EXTRAS = 3;      // seconds between memories, how far back they go, the longest flight worth filming, clips kept per day, bystanders with a part
 const mixAngle = (a, b, k) => a + wrapPi(b - a) * k, QA = new Quaternion(), QB = new Quaternion(), TURN = new Euler(0, 0, 0, 'YXZ');
@@ -16,7 +17,7 @@ const daylight = (tod, season) => clamp(tod, SUN[season].rise + 2, SUN[season].s
 export function createReplay(G) {
   const P = G.player, E = G.events;
   const R = { clips: [], stage: null };
-  const past = [], said = []; let acc = 0, live = null, last = null;
+  const past = [], said = [], view = createViewfinder(G); let acc = 0, live = null, last = null;
 
   // ---------- remembering ----------
   const me = () => { const c = G.camera, p = c.position, q = c.quaternion, m = { t: G.time, x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.charging ? P.chargeYaw : P.yaw, low: P.charging ? 1 : P.windup, action: P.charging ? 'charge' : P.speed > 7 ? 'run' : P.speed > 0.4 ? 'walk' : 'idle', look: P.yaw, gait: P.gait, ex: p.x, ey: p.y, ez: p.z, q: [q.x, q.y, q.z, q.w], fov: c.fov / (c.aspect < 0.8 ? 1.12 : 1) }; for (const k of BODY) m[k] = P[k] || 0; for (const k of STATE) m[k] = P[k]; return m; };
@@ -52,15 +53,13 @@ export function createReplay(G) {
   R.forPhoto = (photo) => R.clips.find((c) => c.rec === photo?.rec) || R.clips[0] || null;
 
   // ---------- finding a bush with a view ----------
-  /** Branches in the way: trees whose crown the line of sight passes through. */
-  const twigs = (x, y, z, vx, vy, vz, d) => { let n = 0; for (let q = 1.2; q < d - 1; q += 2.4) { const k = q / d, px = x + vx * k, py = y + vy * k, pz = z + vz * k; for (const it of G.colliders.query(px, pz, 1.9)) if (it.kind === 'tree' && py > it.y + 0.7 && py < it.y + it.h) { n += q < 6 ? 2 : 1; break; } } return Math.min(3, n); };
   function scout(c) {
     if (c.spot) return c.spot; const main = c.cast[0], n = main.poses.length, a = c.mine.find((q) => q.t >= c.at) || c.mine[c.mine.length - 1], at = (i) => { const p = main.poses[Math.min(n - 1, i)]; return [p[6], p[7], p[8]]; };
     const land = Math.max(4, main.times.findIndex((t) => t >= c.land)), marks = [[a.x, a.y + 1.5, a.z], at(0), at(land >> 2), at(land >> 1), at((land * 3) >> 2), at(land)]; const [ex, , ez] = marks[5], dx = ex - a.x, dz = ez - a.z, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len; let best = null;
     for (let i = 0; i < 46; i++) {
       const side = i % 2 ? 1 : -1, along = 0.12 + 0.62 * ((i * 0.618) % 1), off = 6.5 + 9 * ((i * 0.383) % 1) + len * 0.1; const x = a.x + ux * len * along - uz * side * off, z = a.z + uz * len * along + ux * side * off; if (Math.hypot(x, z) > 452) continue;
       const g = Math.max(G.terrain.heightAt(x, z), G.terrain.waterHeightAt(x, z), -1e3), y = g + 1.1 + 1.6 * ((i * 0.271) % 1); let s = 0;
-      marks.forEach(([mx, my, mz], j) => { const vx = mx - x, vy = my - y, vz = mz - z, d = Math.hypot(vx, vy, vz) || 1; const clear = G.colliders.raycast(x, y, z, vx / d, vy / d, vz / d, d - 0.5) ? 0 : G.terrain.raycast(x, y, z, vx / d, vy / d, vz / d, d - 0.6) >= 0 ? 0 : 1; s += clear * (j < 2 ? 1.6 : 1) - (d < 4 ? 0.8 : 0) - twigs(x, y, z, vx, vy, vz, d) * (j < 2 ? 0.8 : 0.5); });
+      marks.forEach(([mx, my, mz], j) => { const vx = mx - x, vy = my - y, vz = mz - z, d = Math.hypot(vx, vy, vz) || 1; const clear = G.colliders.raycast(x, y, z, vx / d, vy / d, vz / d, d - 0.5) ? 0 : G.terrain.raycast(x, y, z, vx / d, vy / d, vz / d, d - 0.6) >= 0 ? 0 : 1; s += clear * (j < 2 ? 1.6 : 1) - (d < 4 ? 0.8 : 0) - Math.min(3, view.leaves(x, y, z, mx, my, mz)) * (j < 2 ? 0.8 : 0.5); });
       if (G.colliders.query(x, z, 0.9).length) s -= 3; s -= off * 0.012; if (!best || s > best.s) best = { x, y, z, s };
     }
     return (c.spot = best);

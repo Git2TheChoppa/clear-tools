@@ -12,6 +12,7 @@ export function createCoach(G) {
       gap -= dt; if (cur && (left -= dt) <= 0) { cur = null; gap = 5; G.ui.hint?.(null); } if (P.galloping && P.speed > 6 && (sprintT += dt) > 1.2) { sprintT = -1e9; did('sprint'); } if (P.sneaking && P.speed > 0.4 && (sneakT += dt) > 1) { sneakT = -1e9; did('sneak'); } if (G.hud.still > 0.8 && G.hud.threats.length) did('tree');
       if ((t -= dt) > 0 || G.director.hold) return; t = 0.4; const th = G.hud.threats, D = G.director.day; if (!D) return;
       if (th.some((a) => (a.kind === 'wolf' || a.kind === 'hunter') && a.dist < 5 && Math.abs(a.angle) > 1.9)) tip('kick', 5, 2);
+      else if (!known('charge') && D.t > 5) tip('charge', 9);
       else if (P.hp < P.maxHp * 0.55 && !th.length && G.veg.nearestEdible(P.pos.x, P.pos.z, 9)) tip('eat', 6, 2);
       else if (th.some((a) => a.aiming && a.dist > 25) && P.cover > 0.35) tip('tree', 5);
       else if (th.length && !th.some((a) => a.aiming) && th.every((a) => a.detect < 0.5 && a.dist < 40)) tip('sneak', 5);

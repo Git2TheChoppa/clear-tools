@@ -25,7 +25,7 @@ export function createProgression(G) {
       apply(bull); R.perks.forEach((id) => apply(PERK[id])); R.loot.forEach((id) => apply(ITEM[id])); R.genes.forEach((id) => apply(GENE[id])); G.run?.owned.forEach((t) => apply(TERRITORIES[t].bonus)); Object.values(R.temp).forEach(apply);
       if (m.dad) m.launch *= 1 + 0.08 * (G.run?.calves?.length || 0);
       const a = P.antlers, rackK = a.size * ((a.left ? 0.5 : 0) + (a.right ? 0.5 : 0)); m.launch *= 0.72 + 0.35 * rackK; m.reach *= 0.9 + 0.14 * rackK; m.slots += 3 + Math.floor((a.points || 0) / 7);
-      P.mods = m; const r = P.hp / P.maxHp; P.maxHp = Math.round(100 + m.hp + (R.level - 1) * 5 + clamp((P.mass - 380) * 0.08, -10, 30)); P.hp = Math.min(P.maxHp, Math.max(P.hp, r * P.maxHp)); P.musk = Math.round(10 + m.musk + (R.temp.musk?.v || 0) + (G.run ? G.run.owned.length * 3 : 0)); P.rack = Math.round(60 + 62 * a.size); let sc = bull?.scale || 1; for (const g of R.genes) sc *= GENE[g]?.scale || 1; P.scale = clamp(clamp(0.92 + (P.mass - 380) * 0.0004, 0.86, 1.12) * sc, 0.62, 1.3);
+      P.mods = m; const r = P.hp / P.maxHp; P.maxHp = Math.round(100 + m.hp + (R.level - 1) * 5 + clamp((P.mass - 380) * 0.08, -10, 30)); P.hp = Math.min(P.maxHp, Math.max(P.hp, r * P.maxHp)); P.musk = Math.round(10 + m.musk + (R.temp.musk?.v || 0) + (G.run ? G.run.owned.length * 3 : 0)); P.rack = Math.round(60 + 62 * a.size); let sc = (bull?.scale || 1) * (G.run?.size || 1); for (const g of R.genes) sc *= GENE[g]?.scale || 1; P.scale = clamp(clamp(0.92 + (P.mass - 380) * 0.0004, 0.86, 1.12) * sc, 0.62, 1.3);
       E.emit('mods', m); return m;
     },
     /** Award Respect. label shows in the feed. */

@@ -18,6 +18,7 @@ export const CHARGES = [
   { on: (t) => (t.loot.includes('phone') ? 40 : 0), text: () => 'Not returning 41 calls from somebody\'s mother' },
   { on: (t) => (t.stills > 1 ? 62 + Math.min(12, t.stills) : 0), text: (t) => `Impersonating a tree, ${times(t.stills)}` },
   { on: (t) => (t.bowls ? 64 + t.bowls * 2 : 0), text: (t) => `Using a hunter to hit a hunter, ${times(t.bowls)}` },
+  { on: (t) => (t.licks > 1 ? 58 + Math.min(20, t.licks) : 0), text: (t) => `Licking parked cars, ${t.licks} counts. He was slow about it` },
   { on: (t) => (t.smashed > 3 ? 45 + Math.min(20, t.smashed) : 0), text: (t) => `Ruining ${t.smashed} pieces of perfectly good equipment` },
   { on: (t) => (t.apples ? 72 : 0), text: () => 'Being drunk in charge of antlers' },
   { on: (t) => (t.wallow ? 44 : 0), text: () => 'Public wallowing' },
@@ -31,7 +32,7 @@ export const CHARGES = [
 ];
 export const COAT = { white: 'White. You will see him. It will not help', black: 'Black', red: 'Reddish brown', grey: 'Grey', none: 'Brown' };
 export const SMALL = {
-  issued: ['Issued by the Lake Moosehead Sheriff, and separately by Gary', 'Issued by the Lake Moosehead Sheriff, who has seen it himself', 'Issued by the Town of Lake Moosehead. Meeting moved indoors'],
+  issued: ['Issued by the Loon Lake Sheriff, and separately by Gary', 'Issued by the Loon Lake Sheriff, who has seen it himself', 'Issued by the Town of Loon Lake. Meeting moved indoors'],
   warning: ['Do not approach. He will approach you.', 'If you see him, he has already seen you.', 'Do not run. He is faster. Do not stay, either.'],
-  tab: 'MOOSE  555-0142', agency: 'LAKE MOOSEHEAD SHERIFF', plea: ['He was offered a phone call. He ate the phone.', 'He declined a lawyer.', 'Height chart later repaired.'],
+  tab: 'MOOSE  555-0142', agency: 'LOON LAKE SHERIFF', plea: ['He was offered a phone call. He ate the phone.', 'He declined a lawyer.', 'Height chart later repaired.'],
 };

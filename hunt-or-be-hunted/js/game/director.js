@@ -1,6 +1,6 @@
 // The day. Who is out there, what is happening, what you are trying to do, and how angry everybody is.
-import { clamp, lerp, dist2, yawTo } from '../core/math.js';
-import { PULLOFFS, STANDS, TERRITORIES, PLACES } from '../world/layout.js';
+import { clamp, lerp, dist2, yawTo, fwdX, fwdZ } from '../core/math.js';
+import { PULLOFFS, STANDS, TERRITORIES, PLACES, LAKE } from '../world/layout.js';
 import { HUNTERS, EXTRA_NAMES, GARY_ARC } from '../content/hunters.js';
 import { RIVALS, COW_NAMES, CALF_NAMES } from '../content/names.js';
 import { GENES, MUTATIONS } from '../content/genes.js';
@@ -8,6 +8,7 @@ import { N } from '../content/lines.js';
 import { LOOT } from '../content/loot.js';
 import { NOISES } from '../content/noises.js';
 import { TOMORROW, ARRIVING } from '../content/tomorrow.js';
+import { createViewfinder } from './viewfinder.js';
 
 /** [start hour, end hour, length in seconds] for autumn, winter, spring, summer */
 export const DAYS = [[6.9, 21.0, 400], [8.0, 19.5, 270], [6.0, 21.0, 270], [5.6, 22.2, 320]];
@@ -18,29 +19,33 @@ const LISTS = [
   [['poacher', 'gary', 'ranger'], ['poacher', 'rookie+rookie', 'ranger', 'poacher'], ['poacher', 'ranger', 'tracker', 'rookie+rookie', 'poacher']],
   [['camper+camper', 'camper', 'chad', 'camper+camper', 'ranger'], ['camper+camper', 'camper+camper', 'chad', 'ranger', 'gary+camper'], ['camper+camper+camper', 'camper+camper', 'chad', 'ranger+ranger', 'dale']],
 ];
+/** How a bowling league stands: [row, column] for the second pin on. */
+const PINS = [[1, -0.5], [1, 0.5], [2, -1], [2, 0], [2, 1], [3, -1.5], [3, -0.5], [3, 0.5], [3, 1.5]];
 const pickList = (s, y) => { const L = LISTS[s]; return L[Math.min(y - 1, L.length - 1)]; };
 
 export function createDirector(G) {
   const E = G.events, P = G.player, pr = G.progression, R = G.rng;
-  const D = { day: null, heat: 0, quiet: 0, calm: 0, events: [] }; const scrap = { hunters: 0, fights: 0, cows: 0, calves: 0, best: 0 }; const st = () => D.day?.stats || scrap; let nextEvent = 20, hintT = 0, backupT = 0, spawnT = 0, noiseT = 0;
+  const view = createViewfinder(G), D = { day: null, heat: 0, quiet: 0, calm: 0, events: [] }; const scrap = { hunters: 0, fights: 0, cows: 0, calves: 0, best: 0 }; const st = () => D.day?.stats || scrap; let nextEvent = 20, hintT = 0, backupT = 0, spawnT = 0, noiseT = 0;
 
   // ---------- helpers ----------
   const clearSpot = (x, z, tries = 30, rad = 25, ok = () => true) => { for (let i = 0; i < tries; i++) { const a = R.range(0, 6.283), r = Math.sqrt(R.next()) * rad, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (Math.hypot(X, Z) < 440 && G.terrain.waterDepthAt(X, Z) <= 0 && G.terrain.slopeAt(X, Z) < 0.7 && !G.colliders.query(X, Z, 1).length && ok(X, Z)) return { x: X, z: Z }; } return { x, z }; };
   D.clearSpot = clearSpot;
+  /** Somewhere to wake up: no branches in your face, and a view of the lake. */
+  D.wakeSpot = (x, z, rad = 30) => { let best = null; for (let i = 0; i < 16; i++) { const p = clearSpot(x, z, 12, rad), y = G.terrain.heightAt(p.x, p.z) + 2, d = Math.hypot(LAKE.x - p.x, LAKE.z - p.z) || 1, ux = (LAKE.x - p.x) / d, uz = (LAKE.z - p.z) / d; const s = -G.colliders.query(p.x, p.z, 4.5).length - 1.5 * view.leaves(p.x, y, p.z, p.x + ux * 24, y, p.z + uz * 24) - (view.clear(p.x, y, p.z, p.x + ux * 40, y + 1, p.z + uz * 40) ? 0 : 2); if (!best || s > best.s) best = { ...p, s }; if (s >= 0) break; } return best; };
   /** A dry point `min..max` metres from the player, preferring directions behind them. */
   D.around = (min, max, behind = 0.4) => { for (let i = 0; i < 40; i++) { const a = P.yaw + Math.PI * (R.chance(behind) ? 1 : 0) + R.range(-1.5, 1.5), r = R.range(min, max), x = P.pos.x - Math.sin(a) * r, z = P.pos.z - Math.cos(a) * r; if (Math.hypot(x, z) < 430 && G.terrain.waterDepthAt(x, z) <= 0 && G.terrain.slopeAt(x, z) < 0.6 && (i > 26 || G.sight(P.eye, { x, y: G.terrain.heightAt(x, z) + 1.4, z }) < 0.4)) return clearSpot(x, z, 10, 6); } return clearSpot(0, -120, 30, 60); };
   const hunters = () => G.ai.hunters.list.filter((h) => h.alive);
 
   // ---------- spawning people ----------
   D.spawnHunter = (entry, at) => {
-    const def = HUNTERS[entry.id]; let o = {}, spot = at;
+    const def = entry.def || HUNTERS[entry.id]; let o = {}, spot = at;
     if (!spot) {
       if (def.type === 'stand') { const c = STANDS.filter((s) => { const d = dist2(s.x, s.z, P.pos.x, P.pos.z); return d > 70 && d < 300 && !hunters().some((h) => dist2(h.pos.x, h.pos.z, s.x, s.z) < 20); }).sort((a, b) => dist2(a.x, a.z, P.pos.x, P.pos.z) - dist2(b.x, b.z, P.pos.x, P.pos.z)); const s = c[Math.min(c.length - 1, R.int(0, 1))]; if (s) { spot = { x: s.x, z: s.z }; o.stand = s; } }
       else if (def.type === 'caller' || def.type === 'costume') spot = D.around(130, 210, 0.3); else if (def.type === 'camper' || def.type === 'influencer') spot = clearSpot(PLACES.camp.x, PLACES.camp.z, 30, 24);
       else if (def.type === 'sniper') spot = D.around(150, 210, 0.7); else { const c = PULLOFFS.map((p) => ({ p, d: dist2(p.x, p.z, P.pos.x, P.pos.z) })).filter((q) => q.d > 90).sort((a, b) => a.d - b.d); spot = c[0] && c[0].d < 190 ? clearSpot(c[0].p.x, c[0].p.z, 20, 14) : D.around(105, 150, 0.55); }
       spot ??= D.around(110, 160, 0.55);
     }
-    const back = G.run.roster[entry.id]?.launched || 0; if (entry.id === 'gary') o.injuries = GARY_ARC[Math.min(back, GARY_ARC.length - 1)];
+    const back = entry.def ? 0 : G.run.roster[entry.id]?.launched || 0; if (entry.id === 'gary') o.injuries = GARY_ARC[Math.min(back, GARY_ARC.length - 1)];
     const h = G.ai.hunters.spawn(def, { ...o, ...spot, yaw: yawTo(spot.x, spot.z, P.pos.x, P.pos.z), name: entry.name, returning: back, activity: entry.activity, squad: entry.squad ?? 0, avenge: G.run.killer?.id === entry.id && !G.run.avenged });
     h.entry = entry; entry.actor = h; entry.status = 'here'; if (back && def.barks.back?.length) setTimeout2(2.5, () => h.alive && G.say(h, R.pick(def.barks.back))); E.emit('hunter:arrive', { hunter: h, returning: back }); return h;
   };
@@ -48,12 +53,12 @@ export function createDirector(G) {
 
   // ---------- starting a day ----------
   D.startDay = ({ coldOpen = false } = {}) => {
-    const run = G.run, s = run.season, y = run.year, [h0, h1, len] = DAYS[s]; D.heat = 0; timers.length = 0; nextEvent = coldOpen ? 55 : 18; hintT = backupT = 0; noiseT = 12; D.calm = 0; G.combat.reset(); G.fx.clear(); P.panUsed = false; P.effects = {};
-    const used = {}; const extra = Math.max(0, y - 3); const groups = pickList(s, y).slice(); for (let i = 0; i < extra; i++) groups.splice(1, 0, R.pick(['rookie', 'tracker', 'dale', 'terry'])); const ids = groups.flatMap((g, i) => g.split('+').map((id, j, all) => ({ id, group: i, squad: all.length > 1 ? i + 1 : 0 })));
-    const list = ids.map(({ id, group, squad }, i) => { const d = HUNTERS[id]; let name = d.name; if (d.generic) { const pool = EXTRA_NAMES.filter((n) => !used[n]); name = R.pick(pool); used[name] = 1; } const last = i === ids.length - 1; return { id, name, type: d.type, title: d.title, status: 'waiting', boss: last && s === 0, squad, at: last && s === 0 ? len * 0.62 : group === 0 ? 4 : (len * 0.55 * group) / groups.length }; });
-    D.day = { season: s, year: y, t: 0, len, h0, h1, list, objectives: [], over: false, bedOffered: false, gooseAt: G.run.goose?.ally ? 0.03 : s === 1 ? 9 : y === 1 && s === 0 || R.chance(s === 2 ? 1 : 0.75) ? R.range(0.36, 0.62) : 9, stats: { hunters: 0, best: 0, bestName: '', bestLanding: '', perfect: 0, eaten: 0, kg0: P.mass, fights: 0, cows: 0, calves: 0, hitsTaken: 0, shots: 0, bonks: 0, smashed: 0, deflects: 0, stills: 0, bowls: 0, maxCombo: 0, events: [] } };
-    G.env.tod = h0; G.env.season = s; E.emit('season', { season: s, year: y, instant: true }); applySeason(s);
-    D.day.objectives = makeObjectives(s, y); spawnRivals(); spawnFamily(); E.emit('day:start', { season: s, year: y, list, objectives: D.day.objectives, coldOpen }); return D.day;
+    const run = G.run, s = run.season, y = run.year, tw = run.daily ? G.daily.twist(run.daily) : null, [h0, h1, len] = tw?.hours || DAYS[s]; D.heat = 0; timers.length = 0; nextEvent = coldOpen ? 55 : 18; hintT = backupT = 0; noiseT = 12; D.calm = 0; G.combat.reset(); G.fx.clear(); P.panUsed = false; P.effects = {};
+    const used = {}; const extra = Math.max(0, y - 3); const groups = (tw?.list || pickList(s, y)).slice(); for (let i = 0; i < extra; i++) groups.splice(1, 0, R.pick(['rookie', 'tracker', 'dale', 'terry'])); const ids = groups.flatMap((g, i) => g.split('+').map((id, j, all) => ({ id, group: i, squad: all.length > 1 ? i + 1 : 0 })));
+    const list = ids.map(({ id, group, squad }, i) => { const d = HUNTERS[id]; let name = d.name; if (d.generic) { const pool = EXTRA_NAMES.filter((n) => !used[n]); name = R.pick(pool); used[name] = 1; } const last = i === ids.length - 1 && !squad; return { id, name, type: d.type, title: d.title, status: 'waiting', boss: last && s === 0, squad, at: last && s === 0 ? len * 0.62 : group === 0 ? 4 : (len * 0.55 * group) / groups.length }; });
+    D.day = { season: s, year: y, t: 0, len, h0, h1, twist: tw, crowd: tw?.crowd || 0, list, objectives: [], over: false, bedOffered: false, gooseAt: G.run.goose?.ally ? 0.03 : s === 1 ? 9 : y === 1 && s === 0 || R.chance(s === 2 ? 1 : 0.75) ? R.range(0.36, 0.62) : 9, stats: { hunters: 0, best: 0, bestName: '', bestLanding: '', perfect: 0, eaten: 0, kg0: P.mass, fights: 0, cows: 0, calves: 0, hitsTaken: 0, shots: 0, bonks: 0, smashed: 0, deflects: 0, stills: 0, bowls: 0, maxCombo: 0, events: [] } };
+    const look = tw?.look ?? s; G.env.tod = h0; G.env.season = look; E.emit('season', { season: look, year: y, instant: true }); applySeason(s); if (tw) G.daily.apply(tw, D.day);
+    D.day.objectives = makeObjectives(s, y); spawnRivals(); spawnFamily(); for (let i = 0; i < (tw?.cows || 0); i++) { const p = clearSpot(P.pos.x, P.pos.z, 40, 120, (x, z) => dist2(x, z, P.pos.x, P.pos.z) > 40); G.ai.moose.spawnCow(D.makeCow(), p.x, p.z); } E.emit('day:start', { season: s, year: y, list, objectives: D.day.objectives, coldOpen }); if (tw) G.daily.dress(tw, list); return D.day; // the narrator has given the strangers a life by now, the twist has the last word
   };
   function applySeason(s) {
     const a = P.antlers, run = G.run, prime = clamp(0.72 + run.year * 0.1 + run.fed * 0.25, 0.5, 1.6) * (run.genes?.includes('rack') ? 1.15 : 1);
@@ -67,7 +72,8 @@ export function createDirector(G) {
     if (G.run.owned.length < 8) pool.push(objective({ id: 'claim', text: 'Win a rival\'s territory', xp: 80 })); if (s === 0 || G.run.cows.length === 0) pool.push(objective({ id: 'cow', text: 'Find a cow who can stand you', xp: 80 })); if (s === 3) pool.push(objective({ id: 'smash', text: 'Smash 6 pieces of camping gear', need: 6 }));
     if (s === 1) pool.push(objective({ id: 'salt', text: 'Lick the salt off 2 parked cars', need: 2, xp: 60 }));
     const bag = R.shuffle(pool.filter((o) => !(s === 2 && (o.id === 'toss' || o.id === 'eat')) && !(s === 1 && o.id === 'eat')));
-    let two = bag.slice(0, 2); if (y === 1 && s === 0) two = [pool.find((o) => o.id === 'cow'), pool.find((o) => o.id === 'claim')]; return [main, ...two];
+    let two = bag.slice(0, 2); if (y === 1 && s === 0) two = [pool.find((o) => o.id === 'cow'), pool.find((o) => o.id === 'claim')];
+    if (G.run.daily) { pool.push(objective({ id: 'smash', text: 'Smash 6 pieces of camping gear', need: 6 })); const want = D.day.twist?.goals || []; two = [...want.map((id) => pool.find((o) => o.id === id)).filter(Boolean), ...bag.filter((o) => !want.includes(o.id) && !['claim', 'cow', 'smash'].includes(o.id))].slice(0, 2); } return [main, ...two];
   }
   D.progress = (id, n = 1, best = false) => { if (!D.day) return; for (const o of D.day.objectives) if (o.id === id && !o.done) { o.n = o.best || best ? Math.max(o.n, n) : o.n + n; if (o.n >= o.need) { o.done = true; o.n = o.need; pr.addXP(o.xp, 'Objective'); E.emit('objective', { o }); if (D.day.objectives.every((q) => q.done)) { D.day.perfect = true; pr.picks++; pr.bonus = 1; E.emit('day:perfect'); } } } };
 
@@ -85,7 +91,7 @@ export function createDirector(G) {
     { id: 'bear', w: 3, ok: () => (D.day.season === 2 || D.day.season === 3) && !G.actors.some((a) => a.kind === 'bear'), run() { const p = D.around(90, 150, 0.6); const t = G.actors.find((a) => a.kind === 'calf') || P; G.ai.predators.spawnBear(p.x, p.z, t); E.emit('bear', p); } },
   ];
   E.on('hunter:down', ({ hunter: h, hit }) => { const e = h.entry; if (e) { e.status = 'launched'; const r = (G.run.roster[e.id] ??= { launched: 0 }); r.launched++; D.progress('list'); } st().hunters++; G.run.stats.hunters++; D.heat = Math.min(5, D.heat + (h.def.weapon === 'none' ? 0.35 : 0.8)); if (hit.by === P) { if (h.unaware || hit.sneaky) { pr.addXP(15, 'Ambush'); D.progress('sneak'); } if (G.run.killer && h.def.id === G.run.killer.id && !G.run.avenged) { G.run.avenged = true; pr.addXP(150, 'Avenged ' + G.run.killer.father); E.emit('avenged', { hunter: h }); } } if (e && D.day && D.day.list.every((q) => q.status === 'launched')) { D.day.cleared = true; pr.addXP(60, 'Valley cleared'); E.emit('list:clear'); } });
-  E.on('launch:end', (r) => { if (r.by !== P || !D.day) return; const d = r.dist, st = D.day.stats; if (r.actor.entry) r.actor.entry.flight = { m: d, at: r.landing || 'ground' }; if (r.actor.kind === 'goose') { pr.addXP(40 + d * 0.6, `Goose, ${d.toFixed(1)} m`, r); G.save.record('goose', d); return; } pr.addXP(r.actor.def?.xp ?? 20, r.name, r); pr.addXP(d * 0.6, d.toFixed(1) + ' m'); if (r.combo > 1) pr.addXP(8 * (r.combo - 1), 'Combo x' + r.combo); if (G.challenge && !G.challenge.beaten && d > G.challenge.dist) { G.challenge.beaten = true; pr.addXP(100, 'Beat ' + G.challenge.name); E.emit('challenge:beaten', { challenge: G.challenge, d }); } D.progress('far', d, true); if (r.perfect) { st.perfect++; D.progress('toss'); } if (r.bowled) { st.bowls += r.bowled; D.progress('bowl', r.bowled); pr.addXP(20 * r.bowled, 'Bowling'); } if (d > st.best) { st.best = d; st.bestName = r.name; st.bestLanding = r.landing; } if (d > G.run.stats.best) { G.run.stats.best = d; G.run.stats.bestName = r.name; } if (G.save.record('launch', d, { launchName: r.name })) E.emit('record', { d, r }); if (r.combo) st.maxCombo = Math.max(st.maxCombo, r.combo); });
+  E.on('launch:end', (r) => { if (r.by !== P || !D.day) return; const d = r.dist, st = D.day.stats; if (r.actor.entry) r.actor.entry.flight = { m: d, at: r.landing || 'ground' }; if (r.actor.kind === 'goose') { pr.addXP(40 + d * 0.6, `Goose, ${d.toFixed(1)} m`, r); G.save.record('goose', d); return; } pr.addXP(r.actor.def?.xp ?? 20, r.name, r); pr.addXP(d * 0.6, d.toFixed(1) + ' m'); if (r.combo > 1) pr.addXP(8 * (r.combo - 1), 'Combo x' + r.combo); if (G.challenge && !G.challenge.beaten && d > G.challenge.dist) { G.challenge.beaten = true; G.save.record('dares', (G.save.data.records.dares || 0) + 1); pr.addXP(100, 'Beat ' + G.challenge.name); E.emit('challenge:beaten', { challenge: G.challenge, d }); } D.progress('far', d, true); if (r.perfect) { st.perfect++; D.progress('toss'); } if (r.bowled) { st.bowls += r.bowled; D.progress('bowl', r.bowled); pr.addXP(20 * r.bowled, 'Bowling'); } if (d > st.best) { st.best = d; st.bestName = r.name; st.bestLanding = r.landing; } if (d > G.run.stats.best) { G.run.stats.best = d; G.run.stats.bestName = r.name; } if (!D.day.twist?.easy && G.save.record('launch', d, { launchName: r.name })) E.emit('record', { d, r }); if (r.combo) st.maxCombo = Math.max(st.maxCombo, r.combo); });
   E.on('fight:win', ({ rival }) => { const t = rival.rival?.t; st().fights++; G.run.stats.fights++; pr.addXP(50 + 18 * (rival.rival?.level || 1), 'Beat ' + (rival.name || 'a rival')); if (t && !G.run.owned.includes(t)) { G.run.owned.push(t); G.save.record('territories', G.run.owned.length); pr.recompute(); D.progress('claim'); E.emit('territory:claim', { t, territory: TERRITORIES[t], from: rival.name }); } });
   E.on('family:join', ({ cow, love = 0.6 }) => { const c = cow.cow || cow; if (!G.run.cows.includes(c)) { c.love = love; c.pregnant = (D.day?.season ?? 0) === 0; G.run.cows.push(c); } cow.family = true; st().cows++; pr.addXP(60, c.name + ' joined you'); D.progress('cow'); });
   E.on('family:lost', ({ calf, cow }) => { if (calf) G.run.calves = G.run.calves.filter((c) => c.id !== calf.id); if (cow) G.run.cows = G.run.cows.filter((c) => c.id !== cow.id); pr.recompute(); });
@@ -108,9 +114,9 @@ export function createDirector(G) {
 
   // ---------- tick ----------
   D.update = (dt) => {
-    const d = D.day; if (!d || d.over) return; d.t += dt; const k = clamp(d.t / d.len); G.env.tod = lerp(d.h0, d.h1, k); for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
+    const d = D.day; if (!d || d.over) return; d.t += dt; const k = clamp(d.t / d.len); G.env.tod = lerp(d.h0, d.h1, k) % 24; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
     // people arrive, friends together
-    spawnT -= dt; const alive = hunters(), cap = 2 + (d.year > 1 || k > 0.2 ? 1 : 0) + (d.season === 3 ? 4 : 0) + Math.floor(D.heat / 2.5); if (spawnT <= 0 && !D.hold) { spawnT = 1; const next = d.list.find((e) => e.status === 'waiting' && d.t >= e.at); if (next && alive.length < cap) { const h = D.spawnHunter(next); spawnT = 5; if (next.squad) for (const e of d.list) if (e.squad === next.squad && e.status === 'waiting') D.spawnHunter(e, clearSpot(h.pos.x + R.range(-3, 3), h.pos.z + R.range(-3, 3), 12, 3)); if (next.boss) E.emit('boss', { hunter: h, entry: next }); } }
+    spawnT -= dt; const alive = hunters(), cap = 2 + d.crowd + (d.year > 1 || k > 0.2 ? 1 : 0) + (d.season === 3 ? 4 : 0) + Math.floor(D.heat / 2.5); if (spawnT <= 0 && !D.hold) { spawnT = 1; const next = d.list.find((e) => e.status === 'waiting' && d.t >= e.at); if (next && alive.length < cap) { const h = D.spawnHunter(next); spawnT = 5; if (next.squad) bring(h, d.list.filter((e) => e.squad === next.squad && e.status === 'waiting'), d.twist?.pins); if (next.boss) E.emit('boss', { hunter: h, entry: next }); } }
     pace(dt, d, k, alive);
     // they compare notes about where you are
     hintT -= dt; if (hintT <= 0) { hintT = 9; for (const h of alive) { const j = h.def.type === 'tracker' ? 10 : lerp(75, 28, D.heat / 5); G.ai.hunters.hint(h, P.pos.x + R.range(-j, j), P.pos.z + R.range(-j, j)); } }
@@ -126,6 +132,10 @@ export function createDirector(G) {
     if (k > 0.8 && !d.duskSaid) { d.duskSaid = true; E.emit('day:dusk'); }
     if (k >= 1) D.finish();
   };
+  /** Everybody who came with this one. */
+  function bring(h, rest, pins) {
+    rest.forEach((e, i) => { const [row, col] = (pins && PINS[i]) || [0, 0], back = row * 1.05, side = col * 1.2; if (!row) return void D.spawnHunter(e, clearSpot(h.pos.x + R.range(-3, 3), h.pos.z + R.range(-3, 3), 12, 3)); const q = D.spawnHunter(e, { x: h.pos.x - fwdX(h.yaw) * back - fwdZ(h.yaw) * side, z: h.pos.z - fwdZ(h.yaw) * back + fwdX(h.yaw) * side }); q.yaw = h.yaw; q.pin = { back, side }; });
+  }
   /** Pacing. The valley never stays quiet for more than about twenty seconds: somebody sneezes, somebody arrives, something happens. */
   function pace(dt, d, k, alive) {
     D.calm += dt; noiseT -= dt; if (D.hold || P.locked) { D.calm = 0; return; } let close = 1e9, far = null; for (const h of alive) { const q = dist2(h.pos.x, h.pos.z, P.pos.x, P.pos.z); if (q < close) { close = q; far = h; } } if (close < 45) D.calm = Math.min(D.calm, 6);

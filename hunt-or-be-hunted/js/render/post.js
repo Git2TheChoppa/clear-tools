@@ -1,20 +1,273 @@
-// Placeholder post chain: straight render, then the first-person rig on top. The sky/post owner replaces this file.
+// The final image: world into a linear HDR target, first-person rig on top, bloom, light shafts, film curve, grade, screen effects,
+// then G.overlay straight on top in display colours.
 import * as THREE from 'three';
+import { clamp } from '../core/math.js';
+import { FullPass } from './post/pass.js';
+import { DOWN_FRAG, UP_FRAG, RAYS_FRAG, COMPOSITE_FRAG } from './post/shaders.js';
+import { gradeFor } from './post/grade.js';
+
+const HALF = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter },
+  RAY_STEP = 0.1;
+const FILM = { bloom: 0.1, vignette: 0.16, sharpen: 0.22, grain: 0.017 },
+  PLAIN = { shade: [0, 0, 0, 0], light: [0, 0, 0, 1.15] };
+const u4 = () => ({ value: new THREE.Vector4() }),
+  tex = () => ({ value: null });
+
+/** The render targets it takes to develop one picture of a given size. The live view and the photo camera each keep a set. */
+class Chain {
+  constructor() {
+    this.w = this.h = this.start = 0;
+    this.samples = -1;
+    this.hdr = null;
+    this.mips = [];
+    this.rays = [];
+  }
+  free() {
+    this.hdr?.dispose();
+    for (const m of this.mips) {
+      m.down.dispose();
+      m.up?.dispose();
+    }
+    for (const t of this.rays) t.dispose();
+    this.hdr = null;
+    this.mips.length = this.rays.length = 0;
+  }
+  /** start = how much smaller than the picture the first bloom level is. */
+  fit(w, h, samples, start) {
+    if (this.w === w && this.h === h && this.samples === samples && this.start === start) return;
+    this.free();
+    Object.assign(this, { w, h, samples, start });
+    this.hdr = new THREE.WebGLRenderTarget(w, h, { ...HALF, depthBuffer: true, samples, resolveDepthBuffer: false });
+    let a = Math.max(1, Math.ceil(w / start)),
+      b = Math.max(1, Math.ceil(h / start));
+    do {
+      this.mips.push({ w: a, h: b, down: new THREE.WebGLRenderTarget(a, b, HALF), up: new THREE.WebGLRenderTarget(a, b, HALF) });
+      a >>= 1;
+      b >>= 1;
+    } while (this.mips.length < 7 && Math.min(a, b) >= 6);
+  }
+  /** The bloom level the shafts are made from: a quarter of the picture or less. */
+  get small() {
+    return this.mips[Math.min(this.mips.length - 1, this.start > 2 ? 0 : 1)];
+  }
+  rayTargets() {
+    if (!this.rays.length) for (let i = 0; i < 2; i++) this.rays.push(new THREE.WebGLRenderTarget(this.small.w, this.small.h, HALF));
+    return this.rays;
+  }
+}
+
 export function create(G) {
-  G.renderer.toneMapping = THREE.ACESFilmicToneMapping; G.renderer.toneMappingExposure = 1;
+  const r = G.renderer,
+    Q = G.quality;
+  r.toneMapping = THREE.NoToneMapping;
+  r.shadowMap.autoUpdate = false;
+  r.setClearColor(0x000000, 0);
+  const pass = new FullPass(r),
+    size = new THREE.Vector2(),
+    live = new Chain(),
+    photo = new Chain();
+  let shot = null,
+    primed = false;
+  const first = pass.material(DOWN_FRAG, { tSrc: tex(), uTexel: u4(), uKnee: { value: new THREE.Vector2(1, 1) } }, { FIRST: 1 }),
+    down = pass.material(DOWN_FRAG, { tSrc: tex(), uTexel: u4() }),
+    up = pass.material(UP_FRAG, { tSrc: tex(), tBase: tex(), uTexel: u4() });
+  const raysA = pass.material(RAYS_FRAG, { tSrc: tex(), uSun: u4(), uStep: u4() }, { FIRST: 1 }),
+    raysB = pass.material(RAYS_FRAG, { tSrc: tex(), uSun: raysA.uniforms.uSun, uStep: u4() });
+  raysA.uniforms.uStep.value.set(RAY_STEP, 1, 0.96, 0);
+  raysB.uniforms.uStep.value.set(RAY_STEP * RAY_STEP, 0, 1, 0);
+  const cu = { tHdr: tex(), tBloom: tex(), tRays: tex() };
+  for (const k of ['uRes', 'uCam', 'uTime', 'uFx1', 'uFx2', 'uFx3', 'uFade', 'uShade', 'uLight', 'uRay', 'uSunAt']) cu[k] = u4();
+  const sharp = pass.material(COMPOSITE_FRAG, cu),
+    fxaa = pass.material(COMPOSITE_FRAG, cu, { FXAA: 1 });
+
+  function bloom(C, exposure) {
+    first.uniforms.uKnee.value.set(exposure, 0.95);
+    let src = C.hdr.texture,
+      w = C.w,
+      h = C.h;
+    const n = C.mips.length;
+    for (let i = 0; i < n; i++) {
+      const m = C.mips[i],
+        mat = i ? down : first;
+      mat.uniforms.tSrc.value = src;
+      mat.uniforms.uTexel.value.set(1 / w, 1 / h, 0, i ? 1 : C.start * 0.5);
+      pass.draw(mat, m.down);
+      src = m.down.texture;
+      w = m.w;
+      h = m.h;
+    }
+    for (let i = n - 2; i >= 0; i--) {
+      const m = C.mips[i],
+        b = C.mips[i + 1];
+      up.uniforms.tSrc.value = src;
+      up.uniforms.tBase.value = m.down.texture;
+      up.uniforms.uTexel.value.set(1 / b.w, 1 / b.h, 0.62, 0);
+      pass.draw(up, m.up);
+      src = m.up.texture;
+    }
+    return src;
+  }
+
+  const v = new THREE.Vector3(),
+    f = new THREE.Vector3();
+  /** Shafts of light, when the camera looks toward a low sun. */
+  function rays(C, camera) {
+    const S = G.sky?.shafts,
+      at = cu.uSunAt.value;
+    cu.uRay.value.set(0, 0, 0, 0);
+    if (!Q.rays || !S || S.power < 0.01 || camera.getWorldDirection(f).dot(S.dir) < 0.25) return;
+    v.copy(S.dir).multiplyScalar(100).add(camera.position).project(camera);
+    at.x = v.x * 0.5 + 0.5;
+    at.y = v.y * 0.5 + 0.5;
+    const k = S.power * clamp((1.05 - Math.max(Math.abs(at.x - 0.5), Math.abs(at.y - 0.5))) / 0.5);
+    if (k < 0.01) return;
+    raysA.uniforms.uSun.value.set(at.x, at.y, 0, C.w / C.h);
+    const t = C.rayTargets();
+    raysA.uniforms.tSrc.value = C.small.down.texture;
+    pass.draw(raysA, t[0]);
+    raysB.uniforms.tSrc.value = t[0].texture;
+    pass.draw(raysB, t[1]);
+    cu.tRays.value = t[1].texture;
+    cu.uRay.value.set(S.color.r * k, S.color.g * k, S.color.b * k, 1);
+  }
+
+  /** playing: the live view, with screen effects and a shadow map that may skip frames. Otherwise a still photograph. */
+  function draw(C, scene, camera, vm, target, playing) {
+    const world = scene === G.scene;
+    if (world) G.sky?.prepare?.(camera, C.h);
+    r.shadowMap.needsUpdate = !(world && playing) || (G.sky?.shadowDue?.() ?? true);
+    const exposure = world ? api.exposure : 1;
+    r.autoClear = true;
+    r.setRenderTarget(C.hdr);
+    r.render(scene, camera);
+    if (world && playing) G.sky?.sense?.(camera);
+    if (vm) {
+      r.autoClear = false;
+      r.clearDepth();
+      r.shadowMap.needsUpdate = Q.vmShadow;
+      r.render(G.vm.scene, G.vm.camera);
+      r.autoClear = true;
+    }
+    r.shadowMap.needsUpdate = false;
+    cu.tBloom.value = bloom(C, exposure);
+    if (world) rays(C, camera);
+    else cu.uRay.value.set(0, 0, 0, 0);
+    cu.tHdr.value = C.hdr.texture;
+    cu.uRes.value.set(C.w, C.h, 1 / C.w, 1 / C.h);
+    develop(world, exposure, playing);
+    pass.draw(C.samples ? sharp : fxaa, target);
+  }
+
+  // ---- how the picture is developed ----
+  const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null,
+    beat = (t, at, w) => Math.exp(-(((t - at) / w) ** 2)),
+    k01 = (x) => clamp(+x || 0);
+  function develop(world, exposure, playing) {
+    const x = api.fx,
+      set = G.save.data.settings,
+      g = world ? gradeFor(G) : PLAIN,
+      on = playing ? 1 : 0,
+      t = G.real % 3600,
+      heart = (t * 1.15) % 1,
+      still = calm?.matches,
+      tint = x.fadeColor || PLAIN.shade;
+    cu.uCam.value.set(exposure, FILM.bloom, playing ? FILM.vignette : 0.06, FILM.sharpen);
+    cu.uTime.value.set(
+      t,
+      still ? 0 : Math.min(1, 0.25 + 0.75 * set.shakes),
+      FILM.grain * on,
+      still ? 0.4 : beat(heart, 0.12, 0.06) + 0.7 * beat(heart, 0.36, 0.07)
+    );
+    cu.uFx1.value.set(k01(x.hurt), k01(x.lowHp), k01(x.sniff), k01(x.speed)).multiplyScalar(on);
+    cu.uFx2.value.set(k01(x.focus), k01(x.underwater), k01(x.drunk), k01(x.trippy)).multiplyScalar(on);
+    cu.uFx3.value.set(
+      k01(x.flash) * on * (still ? 0.5 : 1),
+      k01(x.desat) * on,
+      k01(x.wet) * on,
+      Math.max(k01(x.mooseVision), set.mooseVision && world ? 1 : 0)
+    );
+    cu.uFade.value.set(tint[0], tint[1], tint[2], k01(x.fade) * on);
+    cu.uSunAt.value.z = world ? (G.sky?.dim ?? G.env.night) : 0;
+    cu.uShade.value.fromArray(g.shade);
+    cu.uLight.value.fromArray(g.light);
+  }
+
   const api = {
     /** Screen effects other modules drive. All 0..1 unless noted. */
-    fx: { hurt: 0, sniff: 0, speed: 0, underwater: 0, drunk: 0, trippy: 0, flash: 0, fade: 0, fadeColor: [0, 0, 0], desat: 0, lowHp: 0, mooseVision: 0, focus: 0, wet: 0 },
+    fx: {
+      hurt: 0,
+      sniff: 0,
+      speed: 0,
+      underwater: 0,
+      drunk: 0,
+      trippy: 0,
+      flash: 0,
+      fade: 0,
+      fadeColor: [0, 0, 0],
+      desat: 0,
+      lowHp: 0,
+      mooseVision: 0,
+      focus: 0,
+      wet: 0
+    },
+    /** Camera exposure for the outdoor world. The sky sets it for the time of day and the weather. Other scenes are shot at 1. */
     exposure: 1,
     /** Draw a frame. Defaults to the game world; the trophy room passes its own scene and camera. */
-    render({ scene = G.scene, camera = G.camera, vm = G.vm.visible, overlay = true } = {}) { const r = G.renderer; r.toneMappingExposure = api.exposure; r.setRenderTarget(null); r.autoClear = true; r.render(scene, camera); r.autoClear = false; if (vm) { r.clearDepth(); r.render(G.vm.scene, G.vm.camera); } if (overlay) r.render(G.overlay, camera); r.autoClear = true; },
-    /** Render the world (no HUD, no first-person rig) from any camera into a 2D canvas. Used for trail-cam photos and the mounted scene. */
-    snapshot(camera, w = 960, h = 640, scene = G.scene) {
-      const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; const r = G.renderer; const a = camera.aspect; camera.aspect = w / h; camera.updateProjectionMatrix();
-      r.setRenderTarget(rt); r.clear(); r.render(scene, camera); const px = new Uint8Array(w * h * 4); r.readRenderTargetPixels(rt, 0, 0, w, h, px); r.setRenderTarget(null); rt.dispose(); camera.aspect = a; camera.updateProjectionMatrix();
-      const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; x.putImageData(im, 0, 0); return c;
+    render({ scene = G.scene, camera = G.camera, vm = G.vm.visible, overlay = true } = {}) {
+      r.getDrawingBufferSize(size);
+      live.fit(Math.max(8, size.x), Math.max(8, size.y), Q.msaa, Q.msaa > 2 ? 2 : 4);
+      if (!primed) prime();
+      draw(live, scene, camera, vm, null, true);
+      if (overlay) {
+        r.autoClear = false;
+        r.render(G.overlay, camera);
+        r.autoClear = true;
+      }
     },
-    update() {},
+    /** Photograph a scene (no rig, no HUD, no screen effects) from any camera into a new 2D canvas. */
+    snapshot(camera, w = 960, h = 640, scene = G.scene) {
+      w = Math.max(8, w | 0);
+      h = Math.max(8, h | 0);
+      photo.fit(w, h, Q.tier === 'low' ? 2 : 4, 4);
+      if (shot?.width !== w || shot.height !== h) {
+        shot?.dispose();
+        shot = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
+        shot.px = new Uint8Array(w * h * 4);
+      }
+      const aspect = camera.aspect,
+        back = r.getRenderTarget();
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      draw(photo, scene, camera, false, shot, false);
+      r.readRenderTargetPixels(shot, 0, 0, w, h, shot.px);
+      r.setRenderTarget(back);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const x = c.getContext('2d'),
+        im = x.createImageData(w, h),
+        row = w * 4;
+      for (let y = 0; y < h; y++) im.data.set(shot.px.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+      x.putImageData(im, 0, 0);
+      return c;
+    },
+    update(rdt) {
+      const x = api.fx;
+      if (x.wet > 0) x.wet = Math.max(0, x.wet - rdt * 0.22);
+    }
   };
+  /** Three builds a separate program for drawing to a target. Do that and the photo targets while loading, not during the first launch. */
+  function prime() {
+    primed = true;
+    photo.fit(960, 640, Q.tier === 'low' ? 2 : 4, 4);
+    cu.tHdr.value = photo.hdr.texture;
+    cu.tBloom.value = cu.tRays.value = photo.mips[0].down.texture;
+    pass.draw(sharp, photo.mips[0].up);
+  }
+  G.events.on('player:surface', () => {
+    api.fx.wet = 1;
+  });
   return api;
 }

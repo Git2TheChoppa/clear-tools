@@ -4,11 +4,11 @@ export const MAYOR = {
   half: ['Half the valley answers to him. The town council has asked for a map, and then for a drink.'],
   all: ['Every meadow in the valley is his. The town has called a meeting. The moose is on the ballot. Nobody will say who put him there.'],
   barks: ['Mr. Mayor. Nothing personal.', 'I voted for you!', 'I did NOT vote for you, and I want you to know that.', 'Is this about the parking thing?', 'With respect, Your Honor, hold still.', 'We can talk about this, Mr. Mayor.', 'I have a question about zoning.', 'You said there would be a new library!'],
-  issued: 'Issued by the Lake Moosehead Sheriff, who now reports to him',
+  issued: 'Issued by the Loon Lake Sheriff, who now reports to him',
   page: (run, day, base) => ({
     ...base, weather: 'Clear, with a mandate', headline: `${run.name} elected mayor`, deck: 'Ran unopposed. Everybody else just ran.',
     lead: [
-      `The town of Lake Moosehead has a new mayor, and he is standing in the road. ${run.name}${run.year > 1 ? `, ${run.year} years old,` : ''} holds all eight territories, ${run.stats.hunters} hunters and the front lawn of Town Hall. He took the oath by looking at it.`,
+      `The town of Loon Lake has a new mayor, and he is standing in the road. ${run.name}${run.year > 1 ? `, ${run.year} years old,` : ''} holds all eight territories, ${run.stats.hunters} hunters and the front lawn of Town Hall. He took the oath by looking at it.`,
       'Turnout was high. So were several voters, who watched from trees. The count finished at nine. The mayor finished the flower beds at ten.',
       'His platform, as far as anybody can tell, is salt.',
     ],

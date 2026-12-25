@@ -1,0 +1,26 @@
+// Every person in the valley: who they are, what they wear, how they move and how they land. The parts live in humans/.
+import { createMaterials } from './humans/material.js';
+import { assemble, buffers, release } from './humans/mesh.js';
+import { createLitter } from './humans/litter.js';
+import { createPerson } from './humans/person.js';
+
+/** Metres at which people lose detail: full, simple, dot; and when they stop being drawn. */
+const RANGE = { low: [9, 38, 170], medium: [13, 50, 210], high: [18, 65, 260], ultra: [26, 90, 320] };
+
+export function create(G) {
+  buffers(); const cache = new Map(), people = new Set();
+  /** Shared by everybody: materials, and index lists for every combination of clothes that is being worn right now. */
+  const kit = {
+    ...createMaterials(G), people, shadowR: 60,
+    borrow(list, lod) { const key = lod + '|' + list.join(); let e = cache.get(key); if (!e) cache.set(key, (e = { key, lod, geo: assemble(list, lod), n: 0 })); e.n++; return e; },
+    giveBack(e) { if (e && --e.n <= 0) { cache.delete(e.key); release(e.geo); } },
+  };
+  kit.litter = createLitter(G, kit); let range = RANGE.high; const quality = () => { range = RANGE[G.quality.tier] || RANGE.high; kit.shadowR = Math.min(60, G.quality.shadowR || 60); }; quality(); G.events.on('quality', quality);
+  G.events.on('say', (e) => { for (const p of people) p.say(e); });
+  return {
+    /** outfit from content/hunters.js + {scale, armed, weapon, injuries, seed, female, name} -> model */
+    spawn: (o) => createPerson(G, kit, o),
+    update(dt) { const c = G.camera.position; for (const p of people) { const q = p.group.position; p.detail(Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z), range[0], range[1], range[2], kit.shadowR); } kit.litter.update(dt); },
+    list: people,
+  };
+}

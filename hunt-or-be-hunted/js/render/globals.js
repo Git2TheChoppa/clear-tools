@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 export const GLSL_GLOBALS = /* glsl */`
-uniform vec4 uClock, uWind, uSunDir, uSunCol, uSkyAmb, uGndAmb, uFogCol, uFogSun, uFogH, uWeather, uSeason, uPlayerP;
+uniform vec4 uClock, uWind, uSunDir, uSunCol, uSkyAmb, uGndAmb, uFogCol, uFogSun, uFogH, uWeather, uSeason, uPlayerP, uLampP, uLampD, uLampQ, uLampE;
 `;
 export const GLSL_FOG = /* glsl */`
 #ifndef HOBH_FOG
@@ -25,7 +25,15 @@ vec4 valleyFog(vec3 wp, vec3 cam) {
   vec3 col = uFogCol.rgb + uFogSun.rgb * s;
   return vec4(col, clamp(f, 0.0, 1.0));
 }
-vec3 applyFog(vec3 c, vec3 wp) { vec4 f = valleyFog(wp, cameraPosition); return mix(c, f.rgb, f.a); }
+// What a headlamp or a camera flash adds to something already lit: its own colour is guessed from how bright it is in the light of the night.
+float lampOn(vec4 p, vec4 d, vec3 wp) { vec3 v = wp - p.xyz; float r2 = dot(v, v) + 0.5; return p.w * smoothstep(d.w, mix(d.w, 1.0, 0.75), dot(v, d.xyz) * inversesqrt(r2)) / r2; }
+vec3 lampLit(vec3 c, vec3 wp) {
+  if (uLampP.w <= 0.0) return c;
+  float e = lampOn(uLampP, uLampD, wp); if (uLampQ.w > 0.0) e += lampOn(uLampQ, uLampE, wp);
+  vec3 under = (mix(uGndAmb.rgb * uGndAmb.w, uSkyAmb.rgb * uSkyAmb.w, 0.6) + uSunCol.rgb * uSunCol.w * 0.3) * 0.31831;
+  return c + min(c / max(under, vec3(1e-4)), vec3(1.0)) * vec3(1.0, 0.9, 0.7) * e;
+}
+vec3 applyFog(vec3 c, vec3 wp) { vec4 f = valleyFog(wp, cameraPosition); return mix(lampLit(c, wp), f.rgb, f.a); }
 #endif
 `;
 /** Noise, wind, snow and lighting helpers so grass, trees, props and fur all agree with each other. Needs GLSL_GLOBALS first. */
