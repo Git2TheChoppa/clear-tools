@@ -96,7 +96,7 @@ export function createReplay(G) {
     for (const a of G.actors) if (a.model?.group?.visible) { a.model.setVisible?.(false); s.hidden.push(a.model); } for (const k in fx) if (typeof fx[k] === 'number') fx[k] = 0;
     if (size) { G.quality.film = { w: size[0], h: size[1] }; G.quality.resize(); if (size[1] > size[0]) { const v = G.vm.camera; s.lens = v.fov; v.fov = 86; v.updateProjectionMatrix(); } }          // on a tall picture the antlers would be out of frame
     s.moose = G.trailcam.selfModel(); s.moose.setAntlers?.(clip.antlers); s.moose.setLoot?.(clip.loot); if (reel) { G.viewmodel.setAntlers?.(clip.antlers); G.viewmodel.setLoot?.(clip.loot); s.own = Object.assign(Object.create(P), { locked: null, alive: true, hideRig: false, stun: 0, eating: 0, underwater: false, vel: new Vector3() }); }
-    for (const k of clip.cast) { const q = { k, m: null, body: null }; dress(q); s.people.push(q); } if (clip.suit) { s.suit = G.creatures.spawn('costume', {}); s.tall = s.suit.group.scale.y; } G.env.tod = daylight(clip.tod, G.env.season | 0); cut(s, shots[0]); if (record && frame) film(s); return s;
+    for (const k of clip.cast) { const q = { k, m: null, body: null }; dress(q); s.people.push(q); } if (clip.suit) { s.suit = G.creatures.spawn('costume', {}); s.tall = s.suit.group.scale.y; } G.env.tod = daylight(clip.tod, G.env.season | 0); if (G.sky) G.sky.fine = G.sky.jump = true; cut(s, shots[0]); if (record && frame) film(s); return s;
   };
   /** For whoever plays along: 'eyes' and 'bush' (a shot begins), 'hit', 'land', 'card', 'end'. Only for the full cut. */
   const tell = (s, phase) => { if (s.reel) E.emit('reel', { phase, stage: s, clip: s.clip }); };
