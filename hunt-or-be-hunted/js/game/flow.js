@@ -39,7 +39,7 @@ export function createFlow(G) {
     if (!hit()) { G.narrate(N.open[1], { hold: 5.2 }); G.ui.hint?.('look', { at: gary.pos }); await beat(5.6); } if (gone()) return;
     if (!hit()) { G.narrate(N.open[2], { hold: 3 }); G.ui.hint?.('charge'); } E.emit('coldopen:ready');
     await beat(75); if (gone()) return; if (!hit()) { D.hold = false; G.ui.hint?.(null); await until(() => hit() || gone()); if (gone()) return; }
-    G.ui.hint?.(null); await wait(1.0); if (gone()) return; G.ui.titleSlam?.(); E.emit('title:slam'); await wait(3.4); if (gone()) return; G.narrate(N.firstLaunch[0]); await wait(2.6); S.data.seen.coldopen = 1; S.flush(); D.hold = false; if (gone()) return;
+    G.ui.hint?.(null); const fly = G.combat.launches.find((r) => r.actor === gary), t = G.time; await until(() => gone() || !fly || fly.done || fly.t > (fly.airT || 4.5) + 1.5 || G.time > t + 8); await wait(0.9); if (gone()) return; G.ui.titleSlam?.();   // the title waits until he has landed and the distance has been read E.emit('title:slam'); await wait(3.4); if (gone()) return; G.narrate(N.firstLaunch[0]); await wait(2.6); S.data.seen.coldopen = 1; S.flush(); D.hold = false; if (gone()) return;
     for (const e of day.list) if (e.status === 'waiting' && !e.boss) { e.at = Math.min(e.at, day.t + 1); break; } G.ui.list?.(day.list); await wait(3); if (gone()) return; G.ui.hint?.('sniff'); await wait(9); if (!gone()) G.ui.hint?.(null);
   };
 
