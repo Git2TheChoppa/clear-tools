@@ -37,8 +37,10 @@ export function createRam(W) {
   }
   /** The dark place under a thing goes when it does, and comes back where it comes to rest. */
   const ground = (t, on) => t.site?.batch.contact.lay(t.h, on, t.half, t.mid);
+  /** What there is to gain from breaking it, once. Nothing for you if it was somebody else. */
+  let who = null;
   function award(t, over) {
-    if (t.smashed && !over) return null; t.smashed = true; if (G.run !== run) { run = G.run; given.clear(); } let loot = t.loot;
+    if (t.smashed && !over) return null; t.smashed = true; if (who) return void E.emit('prop:smash', { name: t.name, xp: 0, kind: t.kind, x: t.pos.x, y: t.pos.y + 0.5, z: t.pos.z, ref: t, by: who }); if (G.run !== run) { run = G.run; given.clear(); } let loot = t.loot;
     if (loot && (G.progression?.loot?.includes(loot) || (given.has(loot) && !R.chance(0.12)))) loot = undefined; if (loot) given.add(loot);
     E.emit('prop:smash', { name: t.name, xp: t.xp, kind: t.kind, x: t.pos.x, y: t.pos.y + 0.5, z: t.pos.z, loot, ref: t, ...over }); return loot;
   }
@@ -193,7 +195,7 @@ export function createRam(W) {
       door = t.kids.find((k) => k.door);
     let vd = R.range(2, 4), done = false;
     movers.push({ t, step(dt) {
-      va += g * Math.sin(a - lean) * dt; a += va * dt;
+      va += g * Math.sin(a - lean) * dt; a += va * dt; if (a > 0.5) ground(t, false);
       if (a < 0) { a = 0; va = -va * 0.35; if (Math.abs(va) < 0.12) { a = 0; done = true; t.state = 0; } }
       if (a > Math.PI / 2) {
         a = Math.PI / 2; if (!hits++) land(t, sg, ax, H); va = -va * 0.2; if (hits > 3 || Math.abs(va) < 0.25) { done = true; t.state = 2; settle(t, sg, ax, H, half); }
@@ -349,7 +351,8 @@ export function createRam(W) {
   function hit(t, e) {
     if (!t.on || t.gone) return { gaveWay: true }; const f = HOW[t.how];
     if (t.off && t.how !== 'light' && t.how !== 'float' && t.how !== 'gnome' && t.how !== 'topple') return { gaveWay: true };
-    try { return f ? f(t, e) : { gaveWay: false }; } catch (err) { console.error('[props] ram', t.name, err); return { gaveWay: true }; }
+    who = e.by?.pos ? e.by : null;
+    try { return f ? f(t, e) : { gaveWay: false }; } catch (err) { console.error('[props] ram', t.name, err); return { gaveWay: true }; } finally { who = null; }
   }
   /** Let go of everything a thing holds: its body, its private mesh, its place in every list. */
   function forget(t) {

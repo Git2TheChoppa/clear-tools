@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { globalUniforms, GLSL_GLOBALS, GLSL_FOG } from '../../render/globals.js';
 import { noiseTexture } from '../../render/noisetex.js';
-import { clamp, damp } from '../../core/math.js';
+import { clamp, damp, smooth } from '../../core/math.js';
 
 const HALOS = 120, TONGUES = 6, FIRES = 14, PUFFS = 420;
 const inst = (attrs, max, y0 = -0.5) => {
@@ -78,7 +78,10 @@ export function createGlow(W) {
 
   const api = {
     dusk: 0,
-    /** e: {x, y, z, color [r,g,b], size (negative: a soft cloud of light, the bright point in it shows only from afar), light (candela-ish, 0 = halo only), gate 'night' | 'always', flicker, t (owner)} */
+    /**
+     * e: {x, y, z, color [r,g,b], size (negative: a soft cloud of light, the bright point in it shows only from afar), light (candela-ish, 0 = halo only),
+     *  gate 'night' | 'always', flicker, t (owner), out [x, z] (the way a window faces: it has no halo from beside or behind)}
+     */
     add(e) { e = { size: 0.5, light: 0, gate: 'night', flicker: 0, on: true, k: 0, seed: all.length * 1.7, ...e }; all.push(e); return e; },
     fire(o) {
       const f = { s: 1, on: true, ...o }; fires.push(f); dirtyFire = true;
@@ -96,7 +99,8 @@ export function createGlow(W) {
     wire(t) {
       const c = Math.cos(t.yaw), s = Math.sin(t.yaw), at = (e) => ({ x: t.x + (e.x || 0) * c + (e.z || 0) * s, y: t.y + (e.y || 0),
         z: t.z - (e.x || 0) * s + (e.z || 0) * c });
-      for (const g of [t.glow || []].flat()) api.add({ ...g, ...at(g), t }); if (t.fire) api.fire({ x: t.x, y: t.y + 0.1, z: t.z, s: t.fire, t });
+      for (const g of [t.glow || []].flat()) api.add({ ...g, ...at(g), out: g.out && [g.out[0] * c + g.out[1] * s, g.out[1] * c - g.out[0] * s], t });
+      if (t.fire) api.fire({ x: t.x, y: t.y + 0.1, z: t.z, s: t.fire, t });
       if (t.smoke) api.smoke({ ...t.smoke, ...at(t.smoke), t }); t.shines = !!(t.glow || t.fire || t.smoke);
     },
     remove(t) {
@@ -107,12 +111,15 @@ export function createGlow(W) {
     update(dt) {
       time += dt; const cam = G.camera.position, far = Math.min(620, G.quality.far * 0.7), P = hg.attributes.aPos.array, C = hg.attributes.aCol.array; let n = 0;
       for (const e of all) {
-        const lit = e.on ? (e.gate === 'night' ? api.dusk : 1) : 0;
-        e.k = lit * (e.flicker ? 1 - 0.32 * e.flicker * (0.5 + 0.5 * Math.sin(time * 11 + e.seed) * Math.sin(time * 7.3 + e.seed * 2.1) + 0.35 * Math.sin(time * 23.7 + e.seed)) :
-          1);
-        e.d = Math.hypot(e.x - cam.x, e.y - cam.y, e.z - cam.z); if (e.k < 0.02 || e.d > far || n >= HALOS) continue; const i = n++ * 4; P[i] = e.x; P[i + 1] = e.y;
-        P[i + 2] = e.z; P[i + 3] = e.size; C[i] = e.color[0]; C[i + 1] = e.color[1]; C[i + 2] = e.color[2];
-        C[i + 3] = e.k * (e.gate === 'always' ? 0.35 + 0.65 * api.dusk : 1) * (e.gain ?? 1);
+        e.k = e.on ? (e.gate === 'night' ? api.dusk : 1) : 0;
+        if (e.flicker) {
+          const slow = Math.sin(time * 11 + e.seed) * Math.sin(time * 7.3 + e.seed * 2.1), fast = Math.sin(time * 23.7 + e.seed);
+          e.k *= 1 - 0.32 * e.flicker * (0.5 + 0.5 * slow + 0.35 * fast);
+        }
+        const dx = cam.x - e.x, dz = cam.z - e.z; e.d = Math.hypot(dx, cam.y - e.y, dz);
+        const seen = e.out ? smooth(0.05, 0.5, (dx * e.out[0] + dz * e.out[1]) / (e.d + 0.01)) : 1; if (e.k * seen < 0.02 || e.d > far || n >= HALOS) continue;
+        const i = n++ * 4; P[i] = e.x; P[i + 1] = e.y; P[i + 2] = e.z; P[i + 3] = e.size; C[i] = e.color[0]; C[i + 1] = e.color[1]; C[i + 2] = e.color[2];
+        C[i + 3] = e.k * seen * (e.gate === 'always' ? 0.35 + 0.65 * api.dusk : 1) * (e.gain ?? 1);
       }
       hg.instanceCount = n; halo.visible = n > 0;
       if (n) for (const a of [hg.attributes.aPos, hg.attributes.aCol]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }

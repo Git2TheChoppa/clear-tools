@@ -293,15 +293,14 @@ export function grill(k) {
   k.use({ l: 'paint', c: [1, 0.25, 0.04], e: 0.35, r: 0.9, j: 0 }); k.lathe([[0.284, 0.757], [0.29, 0.772]], { seg: s }); return { box: [0.3, 0.5, 0.3], mass: 9 };
 }
 
-/** Ring of stones with burnt logs. The flames are drawn elsewhere. o.cold = nobody home. */
-/** kicked: after a moose has been through it, coming from +Z. */
-export function fireRing(k, o = {}) {
+/** Ring of stones with burnt logs. The flames are drawn elsewhere. o.cold = nobody home, o.kicked = after a moose has been through it, coming from +Z. */
+export function* fireRing(k, o = {}) {
   const r = k.r, K = o.kicked; k.use({ l: 'ground', c: [0.09, 0.085, 0.08], r: 1, j: 0 });
   k.grid(k.n(14, 8), 3, (u, v) => {
     const a = u * TAU, q = v * 0.62, z = Math.sin(a) * q; return [Math.cos(a) * q, 0.05 * (1 - v) * (K ? 0.4 : 1) + 0.012, K && z < 0 ? z * 2.3 : z];
   }, { wrap: true, flip: true });
   for (let i = 0; i < 11; i++) {
-    const a = (i / 11) * TAU + r.range(-0.1, 0.1), s = r.range(0.13, 0.19), q = 0.6 + r.range(-0.03, 0.04), x = Math.cos(a) * q, z = Math.sin(a) * q,
+    yield; const a = (i / 11) * TAU + r.range(-0.1, 0.1), s = r.range(0.13, 0.19), q = 0.6 + r.range(-0.03, 0.04), x = Math.cos(a) * q, z = Math.sin(a) * q,
       go = K ? r.range(0.05, 1) ** 1.6 * (Math.abs(x) < 0.45 ? 1.5 : 0.35) : 0;
     k.use(STONE, { c: r.pick([[0.34, 0.33, 0.32], [0.42, 0.38, 0.33], [0.26, 0.26, 0.27]]) }); const from = k.nv;
     k.at([x * (1 + go * 0.5), s * 0.45, z - go], a + go * 4, () => k.rock(0, 0, 0, [s * r.range(0.95, 1.3), s * r.range(0.75, 0.95), s], i + 3));
@@ -485,11 +484,11 @@ export function hammock(k, o = {}) {
   return { box: [L, 0.75, 0.42], mass: 6 };
 }
 /** Split firewood, stacked: wedges alternately bark up and bark down, so the rows lock together. */
-export function woodStack(k, o = {}) {
+export function* woodStack(k, o = {}) {
   const n = o.n ?? 13, rows = o.rows ?? 7, r = k.r, L = o.L ?? 0.42, w = 0.092, h = 0.112, W = (n + 1) * w * 0.5;
   k.use({ l: 'bark', c: [0.05, 0.04, 0.03], r: 1, in: 0.5 }); k.box(0, (rows * h) / 2, 0, W * 2 - 0.12, rows * h - 0.03, L - 0.09, {});
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
-    const up = (i + j) % 2 ? 1 : -1, x = (i - (n - 1) / 2) * w + r.range(-0.006, 0.006), y = 0.012 + (j + 0.5) * h + r.range(-0.004, 0.004),
+    if (!i) yield; const up = (i + j) % 2 ? 1 : -1, x = (i - (n - 1) / 2) * w + r.range(-0.006, 0.006), y = 0.012 + (j + 0.5) * h + r.range(-0.004, 0.004),
       a = w * 0.93 * r.range(0.86, 1), b = h * 0.47, e = r.range(-0.035, 0.035), T = [[-a, -b * up], [a, -b * up], [0.012 * up, b * up]],
       P = [...T.map(([p, q]) => [x + p, y + q, e - L / 2]), ...T.map(([p, q]) => [x + p, y + q, e + L / 2])];
     k.use({ l: 'end', c: [r.range(0.42, 0.55), r.range(0.3, 0.37), r.range(0.16, 0.2)], in: 0.3 }); const c = [r.range(0.2, 0.8), r.range(0.2, 0.8)];

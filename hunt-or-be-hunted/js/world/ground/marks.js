@@ -89,17 +89,18 @@ const FRAG_OUT = /* glsl */`
     vec3 white = vec3(0.86, 0.88, 0.92) * mix(0.84, 1.14, texture2D(tNoise, vFogWP.xz * 0.0137).r), bounce = uSunCol.rgb * uSunCol.w * uSunDir.w * (0.012 + 0.022 * uSunDir.y); over = smoothstep(0.02, 0.22, abs(mH)); shade = 1.0;
     own = white * (mix(vec3(1.0), vec3(0.62, 0.80, 1.0), low) * markL + bounce + low * (ambientLit(mUp) * vec3(0.10, 0.17, 0.26) + litFlat * RECIPROCAL_PI * vec3(0.05, 0.09, 0.14))); }
   else shade *= mix(1.0, 0.52, mS.g * smoothstep(0.0, 0.35, low + 0.12)) * mix(1.0, 0.60, mS.b);      // damp soil from below, and crumbs of it
-  over *= show; own = mix(own, air.rgb, air.a); gl_FragColor = vec4(own * over, mix(1.0, mix(shade, 1.0, air.a), show * max(mS.g, smoothstep(0.02, 0.2, abs(mH)))) * (1.0 - over));
+  over *= show; own = mix(lampLit(own, vFogWP), air.rgb, air.a); gl_FragColor = vec4(own * over, mix(1.0, mix(shade, 1.0, air.a), show * max(mS.g, smoothstep(0.02, 0.2, abs(mH)))) * (1.0 - over));
 }`;
 
 export function createMarks(G, shared, splash) {
   const MAX = G.quality.tier === 'low' ? 160 : 320, T = G.terrain, E = G.events, data = new Float32Array(MAX * 12), slots = new THREE.InstancedInterleavedBuffer(data, 12).setUsage(THREE.DynamicDrawUsage), geo = new THREE.InstancedBufferGeometry(); let next = 0;
   { const n = 4, w = n + 1, pos = [], idx = []; for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) pos.push((i / n) * 2 - 1, 0, (j / n) * 2 - 1); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * w + i; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); } geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); ['iSpot', 'iLife', 'iForm'].forEach((k, i) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(slots, 4, i * 4))); geo.instanceCount = 0; }
-  const pass = createPass(G.renderer), fine = G.quality.tier === 'low' ? 1 : 2, sheet = new THREE.WebGLRenderTarget(512 * fine, 256 * fine, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: Math.min(4, G.quality.aniso) }), paint = pass.material(SHEET, { tNoise: { value: noiseTexture(G) } }); pass.draw(paint, sheet); paint.dispose(); pass.dispose();
+  const pass = createPass(G.renderer), fine = G.quality.tier === 'low' ? 1 : 2, sheet = new THREE.WebGLRenderTarget(512 * fine, 256 * fine, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: Math.min(4, G.quality.aniso) }), tNoise = { value: noiseTexture(G) };
+  let paint = pass.material(SHEET, { tNoise });
   // out = own colour + ground * alpha, and the picture's own alpha stays as it is
   const mat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide });
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tSheet: { value: sheet.texture }, tNoise: { value: noiseTexture(G) }, tHeight: shared.tHeight, tSun: shared.tSun });
+    Object.assign(s.uniforms, { tSheet: { value: sheet.texture }, tNoise, tHeight: shared.tHeight, tSun: shared.tSun });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 spot = markVertex(), objectNormal = vUp;').replace('#include <begin_vertex>', 'vec3 transformed = spot;');
     s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + FRAG_HEAD).replace('#include <lights_lambert_pars_fragment>', LIGHT_PARS).replace('#include <map_fragment>', FRAG_MAIN).replace('#include <normal_fragment_begin>', 'nFlat = normalize(mat3(viewMatrix) * mUp); nMark = normalize(mat3(viewMatrix) * mN); vec3 normal = nFlat, nonPerturbedNormal = nFlat;').replace('#include <normal_fragment_maps>', '')
       .replace('#include <lights_fragment_begin>', `vec2 reach = sunReach(vFogWP); float sunHere = reach.y;\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n{ vec3 c = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; vec2 e = min(c.xy, 1.0 - c.xy); sunHere = mix(reach.y, reach.x, smoothstep(0.0, 0.07, min(e.x, e.y)) * step(c.z, 1.0)); }\n#endif\n${lightLoop('sunHere')}`)
@@ -132,5 +133,7 @@ export function createMarks(G, shared, splash) {
       const dx = a.pos.x - w.x, dz = a.pos.z - w.z, d = Math.hypot(dx, dz); if (d < s[1] * (a.speed > 2.6 ? 1.6 : 1)) continue; w.x = a.pos.x; w.z = a.pos.z; if (d > 3 || a.pos.y > T.heightAt(a.pos.x, a.pos.z) + 0.5) continue; w.side = -w.side; const n = (s[2] * w.side) / d; mark(a.pos.x - dz * n, a.pos.z + dx * n, Math.atan2(-dx, -dz), s[0]);
     }
   }
-  return { mark, clear, mesh, update: follow };
+  /** The sheet of stamps is painted in the first frame of the game, before anybody has left a mark. */
+  function update() { if (paint && G.booted) { pass.draw(paint, sheet); paint.dispose(); pass.dispose(); paint = null; } follow(); }
+  return { mark, clear, mesh, update };
 }

@@ -368,10 +368,10 @@ export class Kit {
   }
 
   // --- finishing ---
-  /** Recolour vertices from index `from` on: fn(x, y, z, nx, ny, nz, set) with set = {c:[r,g,b] linear, g grime, ao, tint, e lamp, all 0..1}. */
-  paint(from, fn) {
+  /** Recolour vertices from index `from` on (up to `to`): fn(x, y, z, nx, ny, nz, set) with set = {c:[r,g,b] linear, g grime, ao, tint, e lamp, all 0..1}. */
+  paint(from, fn, to = this.nv) {
     const o = { c: [0, 0, 0], g: 0, ao: 1, tint: 0, e: 0 };
-    for (let i = from; i < this.nv; i++) {
+    for (let i = from; i < to; i++) {
       const b = i * 4, a = i * 3; for (let k = 0; k < 3; k++) o.c[k] = (this.C[b + k] / 255) ** 2; o.g = this.F[b + 2] / 255; o.ao = this.C[b + 3] / 255;
       o.tint = this.F[b] / 255; const still = this.M[b + 3] < 128; o.e = still ? (this.M[b + 3] / 127) ** 2 : 0;
       fn(this.P[a], this.P[a + 1], this.P[a + 2], this.N[b] / 32767, this.N[b + 1] / 32767, this.N[b + 2] / 32767, o);
@@ -397,6 +397,7 @@ export class Kit {
     const nx = Math.ceil(ext[0] / cell) + 2, ny = Math.ceil(ext[1] / cell) + 2, nz = Math.ceil(ext[2] / cell) + 2, ox = lo[0] - cell, oy = lo[1] - cell,
       oz = lo[2] - cell, occ = new Uint8Array(nx * ny * nz), ic = 1 / cell;
     for (let t = 0; t < ni; t += 3) {
+      if (t % 6000 === 5997) yield;
       const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a],
         wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2], n = Math.min(60, Math.ceil(Math.max(Math.hypot(ux, uy, uz), Math.hypot(wx, wy, wz)) * ic * 1.3));
       for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) {
@@ -406,7 +407,7 @@ export class Kit {
     }
     yield; const D = DIRS, gy = ground ? 0.0 : -1e9;
     for (let i = 0; i < nv; i++) {
-      if (i % 1200 === 1199) yield;
+      if (i % 700 === 699) yield;
       const a = i * 3, b = i * 4, qx = N[b] / 32767, qy = N[b + 1] / 32767, qz = N[b + 2] / 32767, px = P[a] + qx * cell * 1.05, py = P[a + 1] + qy * cell * 1.05,
         pz = P[a + 2] + qz * cell * 1.05;
       let o = 0, w = 0;

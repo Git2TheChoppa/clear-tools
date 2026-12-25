@@ -28,14 +28,14 @@ export function rack(k, x, y, z, w) {
     });
   });
 }
-/** Round logs from a to b, stacked n high, with gaps left for openings [from, to, y0, y1] in metres along the wall. */
-function logWall(k, a, b, y0, n, R, open = [], over = 0.32) {
+/** Round logs from a to b, stacked n high, with gaps left for openings [from, to, y0, y1] in metres along the wall. dry 0..1: how well a roof covers it. */
+function logWall(k, a, b, y0, n, R, open = [], dry = 0, over = 0.32) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, at = (t, y) => [a[0] + dx * t, y, a[1] + dz * t];
   for (let i = 0; i < n; i++) {
     const y = y0 + R + i * R * 1.84; let cuts = [[-over + k.r.range(-0.03, 0.03), L + over + k.r.range(-0.03, 0.03)]];
     for (const [f, t, lo, hi] of open) if (y > lo && y < hi) cuts = cuts.flatMap(([p, q]) => (f > p && t < q ? [[p, f], [t, q]] : [[p, q]]));
     for (const [p, q] of cuts) {
-      k.use(LOG); const r = R * k.r.range(0.96, 1.04);
+      k.use(LOG, { in: dry }); const r = R * k.r.range(0.96, 1.04);
       k.tube(k.hi && q - p > 2.5 ? [at(p, y), at((p + q) / 2, y + 0.008), at(q, y)] : [at(p, y), at(q, y)], r, { seg: k.n(9, 6), cap: 'end' });
     }
   }
@@ -63,22 +63,22 @@ function window_(k, w, h, { shutters, cloth = [0.45, 0.12, 0.07], e = 0.5 } = {}
 }
 
 /** Gary's cabin. Front (porch) faces -Z. 7 m wide, stone chimney on the +X side. */
-export function cabin(k) {
+export function* cabin(k) {
   const W = 3.4, zf = -2.0, zb = 4.0, fl = 0.5, R = 0.135, n = 10, wh = fl + 0.05 + R * 2 + (n - 1) * R * 1.84, rw = wh + 0.26, ridge = rw + 2.35, eave = 0.75,
     pf = -4.55, sl = (ridge - rw) / W, r = k.r, from = k.nv;
   k.use({ l: 'stone', c: [0.42, 0.41, 0.39], r: 0.95 }); k.box(0, fl / 2 - 0.35, (zf + zb) / 2, W * 2 + 0.16, fl + 0.7, zb - zf + 0.16, { skip: '-y', grain: 'x' });
   for (const x of [-3.1, -1.05, 1.05, 3.1]) k.box(x, 0, pf + 0.2, 0.42, 0.62, 0.42, { bevel: 0.03 });
-  logWall(k, [-W, zf], [W, zf], fl, n, R, [[0.62, 1.92, 1.35, 2.42], [2.84, 3.96, 0.4, 2.62], [4.88, 6.18, 1.35, 2.42]]);
-  logWall(k, [-W, zb], [W, zb], fl, n, R, [[2.7, 4.0, 1.35, 2.42]]);
+  logWall(k, [-W, zf], [W, zf], fl, n, R, [[0.62, 1.92, 1.35, 2.42], [2.84, 3.96, 0.4, 2.62], [4.88, 6.18, 1.35, 2.42]], 0.85);
+  yield; logWall(k, [-W, zb], [W, zb], fl, n, R, [[2.7, 4.0, 1.35, 2.42]]);
   logWall(k, [-W, zf], [-W, zb], fl + R * 0.92, n, R, [[1.2, 2.5, 1.35, 2.42], [3.9, 5.0, 1.35, 2.42]]);
-  logWall(k, [W, zf], [W, zb], fl + R * 0.92, n, R, [[0.6, 1.7, 1.35, 2.42]]);
+  yield; logWall(k, [W, zf], [W, zb], fl + R * 0.92, n, R, [[0.6, 1.7, 1.35, 2.42]]); yield;
   k.use({ ...DARK, in: 1 }); k.box(0, fl + 1.2, (zf + zb) / 2, W * 2 - 0.16, 2.4, zb - zf - 0.16, { skip: '-y' });          // no light leaks between logs
   k.at([-2.13, 1.88, zf - 0.1], 0, () => window_(k, 1.16, 0.95, { shutters: [0.10, 0.17, 0.12] }));
   k.at([2.13, 1.88, zf - 0.1], 0, () => window_(k, 1.16, 0.95, { shutters: [0.10, 0.17, 0.12] }));
   k.at([0, 1.88, zb + 0.1], [0, Math.PI, 0], () => window_(k, 1.16, 0.95));
   for (const z of [zf + 1.85, zf + 4.45])
     k.at([-W - 0.1, 1.88, z], [0, Math.PI / 2, 0], () => window_(k, z > 0.5 && z > 2 ? 0.98 : 1.16, 0.95, { shutters: [0.10, 0.17, 0.12] }));
-  k.at([W + 0.1, 1.88, zf + 1.15], [0, -Math.PI / 2, 0], () => window_(k, 0.98, 0.95));
+  k.at([W + 0.1, 1.88, zf + 1.15], [0, -Math.PI / 2, 0], () => window_(k, 0.98, 0.95)); yield;
   // door
   k.use({ l: 'peel', c: [0.30, 0.055, 0.04], r: 0.75, s: 1.1 }); k.box(0, fl + 1.02, zf - 0.06, 0.92, 2.02, 0.06, { bevel: 0.006 });
   k.use({ ...PINE, c: [0.55, 0.52, 0.45] }); for (const s of [-1, 1]) k.box(s * 0.51, fl + 1.03, zf - 0.09, 0.1, 2.12, 0.14, { bevel: 0.008 });
@@ -90,6 +90,7 @@ export function cabin(k) {
   k.at([1.02, fl + 1.42, zf - 0.17], [0, Math.PI, 0.03], () => {
     k.use(paint([0.5, 0.5, 0.5], 0.85)); k.box(0, 0, -0.012, 0.5, 0.32, 0.02, {}); k.picture(SIGN.gary, 0.5, 0.31);
   });
+  yield;
   // gables of upright boards, with a loft window
   for (const [z, s] of [[zf - 0.02, -1], [zb + 0.02, 1]]) {
     const m = k.n(30, 10);
@@ -100,6 +101,7 @@ export function cabin(k) {
     k.use(DARK); k.at([0, 0, z - s * 0.05], 0, () => k.extrude([[-W + 0.3, wh - 0.05], [W - 0.3, wh - 0.05], [0, ridge - 0.3]], 0.02, {}));
     k.at([0, wh + 1.12, z + s * 0.05], s < 0 ? 0 : [0, Math.PI, 0], () => window_(k, 0.56, 0.56, { cloth: null, e: 0.3 }));
   }
+  yield;
   // roof runs out over the porch
   const z0 = pf - 0.35, z1 = zb + 0.6, X = W + eave, top = (x, z) => ridge + 0.12 - x * sl - 0.05 * Math.sin(((z - z0) / (z1 - z0)) * Math.PI);
   k.mirror(() => {
@@ -114,6 +116,7 @@ export function cabin(k) {
     }
   });
   k.use(SHAKE); for (const s of [-1, 1]) k.beam([s * 0.09, ridge + 0.1, z0 - 0.02], [s * 0.09, ridge + 0.1, z1 + 0.02], 0.22, 0.03, { roll: s * -0.6 });
+  yield;
   // porch
   k.use({ ...GREY, c: [0.29, 0.25, 0.2] }); const pn = k.n(48, 12);
   for (let i = 0; i < pn; i++)
@@ -134,6 +137,7 @@ export function cabin(k) {
   });
   k.use({ ...GREY, c: [0.3, 0.26, 0.2] }); for (let i = 0; i < 3; i++) { k.box(0, 0.1 + i * 0.15, pf - 0.65 + i * 0.28, 1.7, 0.045, 0.32, { grain: 'x', bevel: 0.006 }); }
   for (const s of [-1, 1]) k.beam([s * 0.8, -0.02, pf - 0.82], [s * 0.8, 0.42, pf + 0.02], 0.05, 0.2);
+  yield;
   // chimney
   k.use({ l: 'stone', c: [0.47, 0.45, 0.42], r: 0.95 }); const cz = 1.7; k.box(W + 0.52, 1.2, cz, 0.85, 3.4, 1.5, { skip: '-y' });
   k.poly([[W + 0.1, 2.9, cz - 0.75], [W + 0.945, 2.9, cz - 0.75], [W + 0.945, 2.9, cz + 0.75], [W + 0.1, 2.9, cz + 0.75], [W + 0.14, 3.5, cz - 0.42],
@@ -141,10 +145,10 @@ export function cabin(k) {
   k.box(W + 0.51, 4.7, cz, 0.74, 2.45, 0.84, {}); k.use(CONC); k.box(W + 0.51, 5.96, cz, 0.92, 0.1, 1.02, { bevel: 0.02 }); k.use({ l: 'rock', c: [0.05, 0.045, 0.04] });
   k.cyl([W + 0.51, 6, cz], [W + 0.51, 6.22, cz], 0.17, 0.15, { seg: k.n(12, 7) });
   // lived-in: bench, boots, snowshoes, lamp by the door, meter box
-  k.use({ ...PINE, c: [0.36, 0.24, 0.13] }); k.box(-2.15, fl + 0.44, zf - 0.42, 1.5, 0.05, 0.42, { grain: 'x', bevel: 0.01 });
+  k.use({ ...PINE, c: [0.36, 0.24, 0.13], in: 0.7 }); k.box(-2.15, fl + 0.44, zf - 0.42, 1.5, 0.05, 0.42, { grain: 'x', bevel: 0.01 });
   k.box(-2.15, fl + 0.8, zf - 0.2, 1.5, 0.16, 0.035, { grain: 'x', bevel: 0.008 }); for (const x of [-2.8, -1.5]) k.box(x, fl + 0.22, zf - 0.42, 0.05, 0.42, 0.38, {});
   if (k.hi) {
-    k.use(paint([0.05, 0.065, 0.045], 0.5, { g: 0.6 }));
+    k.use(paint([0.05, 0.065, 0.045], 0.5, { g: 0.6, in: 0.7 }));
     for (const x of [0.72, 0.9]) {
       k.tube([[x, fl + 0.05, zf - 0.32], [x, fl + 0.06, zf - 0.46]], 0.052, { seg: 8, cap: 'round' });
       k.tube([[x, fl + 0.04, zf - 0.3], [x, fl + 0.34, zf - 0.29]], 0.055, { seg: 8 });
@@ -152,7 +156,7 @@ export function cabin(k) {
   }
   k.use(DARK); k.box(0.72, fl + 1.98, zf - 0.18, 0.12, 0.03, 0.12, { bevel: 0.01 }); k.use({ l: 'paint', c: [1, 0.62, 0.26], r: 0.2, e: 1, j: 0 });
   k.lathe([[0, 0], [0.045, 0.01], [0.055, 0.1], [0.04, 0.14]], { at: [0.72, fl + 1.83, zf - 0.18], seg: k.n(10, 6) });
-  k.paint(from, (x, y, z, nx, ny, nz, c) => { c.g = Math.max(c.g, 0.45 * smooth(0.7, 0, y)); });
+  yield; k.paint(from, (x, y, z, nx, ny, nz, c) => { c.g = Math.max(c.g, 0.45 * smooth(0.7, 0, y)); });
   return { chimney: [W + 0.51, 6.25, cz], lamp: [0.72, fl + 1.9, zf - 0.3], wreath: [0, fl + 1.2, zf - 0.12], deck: [-W - 0.05, pf, W + 0.05, zf, fl], H: ridge };
 }
 /** A cedar strip of icicles along an eave of length 2L, for winter. */

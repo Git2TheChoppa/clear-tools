@@ -47,7 +47,8 @@ export class Contact {
   size({ p: { made: { shade: s } } }) { return [s.n, s.m].map((v) => Math.ceil((v - 1) / this.every) + 1); }
   /** Lay (or take away) the patch of one thing. half and mid: its box, needed only once it lies on another side than the one it was made for. */
   lay(h, on, half, mid) {
-    if (h.patch === undefined || (!on && !h.laid)) return; h.laid = on; const s = h.p.made.shade, [n, m] = this.size(h), o = h.patch, D = this.dark.array, P = this.pos.array;
+    if (h.patch === undefined || (!on && !h.laid)) return; h.laid = on;
+    const s = h.p.made.shade, [n, m] = this.size(h), o = h.patch, D = this.dark.array, P = this.pos.array;
     this.dark.needsUpdate = true; this.dark.addUpdateRange(o, n * m); if (!on) { D.fill(0, o, o + n * m); return; }
     // the box axis that points up is not part of the footprint; the other two carry the pattern
     U.set(1, 0, 0).applyQuaternion(h.quat); V.set(0, 1, 0).applyQuaternion(h.quat); W.set(0, 0, 1).applyQuaternion(h.quat); C.set(s.cx, 0, s.cz);

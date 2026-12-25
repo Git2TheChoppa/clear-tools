@@ -92,8 +92,8 @@ function cabin(W) {
     S.put('cabin', 0, 0, { how: 'fixed', name: "Gary's cabin", landing: 'roof',
       col: [{ x: 0, z: 1.2, hx: 3.95, hz: 3.35, h: 4.7 }, { x: 0, z: -3.5, hx: 4.1, hz: 1.35, h: 2.95 }], lamp: 'night',
       smoke: { x: 3.91, y: 6.35, z: 1.7, big: 1, n: 26 }, glow: [{ x: 0.72, y: 2.35, z: -2.5, color: WARM, size: 0.9, light: 9 },
-      { x: -2.2, y: 1.9, z: -2.5, color: WARM, size: 1.9, gain: 0.5 }, { x: 2.3, y: 1.9, z: -2.5, color: WARM, size: 1.9, gain: 0.5 },
-      { x: -4.4, y: 1.9, z: 1, color: WARM, size: 1.7, gain: 0.4 }] });
+      ...[[-2.2, -2.5, 0, -1, 1.9, 0.5], [2.3, -2.5, 0, -1, 1.9, 0.5], [-3.9, -0.15, -1, 0], [-3.9, 2.45, -1, 0], [3.9, -0.85, 1, 0], [0, 4.6, 0, 1]].map(
+        ([a, b, ox, oz, size = 1.4, gain = 0.4]) => ({ x: a, y: 1.9, z: b, out: [ox, oz], color: WARM, size, gain }))] });
     S.put(['icicles', { L: 4.1 }], 0, -4.98, { y: 2.62, seasons: WINTER, fx: 'metal' });
     S.put('wreath', 0, -2.13, { y: 1.72, seasons: WINTER, how: 'light', col: { x: 0, z: -2.9, hx: 0.9, hz: 0.75, y: -1.7, h: 2.4, soft: true }, name: 'Holiday wreath',
       kind: 'wreath', loot: 'wreath', fx: 'straw', chip: [0.03, 0.09, 0.03], xp: 8 });

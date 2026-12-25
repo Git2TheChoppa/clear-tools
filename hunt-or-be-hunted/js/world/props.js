@@ -106,7 +106,7 @@ export function create(G) {
   };
   for (const type of ['tree:ram', 'tree:smash', 'tree:fall']) G.events.on(type, shaken);
   // What the first view needs, as long as loading stays short, whatever the machine. The rest arrives between the first frames.
-  const { start } = G.layout.PLACES, until = Math.max(t0 + 460, performance.now() + 80); eye.set(start.x, 0, start.z);
+  const { start } = G.layout.PLACES, until = Math.max(t0 + 400, performance.now() + 80); eye.set(start.x, 0, start.z);
   for (const k of ['garyLog', 'dock', 'cabin']) {
     const s = sites.find((q) => q.key === k); s.steps = s.work(); while (performance.now() < until) if (s.steps.next().done) { queue.splice(queue.indexOf(s), 1); break; }
   }

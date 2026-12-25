@@ -7,7 +7,7 @@ import { noiseTexture } from '../../render/noisetex.js';
 import { WORLD, RIVER_IN, RIVER_OUT } from '../layout.js';
 import { riverIn, riverOut } from '../heightfield.js';
 import { GLSL_HEIGHT, MAP_UV, alongLine } from './maps.js';
-import { GLSL_SKY, GLSL_RAIN } from './surface.js';
+import { GLSL_SKY, GLSL_RAIN, GLSL_BANK } from './surface.js';
 import { GLSL_SUNMAP } from './sunmap.js';
 import { createPass } from './pass.js';
 
@@ -18,7 +18,7 @@ const WAVE_FRAG = /* glsl */`uniform vec4 uW[${WAVES}]; varying vec2 vUv; void m
 
 const VERT = /* glsl */`attribute vec4 aStream; varying vec3 vWp; varying vec4 vStream; void main(){ vWp = position; vStream = aStream; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
 
-const FRAG = GLSL_GLOBALS + GLSL_SHARED + GLSL_FOG + MAP_UV + GLSL_HEIGHT + GLSL_SKY + GLSL_SUNMAP + GLSL_RAIN + /* glsl */`
+const FRAG = GLSL_GLOBALS + GLSL_SHARED + GLSL_FOG + MAP_UV + GLSL_HEIGHT + GLSL_SKY + GLSL_SUNMAP + GLSL_RAIN + GLSL_BANK + /* glsl */`
 uniform sampler2D tWave, tMirror, tNoise, tLines, tCanopy, tSkyline; uniform mat4 uMirrorMat; uniform float uMirrorOn; uniform vec4 uRing[${RINGS}]; uniform vec4 uRingBox; uniform vec2 uDrift; varying vec3 vWp; varying vec4 vStream;
 const float PI = 3.14159265;
 mat2 rot(float a){ float s = sin(a), c = cos(a); return mat2(c, s, -s, c); }
@@ -27,7 +27,7 @@ vec3 fakeMirror(vec3 r, vec3 fog){ float az = atan(r.z, r.x) * 0.15915494, el = 
 vec3 reflected(vec3 r, vec3 fog){ vec3 fake = fakeMirror(r, fog); if (uMirrorOn < 0.5) return fake; vec4 q = uMirrorMat * vec4(vWp + r * 70.0, 1.0); vec2 uv = q.xy / q.w; vec2 e = smoothstep(vec2(0.0), vec2(0.03), min(uv, 1.0 - uv)); return mix(fake, min(texture2D(tMirror, uv).rgb, vec3(60.0)), e.x * e.y * step(0.0, q.w)); }
 void main(){
   vec2 p = vWp.xz; vec3 toCam = cameraPosition - vWp; float dist = length(toCam), t = uClock.x; vec3 V = toCam / dist; bool under = V.y < 0.0; vec4 fog = valleyFog(vWp, cameraPosition), line = texture2D(tLines, MAP_UV(p)); float far = smoothstep(20.0, 160.0, dist);
-  vec4 n1 = texture2D(tNoise, p * 0.021), n2 = texture2D(tNoise, p * 0.11 + 0.3); float in_ = -line.g, run = vStream.w; float depth = vWp.y - groundLin(p) + 0.012 * sin(t * 0.9 + n1.r * 18.0) * (1.0 - run); vec2 sun = sunReach(vWp);
+  vec4 n1 = texture2D(tNoise, p * 0.021), n2 = texture2D(tNoise, p * 0.11 + 0.3); float in_ = -line.g, run = vStream.w; float still = vWp.y - groundLin(p) - bankRelief(texture2D(tNoise, p * 0.071 + 0.37), texture2D(tNoise, p * 0.43 + 0.11)), depth = still + 0.012 * sin(t * 0.9 + n1.r * 18.0) * (1.0 - run); vec2 sun = sunReach(vWp);
 
   // ---- waves ---- mirror-calm at the ends of the day and in the lee of the shore, cat's-paws where gusts touch down
   float day = smoothstep(0.06, 0.42, uSunDir.y), gust = texture2D(tNoise, p * 0.0085 - uDrift * 0.0085).r * 0.65 + texture2D(tNoise, p * 0.027 - uDrift * 0.027).r * 0.35, paws = smoothstep(0.42, 0.66, gust); float w = uWind.z; float s0 = (0.0045 + 0.095 * w * w * (0.7 + 0.6 * uWind.w)) * mix(0.42, 1.0, day) * mix(0.45, 2.3, paws) * mix(0.30, 1.0, smoothstep(0.5, 16.0, in_)); s0 += uWeather.z * 0.030;
@@ -45,7 +45,7 @@ void main(){
   float lip = smoothstep(0.0, 0.07, depth); S *= lip; vec3 Nw = normalize(vec3(-S.x, 1.0, -S.y));
 
   if (under) {      // ---- from below ---- everything above is squeezed into a bright trembling disc, the rest mirrors the murk
-    vec3 I = -V, nd = -normalize(vec3(-S.x * 2.2, 1.0, -S.y * 2.2)); vec3 T = refract(I, nd, 1.333); float up = max(I.y, 0.0), F = T == vec3(0.0) ? 1.0 : 0.02 + 0.98 * pow(1.0 - clamp(T.y, 0.0, 1.0), 5.0); vec3 murk = uFogCol.rgb * (0.55 + 0.5 * up); vec3 sky = T == vec3(0.0) ? murk : fakeMirror(vec3(T.x, max(T.y, 0.0), T.z), fog.rgb) * 1.25 + uSunCol.rgb * uSunCol.w * sun.y * (18.0 * smoothstep(0.9965, 0.9995, dot(T, uSunDir.xyz)) + 0.35 * pow(max(dot(T, uSunDir.xyz), 0.0), 24.0));
+    vec3 I = -V, nd = -normalize(vec3(-S.x * 2.2, 1.0, -S.y * 2.2)); vec3 T = refract(I, nd, 1.333); float up = max(I.y, 0.0), F = T == vec3(0.0) ? 1.0 : 0.02 + 0.98 * pow(1.0 - clamp(T.y, 0.0, 1.0), 5.0); vec3 murk = uFogCol.rgb * (0.55 + 0.5 * up); vec3 sky = T == vec3(0.0) ? murk : fakeMirror(vec3(T.x, max(T.y, 0.0), T.z), fog.rgb) * 1.25 + uSunCol.rgb * uSunCol.w * sun.y * (18.0 * sunDisc(sun.x) * smoothstep(0.9965, 0.9995, dot(T, uSunDir.xyz)) + 0.35 * pow(max(dot(T, uSunDir.xyz), 0.0), 24.0));
     vec3 col = mix(sky * vec3(0.92, 0.80, 0.56), murk, F); gl_FragColor = vec4(mix(col, fog.rgb, fog.a * 0.75), 1.0); return; }
 
   // ---- mirror ----
@@ -57,7 +57,7 @@ void main(){
 #endif
   if (run > 0.5 || vWp.y > 0.05) refl *= mix(1.0, 0.42, smoothstep(0.75, 0.2, R.y) * clamp(texture2D(tCanopy, MAP_UV(p + R.xz * 9.0)).r + texture2D(tCanopy, MAP_UV(p + R.xz * 9.0)).g, 0.0, 1.0));
   // ---- sun glitter ---- facets steep enough to flash it at us
-  vec3 H = normalize(V + uSunDir.xyz); float s2 = 2.0 * (lost + s0 * s0 * 0.10 + 2.2e-5); vec2 hs = -H.xz / max(H.y, 0.05) - S; float D = exp(-dot(hs, hs) / s2) / (PI * s2 * H.y * H.y * H.y * H.y); vec3 glint = uSunCol.rgb * uSunCol.w * uSunDir.w * sun.y * min(D * (0.02 + 0.98 * pow(1.0 - max(dot(H, V), 0.0), 5.0)) / (4.0 * max(cv, 0.06)), 220.0);
+  vec3 H = normalize(V + uSunDir.xyz); float s2 = 2.0 * (lost + s0 * s0 * 0.10 + 2.2e-5); vec2 hs = -H.xz / max(H.y, 0.05) - S; float D = exp(-dot(hs, hs) / s2) / (PI * s2 * H.y * H.y * H.y * H.y); vec3 glint = uSunCol.rgb * uSunCol.w * uSunDir.w * sun.y * sunDisc(sun.x) * min(D * (0.02 + 0.98 * pow(1.0 - max(dot(H, V), 0.0), 5.0)) / (4.0 * max(cv, 0.06)), 220.0);
   // ---- body ---- brown and nearly black where it is deep
   vec3 light = uSkyAmb.rgb * uSkyAmb.w * 0.3183 + uSunCol.rgb * uSunCol.w * uSunDir.y * 0.3183 * sun.y; float path = max(depth, 0.0) / sqrt(1.0 - (1.0 - V.y * V.y) * 0.566), T = exp(-0.62 * path) ; vec3 body = vec3(0.0135, 0.0088, 0.0034) * light;
   // ---- foam ---- white water in the riffles, a lapping line on the beach
@@ -67,15 +67,15 @@ void main(){
   float lap = smoothstep(0.045, 0.012, abs(depth - 0.018 - 0.014 * sin(t * 0.8 + n1.g * 9.0 + n2.r * 5.0))) * smoothstep(0.35, 0.75, n2.a + s0 * 5.0) * (0.10 + 5.0 * s0); foam = clamp(max(foam, lap * (1.0 - run) * 0.8), 0.0, 1.0) * lip;
   vec3 froth = vec3(0.72, 0.74, 0.74) * (uSkyAmb.rgb * uSkyAmb.w * 0.3183 + uSunCol.rgb * uSunCol.w * max(uSunDir.y, 0.25) * 0.3183 * sun.y);
 
-  F *= mix(0.25, 1.0, lip); float alpha = 1.0 - (1.0 - F) * mix(1.0, T, lip); vec3 around = (1.0 - F) * body * (1.0 - T) + glint * lip; vec3 mirror = max(refl - fog.rgb * fog.a * 0.9, vec3(0.0)) * F; around = mix(around, froth, foam); mirror *= 1.0 - foam; alpha = mix(alpha, 1.0, foam);
+  F *= mix(0.45, 1.0, lip) * smoothstep(0.0, 0.014, depth); float alpha = 1.0 - (1.0 - F) * mix(1.0, T, lip); vec3 around = (1.0 - F) * body * (1.0 - T) + glint * lip; vec3 mirror = max(refl - fog.rgb * fog.a * 0.9, vec3(0.0)) * F; around = mix(around, froth, foam); mirror *= 1.0 - foam; alpha = mix(alpha, 1.0, foam);
 
   // ---- ice ---- a snowy shelf along the shore, plates adrift beyond it, open water in the middle
   float ice = 0.0; if (uSeason.y > 0.0) {
-    float out_ = in_ + (n1.r - 0.5) * 9.0 + (n2.r - 0.5) * 3.0, shelf = smoothstep(7.4, 6.9, out_); vec2 d = p + vec2(t * 0.012, t * 0.007); vec4 cellA = texture2D(tNoise, d * 0.024 + 0.2); float plate = smoothstep(0.80, 0.74, cellA.g + (n2.b - 0.5) * 0.05) * smoothstep(0.46, 0.52, texture2D(tNoise, d * 0.011 + 0.6).r + smoothstep(30.0, 8.0, out_) * 0.35 - smoothstep(18.0, 60.0, out_) * 0.4); ice = max(shelf, plate * step(run, 0.5)) * uSeason.y * smoothstep(1.3, 2.4, distance(p, uPlayerP.xz)); ice *= 1.0 - run * smoothstep(0.55, 0.40, abs(vStream.y) / 6.5);
+    float out_ = in_ + (n1.r - 0.5) * 9.0 + (n2.r - 0.5) * 3.0, shelf = smoothstep(7.4, 6.9, out_); vec2 d = p + vec2(t * 0.012, t * 0.007); vec4 cellA = texture2D(tNoise, d * 0.024 + 0.2); float plate = smoothstep(0.80, 0.74, cellA.g + (n2.b - 0.5) * 0.05) * smoothstep(0.46, 0.52, texture2D(tNoise, d * 0.011 + 0.6).r + smoothstep(30.0, 8.0, out_) * 0.35 - smoothstep(18.0, 60.0, out_) * 0.4); ice = max(shelf, plate * step(run, 0.5)) * uSeason.y * smoothstep(1.62, 1.74, distance(p, uPlayerP.xz) + (n2.r - 0.5) * 0.7 + (texture2D(tNoise, p * 0.43).r - 0.5) * 0.7); ice *= (1.0 - run * smoothstep(0.55, 0.40, abs(vStream.y) / 6.5)) * smoothstep(-0.012, 0.004, still);
     if (ice > 0.0) { float dust = smoothstep(0.40, 0.62, n2.r * 0.6 + n1.a * 0.5 + 0.12 * uWeather.x) * uWeather.x, crack = smoothstep(0.965, 0.995, texture2D(tNoise, p * 0.043 + n2.rg * 0.02).g), rim = smoothstep(0.55, 0.95, ice) * (1.0 - smoothstep(0.95, 1.0, ice)); vec3 Ni = normalize(vec3((n2.r - 0.5) * 0.05, 1.0, (n2.a - 0.5) * 0.05)); vec3 clear = vec3(0.075, 0.095, 0.100) * (0.7 + 0.6 * n2.a), snow = vec3(0.82, 0.85, 0.90) * (0.92 + 0.12 * texture2D(tNoise, p * 0.7).r); vec3 ic = mix(clear, snow, dust); ic = mix(ic, vec3(0.42, 0.46, 0.48), crack * (1.0 - dust) * 0.7); ic = mix(ic, vec3(0.60, 0.65, 0.68), rim * 0.6); vec3 Ri = reflect(-V, Ni); Ri.y = abs(Ri.y) + 0.02; float Fi = (0.03 + 0.97 * pow(1.0 - max(V.y, 0.0), 5.0)) * (1.0 - dust * 0.9) * 0.8;
       vec3 lit = ic * (ambientLit(Ni) + sunLit(Ni, sun.y)); around = mix(around, lit * (1.0 - Fi), ice); mirror = mix(mirror, max(reflected(normalize(Ri), fog.rgb) - fog.rgb * fog.a * 0.9, vec3(0.0)) * Fi, ice); alpha = mix(alpha, mix(0.90, 1.0, dust), ice); }
   }
-  gl_FragColor = vec4(mirror + around * (1.0 - fog.a) + fog.rgb * fog.a * alpha, alpha);
+  gl_FragColor = vec4(mirror + lampLit(around, vWp) * (1.0 - fog.a) + fog.rgb * fog.a * alpha, alpha);
 }`;
 
 /** Creek and outlet as ribbons need stream coordinates: metres along, metres across, churn 0..1, 1 = flowing. */

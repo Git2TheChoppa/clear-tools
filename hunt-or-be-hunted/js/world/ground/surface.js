@@ -15,11 +15,15 @@ const glf = (x) => x.toFixed(4), v3 = (...c) => `vec3(${c.map(glf).join(', ')})`
 const STACK = [['thatch', 0.8], ['needles', 1], ['litter', 1], ['mud', 1.1], ['moss', 1.1], ['sand', 1], ['pebble', 1.3], ['ash', 1], ['granite', 1.3], ['gravel', 1.1], ['gold', 1], ['snow', 0.5]], COUNT = STACK.length;
 const AT = Object.fromEntries(STACK.map(([id], i) => [id.toUpperCase(), i]));
 /** Light lost per metre in the tea-brown water of a boreal lake. */
-export const TEA = v3(0.42, 0.80, 1.55);
+const TEA = v3(0.42, 0.80, 1.55);
 
 /** Sky seen in a mirror direction: the fog colour at the horizon, the dome overhead. Good enough for puddles and wet mud. */
 export const GLSL_SKY = /* glsl */`
 vec3 skyInMirror(vec3 r){ float up = clamp(r.y, 0.0, 1.0); vec3 hor = uFogCol.rgb + uFogSun.rgb * pow(max(dot(r, uSunDir.xyz), 0.0), max(uFogSun.w, 1.0)); return mix(hor, uSkyAmb.rgb * uSkyAmb.w * 0.27, 1.0 - exp(-up * 3.2)); }`;
+
+/** The bank is uneven by a hand's breadth. Ground and water both reckon with it, so they agree on where the water ends and its edge wanders. */
+export const GLSL_BANK = /* glsl */`
+float bankRelief(vec4 mid, vec4 fine){ return 0.012 + 0.085 * smoothstep(0.34, 0.66, mid.r * 0.45 + fine.r * 0.55); }`;
 
 /** Slopes of expanding rings where raindrops land. Metres in, gradient out. Needs h21. */
 export const GLSL_RAIN = /* glsl */`
@@ -31,7 +35,7 @@ ${GLSL_GLOBALS}
 varying vec3 vFogWP;
 #endif
 uniform sampler2D tMacro, tLines, tMaskA, tMaskB, tCanopy, tNoise; uniform highp sampler2DArray tDetail, tRelief; uniform vec4 uWallow[${WALLOWS.length}]; uniform vec4 uGround;
-${GLSL_SHARED}${GLSL_PALETTE}${MAP_UV}${GLSL_SKY}${GLSL_SUNMAP}${GLSL_RAIN}
+${GLSL_SHARED}${GLSL_PALETTE}${MAP_UV}${GLSL_SKY}${GLSL_SUNMAP}${GLSL_RAIN}${GLSL_BANK}
 ${Object.entries(AT).map(([k, i]) => `#define ${k} ${i}`).join('\n')}
 const vec3 LAY[${COUNT}] = vec3[${COUNT}](${STACK.map(([id, bump]) => v3(LAYER[id], 1 / LAYERS[LAYER[id]].tile, bump)).join(', ')});   // texture slice, repeats per metre, bump
 // One painted layer. Two shifted copies of the tile swap over a slow noise, so the repeat never shows. d = colour and height, r = normal, roughness, occlusion.
@@ -47,13 +51,13 @@ void tap(float id, vec2 uv, vec2 dx, vec2 dy, float pick, float rag, out vec4 d,
 `;
 
 const FRAG_MAIN = /* glsl */`
-vec3 gN, gTint = vec3(1.0), gGlow = vec3(0.0); float gRough, gAO, gFilm = 0.0, gShade; vec2 gSun;
+vec3 gN, gTint = vec3(1.0), gGlow = vec3(0.0); float gRough, gAO, gFilm = 0.0, gShade, gShine = 1.0; vec2 gSun;
 {
   vec3 wp = vFogWP; vec2 p = wp.xz, pX = dFdx(p), pY = dFdy(p); vec3 wX = dFdx(wp), wY = dFdy(wp); float dist = distance(cameraPosition, wp), near = 1.0 - smoothstep(8.0, 45.0, dist); vec3 V = (cameraPosition - wp) / max(dist, 1e-3);
   vec4 big = texture2D(tNoise, p * 0.0137), mid = texture2D(tNoise, p * 0.071 + 0.37), fine = texture2D(tNoise, p * 0.43 + 0.11); float pick = fract(mid.r * 1.9 + big.r), n1 = mid.r - 0.5, n2 = fine.r - 0.5, rough = n1 + n2 * 0.55;
   vec4 mac = texture2D(tMacro, MAP_UV(p)), line = texture2D(tLines, MAP_UV(p)); vec2 mp = MAP_UV(p + (mid.rg - 0.5) * 3.4 + (fine.ra - 0.5) * 1.1); vec4 A = texture2D(tMaskA, mp), B = texture2D(tMaskB, mp), C = texture2D(tCanopy, mp);
   vec3 N0 = normalize(vec3(mac.x, sqrt(max(0.05, 1.0 - dot(mac.xy, mac.xy))), mac.y)), Tn = normalize(vec3(N0.y, -N0.x, 0.0)), Bn = normalize(vec3(0.0, -N0.z, N0.y));
-  float hollow = mac.w, shore = line.g, above = wp.y - mac.z, depth = max(0.0, -above), dry = step(0.0, above), autumn = uSeason.x, wetAll = uWeather.y, cover = uWeather.x; gShade = clamp(C.r + C.g * dot(uSeason, vec4(${LEAF.join(', ')})), 0.0, 1.0); gSun = sunReach(wp);
+  float hollow = mac.w, shore = line.g, above = wp.y - mac.z + bankRelief(mid, fine), depth = max(0.0, -above), dry = step(0.0, above), autumn = uSeason.x, wetAll = uWeather.y, cover = uWeather.x; gShade = clamp(C.r + C.g * dot(uSeason, vec4(${LEAF.join(', ')})), 0.0, 1.0); gSun = sunReach(wp);
 
   // ---- how much of each layer lies here ----
   float amt[${COUNT}]; vec3 tint[${COUNT}]; for (int i = 0; i < ${COUNT}; i++) { amt[i] = 0.0; tint[i] = vec3(1.0); }
@@ -77,7 +81,7 @@ vec3 gN, gTint = vec3(1.0), gGlow = vec3(0.0); float gRough, gAO, gFilm = 0.0, g
   // birch leaves: a carpet under the crowns, strays far beyond, gone by winter
   float fall = autumn * smoothstep(-0.05, 0.12, above) * (1.0 - 0.75 * rut) * (1.0 - 0.75 * ash) * clamp(smoothstep(0.02, 0.85, C.g + A.r * A.g * 0.35 + rough * 0.4) * 0.92 + smoothstep(0.35, 0.9, A.g) * 0.10, 0.0, 0.92); amt[GOLD] = fall; tint[GOLD] = mix(palLitter() * 2.0, mix(palBirch(), palBirchAlt(), smoothstep(0.62, 0.80, big.r) * 0.6) * 0.72, 0.35 + 0.65 * smoothstep(0.15, 0.6, fall));
   // snow: thin under spruces, gone from the water's edge, steep rock and wheel tracks. Half a cover means patches in the hollows, not a thin sheet
-  float patches = 0.5 + n1 * 1.5 + n2 * 0.7 + hollow * 0.4 + (big.r - 0.5) * 0.6, thick = cover <= 0.0 ? 0.0 : dry * (mix((cover - 1.0 + patches) * 2.2, cover * 1.25, smoothstep(0.55, 0.95, cover)) - (C.r * 0.9 + C.g * 0.12) * (0.42 + 0.5 * rough) - 0.55 * C.a * C.r - smoothstep(0.75, 0.1, shore + n1 * 0.9) * 0.9 - smoothstep(0.10, 0.42, 1.0 - N0.y + (fine.a - 0.5) * 0.16) * 1.1 - pit * 0.35 - rut * 0.42 * (1.0 - 0.6 * uWeather.w)); amt[SNOW] = clamp(thick, 0.0, 1.0); float thaw = 1.0 - smoothstep(0.45, 0.92, cover); vec4 dirt = texture2D(tNoise, p * 1.7 + 0.23); tint[SNOW] = mix(${v3(0.86, 0.88, 0.92)}, ${v3(0.60, 0.605, 0.60)} * mix(0.72, 1.12, smoothstep(0.1, 0.9, thick + n2)), thaw) * (1.0 - 0.75 * max(thaw, 0.8 * C.r) * smoothstep(0.66, 0.74, dirt.b * 0.55 + dirt.r * 0.45 + n2 * 0.12));
+  float patches = 0.5 + n1 * 1.5 + n2 * 0.7 + hollow * 0.4 + (big.r - 0.5) * 0.6, thick = cover <= 0.0 ? 0.0 : dry * (mix((cover - 1.0 + patches) * 2.2, cover * 1.25, smoothstep(0.55, 0.95, cover)) - (C.r * 0.9 + C.g * 0.12) * (0.42 + 0.5 * rough) - 0.55 * C.a * C.r - smoothstep(0.75, 0.1, shore + n1 * 0.9) * mix(0.9, 1.1 * smoothstep(0.52, 0.66, mid.a + n2 * 0.4), uSeason.y) - smoothstep(0.10, 0.42, 1.0 - N0.y + (fine.a - 0.5) * 0.16) * 1.1 - pit * 0.35 - rut * 0.42 * (1.0 - 0.6 * uWeather.w)); amt[SNOW] = clamp(thick, 0.0, 1.0); float thaw = 1.0 - smoothstep(0.45, 0.92, cover); vec4 dirt = texture2D(tNoise, p * 1.7 + 0.23); tint[SNOW] = mix(${v3(0.86, 0.88, 0.92)}, ${v3(0.60, 0.605, 0.60)} * mix(0.72, 1.12, smoothstep(0.1, 0.9, thick + n2)), thaw) * (1.0 - 0.75 * max(thaw, 0.8 * C.r) * smoothstep(0.66, 0.74, dirt.b * 0.55 + dirt.r * 0.45 + n2 * 0.12));
 
   // ---- lay them down ---- the low parts of what is there fill first, so moss creeps between stones and leaves collect in dips
   vec3 c = vec3(0.0), n = vec3(0.0); float h = 0.0, r = 1.0, ao = 1.0, w = mix(0.75, 0.24, near), snow = 0.0, pool = 0.0, cushion = 0.0;
@@ -98,8 +102,8 @@ vec3 gN, gTint = vec3(1.0), gGlow = vec3(0.0); float gRough, gAO, gFilm = 0.0, g
   if (road > 0.05 && dist < 90.0) { vec2 g = vec2(texture2D(tLines, MAP_UV(p + vec2(0.5, 0.0))).r - line.r, texture2D(tLines, MAP_UV(p + vec2(0.0, 0.5))).r - line.r) * 2.0 * sign(line.r); n += vec3(g.x, 0.0, g.y) * (rd - 1.02) * rut * -0.9; }
 
   // ---- wet ---- a dark band along the shore, rain, puddles in ruts and hollows, pools in the wallows
-  float damp = max(max(wetAll, smoothstep(0.26, 0.02, above + n2 * 0.12) * step(shore, 6.0)), max(max(pit, mud * 0.6), thaw * smoothstep(-0.9, 0.0, thick) * step(0.001, cover))) * (1.0 - snow); c *= mix(1.0, 0.56, max(damp - wetAll * 0.25, 0.0) * smoothstep(0.02, 0.3, c.r + 0.12)); r = mix(r, r * 0.55, damp);
-  float level = max(max(pit * 0.44, wetAll * rut * smoothstep(0.35, 0.62, mid.r) * 0.75), wetAll * smoothstep(0.45, 0.95, hollow + n1 * 1.6) * smoothstep(0.95, 0.99, N0.y) * 0.40 * (1.0 - road * 0.7)) * dry * (1.0 - snow); if (level > 0.02) pool = smoothstep(level + 0.03, level - 0.05, h); gFilm = max(pool, damp * 0.22 * smoothstep(0.75, 0.3, r));
+  float damp = max(max(wetAll, smoothstep(0.26, 0.02, above + n2 * 0.12) * step(shore, 6.0)), max(max(pit, mud * 0.6), thaw * smoothstep(-0.9, 0.0, thick) * step(0.001, cover))) * (1.0 - snow); c *= mix(1.0, 0.56, max(damp - wetAll * 0.25, 0.0) * smoothstep(0.02, 0.3, c.r + 0.12)); r = mix(r, max(r * 0.55, min(r, 0.42)), damp);
+  float level = max(max(pit * 0.44, wetAll * rut * smoothstep(0.35, 0.62, mid.r) * 0.75), wetAll * smoothstep(0.45, 0.95, hollow + n1 * 1.6) * smoothstep(0.95, 0.99, N0.y) * 0.40 * (1.0 - road * 0.7)) * dry * (1.0 - snow); if (level > 0.02) pool = smoothstep(level + 0.03, level - 0.05, h); gFilm = max(pool, damp * 0.25 * smoothstep(0.75, 0.3, r)); gShine = 1.0 - 0.55 * damp * (1.0 - pool);
   if (pool > 0.0) { c = mix(c, c * 0.45 + ${v3(0.007, 0.005, 0.003)}, pool); r = mix(r, 0.06, pool); ao = mix(ao, 1.0, pool); vec2 rr = uWeather.z > 0.01 ? rainRings(p, uClock.x, uWeather.z) * 0.22 * near : vec2(0.0); n = mix(n, vec3(rr.x, 0.0, rr.y), pool); }
 
   // ---- snow relief ---- long low drifts laid by the prevailing wind, and single crystals that happen to face the light
@@ -114,8 +118,8 @@ vec3 gN, gTint = vec3(1.0), gGlow = vec3(0.0); float gRough, gAO, gFilm = 0.0, g
   // ---- far away ---- the floor of the woods sinks into the shade of the trees
   float woods = A.r * smoothstep(70.0, 240.0, dist); c = mix(c, mix(palSpruce(), palBirch() * 0.45, A.g * 0.8) * (0.55 + 0.7 * mid.a), woods * 0.75 * (1.0 - cover * 0.65));
   gN = normalize(N0 + n); gRough = clamp(r, 0.05, 1.0); gAO = mix(1.0, ao, 0.7) * mix(1.0, 0.80, gShade) * (1.0 - 0.25 * max(hollow, 0.0)); diffuseColor.rgb = c * mix(0.84, 1.14, big.r);
-  // ---- light through the lake ----
-  if (depth > 0.0) { float ct = sqrt(1.0 - (1.0 - V.y * V.y) * 0.566), cs = sqrt(1.0 - (1.0 - uSunDir.y * uSunDir.y) * 0.566); gTint = exp(-${TEA} * depth * (mix(1.0 / max(ct, 0.3), 0.0, uGround.y) + 1.0 / max(cs, 0.3))); vec2 s = vec2(uClock.x * 0.021, uClock.x * 0.017); float web = min(texture2D(tNoise, p * 0.21 + s + n2 * 0.03).g, texture2D(tNoise, p * 0.17 - s.yx + 0.4).g); gSun *= 1.0 + (pow(web, 3.0) * 4.0 - 0.75) * smoothstep(0.03, 0.4, depth) * exp(-depth * 0.7) * uSunDir.w; }
+  // ---- light through the lake ---- and next to no shine left on the stones in it
+  if (depth > 0.0) { gShine *= mix(1.0, 0.09, smoothstep(0.0, 0.05, depth)); float ct = sqrt(1.0 - (1.0 - V.y * V.y) * 0.566), cs = sqrt(1.0 - (1.0 - uSunDir.y * uSunDir.y) * 0.566); gTint = exp(-${TEA} * depth * (mix(1.0 / max(ct, 0.3), 0.0, uGround.y) + 1.0 / max(cs, 0.3))); vec2 s = vec2(uClock.x * 0.021, uClock.x * 0.017); float web = min(texture2D(tNoise, p * 0.21 + s + n2 * 0.03).g, texture2D(tNoise, p * 0.17 - s.yx + 0.4).g); gSun *= 1.0 + (pow(web, 3.0) * 4.0 - 0.75) * smoothstep(0.03, 0.4, depth) * exp(-depth * 0.7) * uSunDir.w; }
 }
 `;
 
@@ -129,16 +133,16 @@ export function groundMaterial(G, shared, patch) {
     // inside the shadow map trees cast real shadows and only the hills are looked up; beyond it the sun map knows about both
     s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + FRAG_HEAD).replace('#include <map_fragment>', FRAG_MAIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(mat3(viewMatrix) * gN), nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', '')
       .replace('#include <lights_fragment_begin>', /* glsl */`
-float sunHere = gSun.y;
+float sunHere = gSun.y; vec3 lamps = vec3(0.0);
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 { vec3 c = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; vec2 e = min(c.xy, 1.0 - c.xy); sunHere = mix(gSun.y, gSun.x, smoothstep(0.0, 0.07, min(e.x, e.y)) * step(c.z, 1.0)); }
 #endif
-${lightLoop('sunHere')}`)
+${lightLoop('sunHere; lamps = reflectedLight.directSpecular')}`)
       .replace('#include <aomap_fragment>', /* glsl */`
 // skylight, and what sunlit ground, trunks and crowns around scatter back: under trees that is most of what there is
-reflectedLight.indirectDiffuse = (reflectedLight.indirectDiffuse * 1.25 + material.diffuseColor * uSunCol.rgb * uSunCol.w * uSunDir.w * gSun.x * mix(vec3(0.012 + 0.022 * uSunDir.y), vec3(0.052, 0.046, 0.022) * (0.55 + 0.9 * uSunDir.y), gShade)) * gAO; reflectedLight.directSpecular *= mix(1.0, gAO, 0.7);
+reflectedLight.indirectDiffuse = (reflectedLight.indirectDiffuse * 1.25 + material.diffuseColor * uSunCol.rgb * uSunCol.w * uSunDir.w * gSun.x * mix(vec3(0.012 + 0.022 * uSunDir.y), vec3(0.052, 0.046, 0.022) * (0.55 + 0.9 * uSunDir.y), gShade)) * gAO; reflectedLight.directSpecular = (lamps + (reflectedLight.directSpecular - lamps) * sunDisc(gSun.x)) * mix(1.0, gAO, 0.7) * gShine;
 if (gFilm > 0.0) { vec3 V = normalize(cameraPosition - vFogWP), R = reflect(-V, gN); R.y = abs(R.y); float F = 0.02 + 0.98 * pow(1.0 - max(dot(V, gN), 0.0), 5.0); reflectedLight.indirectSpecular += skyInMirror(R) * F * gFilm * mix(1.0, 0.30, gShade * smoothstep(0.9, 0.3, R.y)); reflectedLight.indirectDiffuse *= 1.0 - F * gFilm; }`)
-      .replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * gTint + gGlow * sunHere * gSun.x;\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * gTint + gGlow * sunHere * sunDisc(gSun.x);\n#include <opaque_fragment>');
   };
   return m;
 }

@@ -1,6 +1,6 @@
 // A site is everything people left in one spot: what stands where in which season, what it bumps into, and one Batch to draw it all.
 import * as THREE from 'three';
-import { proto, make, Batch } from './batch.js';
+import { proto, make, making, Batch } from './batch.js';
 import { Contact } from './contact.js';
 import * as camp from './camp.js';
 import * as gear from './gear.js';
@@ -21,7 +21,9 @@ export class Site {
    *  much] of grass that feet, tyres and lawn chairs have worn down. */
   constructor(W, key, { x, z, r = 40, reflect = false, worn = null }) {
     this.W = W; this.worn = worn ? [[x, z, ...worn]] : []; this.G = W.G; this.key = key; this.x = x; this.z = z; this.r = r; this.y = this.G.terrain.heightAt(x, z);
-    this.reflect = reflect; this.batch = new Batch(this.G, { reflect }); this.things = []; this.lamps = []; this.ready = false; this.f = { x, z, c: 1, s: 0, yaw: 0 };
+    this.reflect = reflect; this.batch = new Batch(this.G, { reflect }); this.things = []; this.lamps = []; this.ready = false;
+    this.after = []; // shapes that are needed once something has been hit
+    this.f = { x, z, c: 1, s: 0, yaw: 0 };
     this.ball = new THREE.Sphere(new THREE.Vector3(x, this.y + 4, z), r + 8);
     this.batch.group.visible = false; this.G.scene.add(this.batch.group);
   }
@@ -53,7 +55,8 @@ export class Site {
     const how = o.how || 'none', t = { how, how0: how, yaw0: yaw, name: o.name || name, kind: o.kind || name, xp: 8, seasons: ALWAYS, fx: 'wood', ...o, shape: name,
       site: this, h, pos: h.pos, x: X, y: Y, z: Z, yaw, rest: { pos: h.pos.clone(), quat: q.clone() }, on: false, up: null, kids: [], cols: [], smashed: false,
       gone: false, state: 0 };
-    if (o.on) { o.on.kids.push(t); t.up = o.on; } if (o.lamp) this.lamps.push(t); this.things.push(t); return t;
+    if (o.on) { o.on.kids.push(t); t.up = o.on; } if (o.lamp) this.lamps.push(t); this.things.push(t);
+    for (const s of [o.kicked, o.robbed]) if (s) this.after.push(shape(s)); return t;
   }
   /** Let feet walk on part of a thing. rects [x0, z0, x1, z1] in its own frame, top(x, z) = height above its origin. */
   deck(t, rects, top) {
@@ -68,6 +71,7 @@ export class Site {
   *work() {
     yield* this.batch.work(); this.batch.build(); yield; const c = (this.batch.contact = new Contact(this.G, this.batch.items)); if (c.mesh) this.batch.group.add(c.mesh);
     this.ready = true; for (const t of this.things) this._prepare(t); this.W.opened(this);
+    for (const p of this.after) yield* making(p);
   }
   _prepare(t) {
     const made = make(t.h.p), info = made.info, bb = (made.solid[0] || made.cut[0]).boundingBox, k = t.h.scale; t.info = info; t.mass ??= info.mass ?? 20;

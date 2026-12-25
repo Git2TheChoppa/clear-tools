@@ -1,4 +1,4 @@
-// Ground surface textures, painted on the GPU once at load. Each one is made the way the real thing is: a base of soil or stone, then
+// Ground surface textures, painted on the GPU, one per frame, right after the start. Each one is made the way the real thing is: a base of soil or stone, then
 // thousands of needles, leaves, twigs and pebbles dropped on it and sorted by height. Everything tiles.
 // Output: two texture arrays with one slice per layer.
 //   detail  rgb = albedo / layer mean / 4, so the terrain shader can tint a layer with any seasonal colour; a = height 0..1
@@ -7,20 +7,21 @@ import * as THREE from 'three';
 import { RNG } from '../../core/math.js';
 import { createPass } from './pass.js';
 
-/** Slice order. tile = metres one repeat covers, amp = metres from height 0 to 1, soft = share of the relief that shows (leaves lie flat). */
+/** Slice order. tile = metres one repeat covers, amp = metres from height 0 to 1, soft = share of the relief that shows (leaves lie flat),
+ *  mean = average height, roughness and openness of the finished layer in bytes: what stands in for it until it is painted. */
 export const LAYERS = [
-  { id: 'needles', tile: 1.5, amp: 0.028 },
-  { id: 'moss', tile: 1.3, amp: 0.075 },
-  { id: 'litter', tile: 1.7, amp: 0.034, soft: 0.5 },
-  { id: 'gold', tile: 1.7, amp: 0.026, soft: 0.5 },
-  { id: 'thatch', tile: 1.9, amp: 0.034, soft: 0.75 },
-  { id: 'gravel', tile: 1.6, amp: 0.022 },
-  { id: 'mud', tile: 2.6, amp: 0.06 },
-  { id: 'sand', tile: 2.1, amp: 0.018 },
-  { id: 'pebble', tile: 1.9, amp: 0.06 },
-  { id: 'granite', tile: 3.6, amp: 0.07 },
-  { id: 'ash', tile: 1.8, amp: 0.03 },
-  { id: 'snow', tile: 2.6, amp: 0.03 },
+  { id: 'needles', tile: 1.5, amp: 0.028, mean: [77, 232, 200] },
+  { id: 'moss', tile: 1.3, amp: 0.075, mean: [154, 228, 172] },
+  { id: 'litter', tile: 1.7, amp: 0.034, soft: 0.5, mean: [139, 179, 222] },
+  { id: 'gold', tile: 1.7, amp: 0.026, soft: 0.5, mean: [84, 195, 226] },
+  { id: 'thatch', tile: 1.9, amp: 0.034, soft: 0.75, mean: [70, 233, 218] },
+  { id: 'gravel', tile: 1.6, amp: 0.022, mean: [49, 230, 242] },
+  { id: 'mud', tile: 2.6, amp: 0.06, mean: [92, 146, 246] },
+  { id: 'sand', tile: 2.1, amp: 0.018, mean: [107, 242, 246] },
+  { id: 'pebble', tile: 1.9, amp: 0.06, mean: [62, 198, 222] },
+  { id: 'granite', tile: 3.6, amp: 0.07, mean: [140, 192, 240] },
+  { id: 'ash', tile: 1.8, amp: 0.03, mean: [48, 241, 248] },
+  { id: 'snow', tile: 2.6, amp: 0.03, mean: [128, 209, 250] },
 ];
 export const LAYER = Object.fromEntries(LAYERS.map((l, i) => [l.id, i]));
 
@@ -165,16 +166,16 @@ function tools(G) {
 export function putToolsAway() { for (const t of kit?.all || []) t.dispose(); kit = null; }
 
 /** Paints the layers at `size` pixels, one per step(). When `done`, `detail` and `relief` are finished, mipmapped array textures. */
-export function layerPainter(G, size, only = null) {
+export function layerPainter(G, size) {
   const r = G.renderer, { pass, wrap, u, scene, cam, quad, mats, resolve } = tools(G), S = size * 2;
   const paint = new THREE.WebGLRenderTarget(S, S, { ...wrap, count: 2 }); Object.assign(paint.textures[0], { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const target = () => { const t = new THREE.WebGLArrayRenderTarget(size, size, LAYERS.length, { depthBuffer: false }); Object.assign(t.texture, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: Math.min(G.quality.aniso, r.capabilities.getMaxAnisotropy()) }); return t; };
-  const detail = target(), relief = target(), todo = LAYERS.map((L, i) => i).filter((i) => !only || only.includes(LAYERS[i].id));
+  const detail = target(), relief = target(), todo = LAYERS.map((L, i) => i);
   const P = {
     size, detail: detail.texture, relief: relief.texture, done: false,
     step() {
       if (P.done) return; const li = todo.shift(), L = LAYERS[li], R = new RNG('ground ' + L.id), lists = mats.map(() => []); u.uL.value = li;
-      scatter(L.id, R, (kind, all, make) => { const n = size < 200 ? all * 0.16 : all; for (let i = 0; i < n; i++) {      // the quick first set is gone after a dozen frames and gets by with fewer
+      scatter(L.id, R, (kind, n, make) => { for (let i = 0; i < n; i++) {
         const s = make(), hl = s.l / 2 / L.tile, hw = s.w / 2 / L.tile, reach = Math.hypot(hl, hw), x = R.next(), y = R.next(), a = R.next() * 6.2832, k = R.next();
         for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) { const X = x + dx, Y = y + dy; if (X > -reach && X < 1 + reach && Y > -reach && Y < 1 + reach) lists[kind].push(X, Y, a, hl, hw, s.p || 0, (s.lift || 0) / L.amp, s.t / L.amp, s.c[0], s.c[1], s.c[2], k); }   // repeat across the seams
       } });
@@ -188,5 +189,8 @@ export function layerPainter(G, size, only = null) {
   };
   return P;
 }
-/** All layers at once. */
-export function paintLayers(G, size, only) { const P = layerPainter(G, size, only); while (!P.done) P.step(); return P; }
+/** The layers as they look from far away, one texel each, to start with. */
+export function flatLayers() {
+  const make = (bytes) => { const t = new THREE.DataArrayTexture(new Uint8Array(LAYERS.flatMap(bytes)), 1, 1, LAYERS.length); t.needsUpdate = true; return t; }, detail = make((L) => [64, 64, 64, L.mean[0]]), relief = make((L) => [128, 128, L.mean[1], L.mean[2]]);
+  return { size: 1, detail, relief, dispose() { detail.dispose(); relief.dispose(); } };
+}

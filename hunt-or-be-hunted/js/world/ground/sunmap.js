@@ -21,15 +21,17 @@ const BLEND = 'varying vec2 vUv; uniform sampler2D tA, tB; uniform float uK; voi
 export const LEAF = [0.8, 0.28, 0.6, 1];
 /** Even in the shadow of a hill some of the low sun's glow arrives from the bright sky around it. */
 const GLOW = 0.20;
-/** GLSL: x = past the hills, y = past the hills and the trees (for things on the ground), at a world position. */
+/** GLSL: sunReach = x past the hills, y past the hills and the trees (for things on the ground), at a world position.
+ *  sunDisc(x) = share of that light which is the sun itself: the glow left in a hill's shadow must not flash in water. */
 export const GLSL_SUNMAP = /* glsl */`
 uniform sampler2D tSun;
-vec2 sunReach(vec3 wp){ vec4 s = texture2D(tSun, MAP_UV(wp.xz)); float hill = mix(${GLOW.toFixed(2)}, 1.0, smoothstep(-s.b, s.b, wp.y - s.r)); return vec2(hill, hill * s.g); }`;
+vec2 sunReach(vec3 wp){ vec4 s = texture2D(tSun, MAP_UV(wp.xz)); float hill = mix(${GLOW.toFixed(2)}, 1.0, smoothstep(-s.b, s.b, wp.y - s.r)); return vec2(hill, hill * s.g); }
+float sunDisc(float hill){ return max(0.0, 1.0 - ${GLOW.toFixed(2)} / hill) / ${(1 - GLOW).toFixed(2)}; }`;
 
 /** three's own light loop, and the line this adds to it. */
 const LIGHT = 'getDirectionalLightInfo( directionalLight, directLight );', HILL = LIGHT + ' directLight.color *= hillLight( vFogWP );';
 /** Put every lit material that uses fog in the same hill shadow as the ground, so trees, animals and people go dark together with it. Call before those materials compile. */
-export function shareHillShade(handle) {
+function shareHillShade(handle) {
   const C = THREE.ShaderChunk; if (C.lights_fragment_begin.includes(HILL)) return;
   C.lights_pars_begin = `#ifdef USE_FOG\nuniform sampler2D tHillShade; float hillLight( vec3 wp ) { vec4 s = texture2D( tHillShade, ( wp.xz + 521.0 ) / 1042.0 ); return mix( ${GLOW.toFixed(2)}, 1.0, smoothstep( -s.b, s.b, wp.y - s.r ) ); }\n#endif\n` + C.lights_pars_begin;
   C.lights_fragment_begin = C.lights_fragment_begin.replace(LIGHT, `${LIGHT}\n#ifdef USE_FOG\n${HILL.slice(LIGHT.length)}\n#endif`);

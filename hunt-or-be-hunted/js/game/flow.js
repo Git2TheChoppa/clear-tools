@@ -49,7 +49,7 @@ export function createFlow(G) {
     await until(() => dead || sleeping || D.day.over); G.interact.remove(bed.item); if (dead) return 'dead'; D.finish(); return 'slept';
   }; const bed = {};
   F.dayEnd = async () => {
-    const run = G.run, d = D.day; G.state = 'modal'; G.input.enabled = false; G.input.releaseAll(); await G.ui.fade?.(1, 1.1); G.audio.music?.('paper'); run.stats.days++; S.data.records.days++; S.record('respect', pr.respect); S.record('hunters', run.stats.hunters); G.daily.keep(); const best = G.trailcam.pickBest(); const escaped = d.list.filter((e) => e.status !== 'launched');
+    await until(() => !modal); const run = G.run, d = D.day; G.state = 'modal'; G.input.enabled = false; G.input.releaseAll(); await G.ui.fade?.(1, 1.1); G.audio.music?.('paper'); run.stats.days++; S.data.records.days++; S.record('respect', pr.respect); S.record('hunters', run.stats.hunters); G.daily.keep(); const best = G.trailcam.pickBest(); const escaped = d.list.filter((e) => e.status !== 'launched');
     const film = F.film(G.replay.forPhoto(best)); await G.ui.newspaper({ day: d, run, grid: D.grid(d.list), photo: best, photos: G.trailcam.photos.slice(), film, escaped, respect: pr.respect, level: pr.level, bounty: G.wanted.bounty(), next: run.daily ? null : D.preview(), page: G.mayor.page(d, run) }); G.replay.end();
     while (pr.picks > 0) await F.perk(true); advance(); F.saveRun(); D.cleanup(); G.interact.clear();
   };
@@ -58,7 +58,7 @@ export function createFlow(G) {
   function advance() { const run = G.run; run.season++; if (run.season > 3) { run.season = 0; run.year++; } for (const c of run.calves) c.age++; const grown = run.calves.filter((c) => c.age >= 5); run.calves = run.calves.filter((c) => c.age < 5); for (const g of grown) E.emit('calf:grown', { calf: g }); P.hp = P.maxHp; P.stamina = 100; pr.recompute(); }
 
   // ---------- instincts ----------
-  F.perk = async (forced = false) => { if (modal) return; modal = true; const prev = G.state; G.state = 'modal'; G.input.releaseAll(); const bonus = pr.bonus || 0; pr.bonus = 0; const cards = pr.offer(3, bonus); if (cards.length) { const wasLocked = G.input.locked; G.input.unlock(); E.emit('perk:open', { cards }); const id = await G.ui.pickPerk(cards, { level: pr.level, bonus, name: P.name }); pr.addPerk(id); if (wasLocked && !forced) G.input.lock(); } pr.picks--; modal = false; if (!forced) { G.state = prev === 'modal' ? 'play' : prev; } };
+  F.perk = async (forced = false) => { if (modal) return until(() => !modal); modal = true; const prev = G.state; G.state = 'modal'; G.input.releaseAll(); const bonus = pr.bonus || 0; pr.bonus = 0; const cards = pr.offer(3, bonus); if (cards.length) { const wasLocked = G.input.locked; G.input.unlock(); E.emit('perk:open', { cards }); const id = await G.ui.pickPerk(cards, { level: pr.level, bonus, name: P.name }); pr.addPerk(id); if (wasLocked && !forced) G.input.lock(); } pr.picks--; modal = false; if (!forced) { G.state = prev === 'modal' ? 'play' : prev; } };
 
   // ---------- death and inheritance ----------
   E.on('player:death', ({ by, kind }) => { if (dead) return; dead = { by, kind }; });
@@ -89,6 +89,6 @@ export function createFlow(G) {
     }
   };
   /** Called every rendered frame. */
-  F.update = () => { if (G.state === 'play' && pr.picks > 0 && !modal && !P.locked && P.alive && !P.charging && !G.salt?.stuck && !G.hud.fight && !G.hud.court && G.timeScale > 0.9 && !D.hold && G.combat.launches.every((r) => r.done || r.t > 2.2) && D.quiet > 1.5) F.perk(); if (F.room) F.room.update?.(G.rdt); };
+  F.update = () => { if (G.state === 'play' && pr.picks > 0 && !modal && !sleeping && !D.day?.over && !P.locked && P.alive && !P.charging && !G.salt?.stuck && !G.hud.fight && !G.hud.court && G.timeScale > 0.9 && !D.hold && G.combat.launches.every((r) => r.done || r.t > 2.2) && D.quiet > 1.5) F.perk(); if (F.room) F.room.update?.(G.rdt); };
   return F;
 }

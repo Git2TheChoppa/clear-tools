@@ -6,8 +6,8 @@ import { Contact } from './contact.js';
 
 const ORANGE = [0.75, 0.13, 0.01], KINDS = {
   decoy: ['doris', { how: 'topple', thin: true, firm: 3.5, slow: 1, name: 'Plywood Doris', landing: 'plywoodCow', spill: [['splinter', 9]], xp: 15 }],
-  campfire: ['fireRing', { how: 'fire', kicked: ['fireRing', { kicked: true }], name: 'Campfire', landing: 'campfire', fx: 'ember', mass: 150, fire: 1, power: 1,
-    spill: [['coal', 14]], xp: 10, col: { soft: true } }],
+  campfire: [['fireRing', { grate: false }], { how: 'fire', kicked: ['fireRing', { grate: false, kicked: true }], name: 'Campfire', landing: 'campfire',
+    fx: 'ember', mass: 150, fire: 1, power: 1, spill: [['coal', 14]], xp: 10, col: { soft: true } }],
   cooler: ['cooler', { how: 'light', name: 'Beer cooler', loot: 'cooler', fx: 'plastic', color: ORANGE, spill: [['can', 7], ['ice', 16], ['sausage', 4]], xp: 12 }],
   lawnchair: ['lawnChair', { how: 'light', kind: 'lawnChair', name: 'Lawn chair', loot: 'chair', fx: 'metal', landing: 'lawnChair', color: [0.05, 0.12, 0.06], xp: 8 }],
   backpack: ['backpack', { how: 'light', name: 'Backpack', fx: 'cloth', color: [0.12, 0.11, 0.06], xp: 6, col: { soft: true } }],

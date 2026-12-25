@@ -27,6 +27,8 @@ export function buildMaps(G) {
   // ---- distances to the lines ----
   const roadD = new Float32Array(n2).fill(24), creekD = new Float32Array(n2).fill(40), level = new Float32Array(n2), riverD = new Float32Array(n2).fill(40);
   alongLine(road, 22, (k, d) => { if (Math.abs(d) < Math.abs(roadD[k])) roadD[k] = d; });
+  // the far left of the road is as far left as it gets, not suddenly far right: filtering between the two would draw a second road
+  { const todo = []; for (let k = 0; k < n2; k++) if (roadD[k] < -20) todo.push(k); while (todo.length) { const k = todo.pop(), i = k % N; for (const q of [i ? k - 1 : -1, i < N - 1 ? k + 1 : -1, k - N, k + N]) if (q >= 0 && q < n2 && roadD[q] === 24) { roadD[q] = -24; todo.push(q); } } }
   alongLine(riverIn, 26, (k, d, s, t) => { d = Math.abs(d); if (d < creekD[k]) { creekD[k] = d; level[k] = Math.max(0, riverIn[s][2] + (riverIn[s + 1][2] - riverIn[s][2]) * t - 0.12) * (1 - smooth(20, 26, d)); } });
   alongLine(riverOut, 26, (k, d) => { riverD[k] = Math.min(riverD[k], Math.abs(d)); });
   // ---- signed distance to the waterline: exact next to it, then spread outwards in two sweeps ----

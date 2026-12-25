@@ -7,7 +7,7 @@ import { MAYOR } from '../content/mayor.js';
 const SANS = '"National Park", "Trebuchet MS", sans-serif', SERIF = '"Newsreader", Georgia, serif';
 export function createWanted(G) {
   const E = G.events, P = G.player, pr = G.progression; const tally = () => (G.run.tally ??= {}), add = (k, n = 1) => { if (G.run && G.state === 'play') tally()[k] = (tally()[k] || 0) + n; };
-  E.on('wallow', () => add('wallow')); E.on('player:bonk', () => add('bonks')); E.on('player:bellow', () => add('bellows')); E.on('bullet:deflect', () => add('deflects')); E.on('prop:smash', () => add('smashed')); E.on('family:join', () => add('cows')); E.on('eat', ({ kind }) => kind === 'apple' && add('apples'));
+  E.on('wallow', () => add('wallow')); E.on('player:bonk', () => add('bonks')); E.on('player:bellow', () => add('bellows')); E.on('bullet:deflect', () => add('deflects')); E.on('prop:smash', ({ by }) => by || add('smashed')); E.on('family:join', () => add('cows')); E.on('eat', ({ kind }) => kind === 'apple' && add('apples'));
   E.on('launch:end', (r) => { if (r.by !== P) return; if (r.actor.kind === 'goose') add('goose'); if (r.bowled) add('bowls', r.bowled); });
 
   // ---------- the price ----------

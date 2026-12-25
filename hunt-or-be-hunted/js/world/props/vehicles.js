@@ -160,8 +160,8 @@ const roofCap = (k, A, crown, over = {}) => {
 const bothSides = (k, fn) => k.mirror(() => fn());
 
 /** Mud thrown up from the wheels, dust on the lee side, a few chips of rust. */
-function weather(k, from, S, dirt, rust, seed = 1) {
-  k.paint(from, (x, y, z, nx, ny, nz, o) => {
+function* weather(k, from, S, dirt, rust, seed = 1) {
+  const age = (x, y, z, nx, ny, nz, o) => {
     const n = soft(x * 3.1 + seed, y * 2.7 + z * 2.3), low = smooth(S.R * 2.9, S.sill - 0.05, y); let m = low * (0.55 + 0.5 * n);
     for (const a of S.axles) { const d = Math.hypot((z - a - 0.18) * 0.8, y - S.R); m = Math.max(m, smooth(S.Ra + 0.55, S.Ra, d) * (0.5 + 0.5 * n)); }
     o.g = Math.max(o.g, m * dirt, ny > 0.6 ? 0.22 * dirt : 0, nz > 0.7 ? 0.42 * dirt * (0.6 + 0.6 * n) : 0);
@@ -170,7 +170,8 @@ function weather(k, from, S, dirt, rust, seed = 1) {
         t = clamp(e * 1.4 + soft(x * 7 + 3, z * 5 + y * 6) - 1.05) * rust;
       if (t > 0) for (let i = 0; i < 3; i++) o.c[i] = lerp(o.c[i], [0.42, 0.2, 0.11][i], t);
     }
-  });
+  };
+  for (const end = k.nv; from < end; from += 2000) { k.paint(from, age, Math.min(end, from + 2000)); yield; }
 }
 function plate(k, name, x, y, z, back, yaw = 0) {
   k.at([x, y, z], back ? [0, yaw, 0] : [0, Math.PI + yaw, 0], () => {
@@ -189,11 +190,11 @@ export const sticker = (k, name, x, y, z, w, rot = 0, c = [0.5, 0.5, 0.5]) => {
 };
 
 /** Regular-cab pickup. o: {plate, load: 'junk'|'wood'|'tarp', rust, dirt, rack, two (second colour)} */
-export function pickup(k, o = {}) {
+export function* pickup(k, o = {}) {
   const S = { z0: -2.52, z1: 2.5, hw: 0.955, rf: 0.11, rr: 0.05, sill: 0.5, R: 0.385, Ra: 0.47, axles: [-1.62, 1.52], crease: 0.9,
     top: (z) => (z < -0.98 ? lerp(1.09, 1.155, smooth(-2.5, -1, z)) : 1.165) }, from = k.nv;
   const A = { z0: -0.98, z1: 0.62, y0: 1.13, w0: 0.89, tz0: -0.36, tz1: 0.5, y1: 1.83, w1: 0.74, r: 0.1, sh: 0.055 }; let cab;
-  bothSides(k, () => { shell(k, S); cab = house(k, A); roofCap(k, A, 0.02); });
+  bothSides(k, () => { shell(k, S); cab = house(k, A); roofCap(k, A, 0.02); }); yield;
   const top = (x, z) => S.top(z) + 0.028 * (1 - (x / 0.88) ** 2) * smooth(-2.5, -2.2, z); // hood
   k.use(PAINT);
   k.grid(k.n(12, 4), k.n(9, 3), (u, v) => {
@@ -212,6 +213,7 @@ export function pickup(k, o = {}) {
     pane(k, [cab.side(0.93, 0.07), cab.side(0.225, 0.07), cab.side(0.12, 0.92), cab.side(0.93, 0.92)], { r: 0.05 });
     pane(k, [cab.side(0.2, 0.07), cab.side(0.06, 0.07), cab.side(0.09, 0.8), cab.side(0.1, 0.9)], { r: 0.015 });
   });
+  yield;
   // doors, handles, trim
   bothSides(k, () => {
     const X = 0.957;
@@ -224,6 +226,7 @@ export function pickup(k, o = {}) {
       k.use(PAINT); k.cyl([X - 0.006, 0.98, 1.0], [X + 0.004, 0.98, 1.0], 0.07, 0.07, { seg: 14 });
     }
   });
+  yield;
   // bed: floor, inner walls, wheel boxes, tailgate
   k.use({ l: 'rust', c: [0.42, 0.42, 0.42], r: 0.9, g: 0.35, j: 0 }); k.box(0, 0.72, 1.57, 1.62, 0.04, 1.8, { skip: '-y' }); k.use(PAINT, { g: 0.3 });
   bothSides(k, () => {
@@ -246,7 +249,7 @@ export function pickup(k, o = {}) {
   k.use(o.rust ? { l: 'paint', c: [0.4, 0.38, 0.35], r: 0.45, m: 0.7, g: 0.3, j: 0 } : CHROME, { g: 0.3 });
   k.rbox(0, 0.62, -2.6, 1.98, 0.21, 0.13, 0.05, { seg: k.n(2, 1) }); k.rbox(0, 0.6, 2.58, 1.9, 0.18, 0.13, 0.04, { seg: k.n(2, 1) }); k.use(BLACK);
   k.box(0, 0.42, -2.5, 1.5, 0.18, 0.05, { bevel: 0.02 }); plate(k, o.plate || 'plateA', 0, 0.6, 2.652, true); plate(k, o.plate || 'plateA', 0, 0.63, -2.672, false);
-  under(k, S, o);
+  yield; under(k, S, o); yield;
   if (k.hi) {
     k.use(BLACK); for (const s of [-0.35, 0.35]) k.tube([[s, 1.16, -0.985], [s + 0.12, 1.2, -0.955], [s + 0.42, 1.225, -0.93]], 0.007, { seg: 4 }); k.use(STEEL);
     k.tube([[0.83, 1.15, -1.1], [0.86, 1.6, -1.02], [0.88, 1.95, -0.95]], 0.003, { seg: 4 });
@@ -259,9 +262,9 @@ export function pickup(k, o = {}) {
       k.cyl([x, 1.97, 0.698], [x, 1.97, 0.692], 0.068, 0.068, { seg: k.n(12, 6) });
     }
   }
-  load(k, o.load);
+  load(k, o.load); yield;
   if (o.two) k.paint(from, (x, y, z, nx, ny, nz, c) => { if (c.c[0] > 0.95 && y > 0.62 && y < 0.905 && Math.abs(nx) > 0.6) { c.c = o.two.slice(); c.tint = 0; } });
-  weather(k, from, S, o.dirt ?? 0.7, o.rust ?? 0, o.seed);
+  yield* weather(k, from, S, o.dirt ?? 0.7, o.rust ?? 0, o.seed);
   if (o.stickers !== false) {
     k.at([0, 0, 0], 0, () => {
       const zf = (y) => lerp(0.62, 0.5, (y - 1.13) / 0.645) + 0.012;
@@ -326,13 +329,13 @@ function load(k, what) {
 }
 
 /** Boxy four-wheel drive with a spare wheel on the back door and a basket on the roof. */
-export function suv(k, o = {}) {
+export function* suv(k, o = {}) {
   const S = { z0: -2.22, z1: 2.12, hw: 0.915, rf: 0.09, rr: 0.09, sill: 0.52, R: 0.395, Ra: 0.48, axles: [-1.38, 1.32], crease: 0.95,
     top: (z) => (z < -0.92 ? lerp(1.12, 1.16, smooth(-2.2, -1, z)) : 1.17) }, from = k.nv,
     A = { z0: -0.92, z1: 2.06, y0: 1.13, w0: 0.865, tz0: -0.5, tz1: 1.98, y1: 1.9, w1: 0.775, r: 0.09, sh: 0.05 };
   let cab;
   bothSides(k, () => { shell(k, S); cab = house(k, A); roofCap(k, A, 0.018, o.roof ? { tint: 0, c: o.roof } : {}); });
-  k.use(PAINT);
+  yield; k.use(PAINT);
   k.grid(k.n(10, 4), k.n(8, 3), (u, v) => {
     const z = lerp(-2.15, -0.86, v), x = (u * 2 - 1) * (0.84 - 0.06 * smooth(-2.08, -2.16, z));
     return [x, S.top(z) + (Math.abs(x) < 0.52 ? 0.034 : 0.004) * smooth(-2.18, -2.05, z), z];
@@ -353,7 +356,7 @@ export function suv(k, o = {}) {
       return [0.925, S.R + S.Ra * 1.05 * Math.pow(s, e), a - S.Ra * 1.05 * Math.sign(c) * Math.pow(Math.abs(c), e)];
     }), 0.04, { seg: k.n(6, 4), squash: [1, 0.55] });
   });
-  k.use(BLACK); k.box(0, 0.94, -2.215, 1.5, 0.24, 0.05, { bevel: 0.012 });
+  yield; k.use(BLACK); k.box(0, 0.94, -2.215, 1.5, 0.24, 0.05, { bevel: 0.012 });
   for (let i = 0; i < k.n(7, 1); i++) { k.use(PAINT); k.box(-0.36 + i * 0.12, 0.94, -2.235, 0.03, 0.2, 0.03, { bevel: 0.008 }); }
   bothSides(k, () => {
     k.use(BLACK); k.cyl([0.62, 0.95, -2.2], [0.62, 0.95, -2.262], 0.125, 0.12, { seg: k.n(20, 8) }); k.use(LENS);
@@ -366,7 +369,7 @@ export function suv(k, o = {}) {
     bothSides(k, () => k.tube(curve([[0.0, 1.12, -2.4], [0.36, 1.12, -2.4], [0.44, 1.02, -2.4], [0.44, 0.6, -2.38]], k.n(4, 2)), 0.028, { seg: k.n(8, 5) }));
     k.tube([[-0.44, 0.86, -2.4], [0.44, 0.86, -2.4]], 0.02, { seg: k.n(8, 5) });
   }
-  under(k, S, { rim: o.rim || [0.05, 0.05, 0.052], wheels: 1 });
+  yield; under(k, S, { rim: o.rim || [0.05, 0.05, 0.052], wheels: 1 }); yield;
   k.at([0.1, 1.1, 2.24], [0, -Math.PI / 2, 0], () => wheel(k, 0, 0, 0, 1, { R: 0.36, w: 0.22, rim: [0.05, 0.05, 0.052], style: 1 }));
   plate(k, o.plate || 'plateB', -0.55, 0.78, 2.125, true); plate(k, o.plate || 'plateB', 0, 0.64, -2.385, false);
   if (o.rack !== false) {
@@ -382,18 +385,18 @@ export function suv(k, o = {}) {
     k.at([0.44, y + 0.13, 0.25], [Math.PI / 2, 0, 0], () => k.lathe([[0.0, -0.2], [0.09, -0.2], [0.1, -0.1], [0.1, 0.16], [0.04, 0.24], [0.0, 0.24]],
       { seg: k.n(12, 6) }));
   }
-  weather(k, from, S, o.dirt ?? 0.9, 0, o.seed || 4); const zf = (y) => lerp(2.06, 1.98, (y - 1.13) / 0.72) + 0.013;
+  yield; yield* weather(k, from, S, o.dirt ?? 0.9, 0, o.seed || 4); const zf = (y) => lerp(2.06, 1.98, (y - 1.13) / 0.72) + 0.013;
   for (const [n, x, y, w, r] of [['paw', -0.46, 1.34, 0.14, 0.1], ['antlers', 0.45, 1.72, 0.18, 0], ['pine', -0.5, 1.6, 0.14, -0.1]])
     sticker(k, n, x, y, zf(y), w, [-0.11, 0, r]);
   return { S, mirrors: [[0.9, 1.18, -0.6, 1], [-0.9, 1.18, -0.6, -1]], box: [0.93, 0.98, 2.25], mass: 2000 };
 }
 
 /** The family van: rounded nose, pop-up roof, curtains, everything a bit sun-bleached. o.lower = colour below the waist strip. */
-export function van(k, o = {}) {
+export function* van(k, o = {}) {
   const S = { z0: -2.3, z1: 2.25, hw: 0.925, rf: 0.24, rr: 0.16, sill: 0.46, R: 0.34, Ra: 0.42, axles: [-1.4, 1.2], crease: 1.0, sh: 0.03, top: () => 1.18 }, from = k.nv,
     A = { z0: -2.24, z1: 2.2, y0: 1.16, w0: 0.892, tz0: -1.72, tz1: 2.06, y1: 1.98, w1: 0.76, r: 0.24, sh: 0.12 };
   let cab; const top = o.top || [0.72, 0.68, 0.58];
-  bothSides(k, () => { shell(k, S); cab = house(k, A, { tint: 0, c: top }); roofCap(k, A, 0.05, { tint: 0, c: top }); });
+  bothSides(k, () => { shell(k, S); cab = house(k, A, { tint: 0, c: top }); roofCap(k, A, 0.05, { tint: 0, c: top }); }); yield;
   pane(k, [cab.front(0.7, 0.1), cab.front(-0.7, 0.1), cab.front(-0.6, 0.86), cab.front(0.6, 0.86)], { r: 0.12, bulge: 0.9, out: 0.02 });
   pane(k, [cab.front(-0.58, 0.14, 1), cab.front(0.58, 0.14, 1), cab.front(0.5, 0.8, 1), cab.front(-0.5, 0.8, 1)], { r: 0.1, bulge: 0.6, out: 0.012 });
   bothSides(k, () => {
@@ -410,7 +413,7 @@ export function van(k, o = {}) {
     for (const z of [-0.9, 0.25]) line(k, [[X - 0.02, 1.15, z], [X, 0.95, z], [X - 0.03, 0.5, z]], 0.0055);
     if (k.hi) { k.use(CHROME); k.box(X + 0.01, 1.06, -1.12, 0.02, 0.022, 0.13, { bevel: 0.006 }); k.box(X + 0.01, 1.06, -0.8, 0.02, 0.022, 0.13, { bevel: 0.006 }); }
   });
-  k.use({ l: 'paint', c: [0.6, 0.58, 0.52], r: 0.3, m: 0.6, j: 0 });
+  yield; k.use({ l: 'paint', c: [0.6, 0.58, 0.52], r: 0.3, m: 0.6, j: 0 });
   bothSides(k, () => k.tube([[0.0, 1.15, -2.305], [0.68, 1.15, -2.3], [0.88, 1.15, -2.2], [0.926, 1.15, -2.02], [0.926, 1.15, 2.05], [0.86, 1.15, 2.2],
     [0.0, 1.15, 2.255]], 0.016, { seg: 5 }));
   k.use({ l: 'canvas', c: [0.5, 0.42, 0.28], tr: 0.5 }); k.box(0, 2.18, 0.35, 1.2, 0.36, 2.3, { skip: '-y' }); k.use(PAINT, { tint: 0, c: top, g: 0.12 });
@@ -422,14 +425,14 @@ export function van(k, o = {}) {
   });
   k.use(BLACK); for (let i = 0; i < k.n(4, 0); i++) k.box(0, 0.72 + i * 0.035, -2.303, 0.8, 0.014, 0.012, {}); k.use(PAINT, { tint: 0, c: [0.62, 0.6, 0.55], r: 0.4 });
   k.rbox(0, 0.52, -2.36, 1.8, 0.17, 0.12, 0.05, { seg: k.n(3, 1) }); k.rbox(0, 0.52, 2.32, 1.76, 0.17, 0.12, 0.05, { seg: k.n(3, 1) });
-  under(k, S, { rim: [0.62, 0.6, 0.55] }); plate(k, 'plateC', 0, 0.72, 2.262, true); plate(k, 'plateC', 0, 0.54, -2.425, false);
+  yield; under(k, S, { rim: [0.62, 0.6, 0.55] }); yield; plate(k, 'plateC', 0, 0.72, 2.262, true); plate(k, 'plateC', 0, 0.54, -2.425, false);
   sticker(k, 'family', -0.42, 0.98, 2.268, 0.34); sticker(k, 'fish', 0.36, 0.98, 2.268, 0.18, [0, 0, 0.05]);
   if (k.hi) { k.use(BLACK); for (const s of [-0.35, 0.3]) k.tube([[s, 1.19, -2.2], [s + 0.14, 1.26, -2.17], [s + 0.44, 1.3, -2.12]], 0.007, { seg: 4 }); }
-  weather(k, from, S, o.dirt ?? 0.35, 0.5, 7); return { S, mirrors: [[0.9, 1.2, -1.75, 1], [-0.9, 1.2, -1.75, -1]], box: [0.95, 1.15, 2.4], mass: 1700 };
+  yield; yield* weather(k, from, S, o.dirt ?? 0.35, 0.5, 7); return { S, mirrors: [[0.9, 1.2, -1.75, 1], [-0.9, 1.2, -1.75, -1]], box: [0.95, 1.15, 2.4], mass: 1700 };
 }
 
 /** Riveted aluminium-and-paint camper with a striped awning. The door side faces +X. */
-export function trailer(k, o = {}) {
+export function* trailer(k, o = {}) {
   const from = k.nv, W = 1.06, prof = (n) => {
     const P = [[-2.35, 0.62], [-2.42, 1.2], [-2.3, 1.95], [-1.9, 2.42], [-1.2, 2.56], [1.2, 2.56], [1.95, 2.42], [2.32, 2.0], [2.42, 1.3], [2.3, 0.62]];
     return curve(P.map((p) => [p[0], p[1]]), n);
@@ -447,7 +450,7 @@ export function trailer(k, o = {}) {
     k.at([W + 0.013, 0, 0], [0, Math.PI / 2, 0], () => k.extrude([[-2.36, 0.98], [2.38, 0.98], [2.4, 1.22], [0.6, 1.22], [0.25, 1.34], [-0.1, 1.34], [-0.45, 1.22],
       [-2.38, 1.22]], 0.004, { faces: 'b' }));
   });
-  const win = (side, z, y, w, h) => pane(k, side > 0 ? [[W + 0.014, y - h / 2, z + w / 2], [W + 0.014, y - h / 2, z - w / 2], [W + 0.014, y + h / 2, z - w / 2],
+  yield; const win = (side, z, y, w, h) => pane(k, side > 0 ? [[W + 0.014, y - h / 2, z + w / 2], [W + 0.014, y - h / 2, z - w / 2], [W + 0.014, y + h / 2, z - w / 2],
     [W + 0.014, y + h / 2, z + w / 2]] : [[-W - 0.014, y - h / 2, z - w / 2], [-W - 0.014, y - h / 2, z + w / 2], [-W - 0.014, y + h / 2, z + w / 2],
     [-W - 0.014, y + h / 2, z - w / 2]], { r: 0.08, seal: 0.02, sealMat: CHROME, mat: WINDOW });
   const cloth = (side, z, y, w, h) => {
@@ -460,6 +463,7 @@ export function trailer(k, o = {}) {
     win(q, z, y, w, h); cloth(q, z, y, w, h);
   }
   pane(k, [[0.6, 1.5, -2.415], [-0.6, 1.5, -2.415], [-0.55, 1.93, -2.33], [0.55, 1.93, -2.33]], { r: 0.1, out: 0.03, seal: 0.02, sealMat: CHROME });
+  yield;
   // both ends: the stripe carries on round, a window at the back, a rub rail, a bumper
   const end = (sg, y) => {
     let z = 0;
@@ -489,7 +493,7 @@ export function trailer(k, o = {}) {
     { r: 0.06, seal: 0.016, sealMat: CHROME, mat: WINDOW }));
   k.use(CHROME); k.box(W + 0.05, 1.45, -0.28, 0.03, 0.03, 0.1, { bevel: 0.008 }); k.use(STEEL, { g: 0.4 });
   k.box(W + 0.28, 0.32, -0.55, 0.4, 0.04, 0.62, { bevel: 0.008 }); for (const z of [-0.8, -0.3]) k.box(W + 0.28, 0.16, z, 0.36, 0.32, 0.03, {});
-  k.use({ l: 'ground', c: [0.05, 0.045, 0.04], r: 0.95, in: 1 }); k.box(0, 0.52, 0, 1.9, 0.2, 4.4, { skip: '+y' });
+  yield; k.use({ l: 'ground', c: [0.05, 0.045, 0.04], r: 0.95, in: 1 }); k.box(0, 0.52, 0, 1.9, 0.2, 4.4, { skip: '+y' });
   for (const s of [-1, 1]) wheel(k, s * 0.98, 0.33, 0.35, s, { R: 0.33, w: 0.2, rim: [0.6, 0.58, 0.52] });
   bothSides(k, () => {
     k.use({ l: 'paint', c: stripe, r: 0.4, g: 0.3, j: 0 });

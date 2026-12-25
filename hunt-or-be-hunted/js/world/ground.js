@@ -1,6 +1,6 @@
 // Everything underfoot, the water, and the hills beyond. The parts live in js/world/ground/.
 import { buildMaps } from './ground/maps.js';
-import { layerPainter, paintLayers, putToolsAway } from './ground/layers.js';
+import { layerPainter, flatLayers, putToolsAway } from './ground/layers.js';
 import { PatchField } from './ground/terrain.js';
 import { groundMaterial, reflectedMaterial } from './ground/surface.js';
 import { createHorizon } from './ground/horizon.js';
@@ -18,8 +18,8 @@ const TIER = {
 
 export function create(G) {
   const Q = G.quality, tier = () => TIER[Q.tier] || TIER.high, maps = buildMaps(G), horizon = createHorizon(G, maps, tier().far), sun = createSunMap(G, maps, horizon, tier().sun);
-  // a quick small set of layer textures to start with; the real ones are painted a layer per frame once the game runs
-  let paint = paintLayers(G, 128), better = null, trees = null, felled = false;
+  // flat colours to start with; the real textures are painted a layer per frame once the game runs
+  let paint = flatLayers(), better = null, trees = null, felled = false;
   const shared = { ...maps.uniforms, tDetail: { value: paint.detail }, tRelief: { value: paint.relief }, tSun: { value: sun.texture } };
   const land = new PatchField(G.terrain, null, { n: tier().n, fine: 0.5, reach: tier().reach }), mat = groundMaterial(G, shared, land); land.mesh.material = mat; land.mesh.receiveShadow = true; land.name = 'ground'; G.scene.add(land);
   const mirrored = new PatchField(G.terrain, null, { n: 8, fine: 4, reach: 90, layer: 1 }); mirrored.mesh.material = reflectedMaterial(G, shared, mirrored); mirrored.name = 'ground in the lake'; G.scene.add(mirrored);

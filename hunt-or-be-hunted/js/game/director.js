@@ -49,7 +49,7 @@ export function createDirector(G) {
     if (!spot) {
       if (def.type === 'stand') { const c = STANDS.filter((s) => { const d = dist2(s.x, s.z, P.pos.x, P.pos.z); return d > 70 && d < 300 && !hunters().some((h) => dist2(h.pos.x, h.pos.z, s.x, s.z) < 20); }).sort((a, b) => dist2(a.x, a.z, P.pos.x, P.pos.z) - dist2(b.x, b.z, P.pos.x, P.pos.z)); const s = c[Math.min(c.length - 1, R.int(0, 1))]; if (s) { spot = { x: s.x, z: s.z }; o.stand = s; } }
       else if (def.type === 'caller' || def.type === 'costume') spot = D.around(130, 210, 0.3); else if (def.type === 'camper' || def.type === 'influencer') spot = clearSpot(PLACES.camp.x, PLACES.camp.z, 30, 24);
-      else if (def.type === 'sniper') spot = D.around(150, 210, 0.7); else { const c = PULLOFFS.map((p) => ({ p, d: dist2(p.x, p.z, P.pos.x, P.pos.z) })).filter((q) => q.d > 90).sort((a, b) => a.d - b.d); spot = c[0] && c[0].d < 190 ? clearSpot(c[0].p.x, c[0].p.z, 20, 14) : D.around(105, 150, 0.55); }
+      else if (def.type === 'sniper') spot = D.around(150, 210, 0.7); else { const c = PULLOFFS.map((p) => ({ p, d: dist2(p.x, p.z, P.pos.x, P.pos.z) })).filter((q) => q.d > 90 && Math.hypot(q.p.x, q.p.z) < 440).sort((a, b) => a.d - b.d); spot = c[0] && c[0].d < 190 ? clearSpot(c[0].p.x, c[0].p.z, 20, 14) : D.around(105, 150, 0.55); }
       spot ??= D.around(110, 160, 0.55);
     }
     const back = entry.def ? 0 : G.run.roster[entry.id]?.launched || 0; if (entry.id === 'gary') o.injuries = GARY_ARC[Math.min(back, GARY_ARC.length - 1)];
@@ -104,7 +104,7 @@ export function createDirector(G) {
   E.on('family:lost', ({ calf, cow }) => { if (calf) G.run.calves = G.run.calves.filter((c) => c.id !== calf.id); if (cow) G.run.cows = G.run.cows.filter((c) => c.id !== cow.id); pr.recompute(); });
   E.on('eat', ({ kind, amount }) => { const run = G.run; if (!D.day) return; D.day.stats.eaten += amount; P.mass = Math.min(720, P.mass + 4.5 * amount); P.heal(16 * amount * P.mods.heal); if (kind === 'apple') P.effects.drunk = Math.min(40, (P.effects.drunk || 0) + 14); if (kind === 'mushroom') P.effects.trippy = 26; if (D.day.season >= 2) { run.fed = Math.min(1, run.fed + 0.05 * amount); P.antlers.size = Math.min(1.25, P.antlers.size + 0.075 * amount * (D.day.season === 2 ? 1 : 0.5)); P.antlers.points = Math.round(3 + P.antlers.size * 9); pr.syncAntlers(); D.progress('regrow', amount); } D.progress('winter', amount); D.progress('eat', amount); pr.addXP(5 * amount, 'Snack'); });
   E.on('wallow', () => { pr.temp.musk = { v: 18, add: {} }; pr.recompute(); D.progress('wallow'); pr.addXP(20, 'Cologne'); G.narrate(N.wallow[0]); });
-  E.on('prop:smash', ({ xp = 6, name }) => { if (!D.day) return; D.day.stats.smashed++; D.progress('smash'); pr.addXP(xp, name || 'Property damage'); D.heat = Math.min(5, D.heat + 0.12); });
+  E.on('prop:smash', ({ xp = 6, name, by }) => { if (!D.day || by) return; D.day.stats.smashed++; D.progress('smash'); pr.addXP(xp, name || 'Property damage'); D.heat = Math.min(5, D.heat + 0.12); });
   E.on('player:hurt', () => { if (D.day) D.day.stats.hitsTaken++; }); E.on('bullet:fire', () => { if (D.day) D.day.stats.shots++; }); E.on('bullet:deflect', () => { if (D.day) { D.day.stats.deflects++; pr.addXP(12, 'Deflected'); } }); E.on('player:bonk', () => { if (D.day) D.day.stats.bonks++; });
 
   // ---------- the row of squares people paste into group chats ----------

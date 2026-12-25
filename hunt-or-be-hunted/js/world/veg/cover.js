@@ -69,6 +69,7 @@ export class Cover {
         let id = 0, q = u;
         while (id < IDS.length - 1 && q > this.w[id]) q -= this.w[id++];
         if (solid.some((c) => G.colliders.dist(c, x, z) < 0.25)) continue;
+        if (IDS[id] === 'cattail') { const f = T.flowAt(x, z); if (f.x || f.z) continue; } // they like it still
         const y = T.heightAt(x, z) - 0.02 + (IDS[id] === 'cattail' ? 0.5 : 0),
           size = [0.95, 0.95, 0.85, 1.1, 0.95, 1, 1, 1, 1, 0.9, 0.85][id] * (0.68 + 0.66 * s), o = m++ * STRIDE;
         buf.set([x, y, z, a * TAU, size, size * (0.85 + 0.3 * ((a * 7) % 1)), pack(1, seed), 0, 0, 0, 0, 0, 0, -9, clamp(T.forestAt(x, z) * 1.15), 0], o);

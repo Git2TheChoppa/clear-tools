@@ -5,13 +5,17 @@ import { propMaterial } from './surface.js';
 
 const protos = new Map(), M = new THREE.Matrix4(), S = new THREE.Vector3(), C = new THREE.Color(), E = new THREE.Euler();
 const variant = (indoor, cut) => (indoor ? (cut ? 'indoor cutout' : 'indoor') : cut ? 'cutout' : '');
-/** Register a shape. build(kit, opt) draws it at the origin facing -Z and may return facts about itself (kept as .info). opt.bake = occlusion settings or false. */
+/**
+ * Register a shape. build(kit, opt) draws it at the origin facing -Z and may return facts about itself (kept as .info). The big ones are generators
+ * that pause between two parts. opt.bake = occlusion settings or false.
+ */
 export function proto(key, build, opt = {}) { let p = protos.get(key); if (!p) protos.set(key, (p = { key, build, opt, made: null })); return p; }
 /** Modelling a truck takes a moment, so it can be done in pieces of a few milliseconds. */
-function* making(p) {
+export function* making(p) {
   if (p.made) return; const o = { solid: [], cut: [], info: null, r: 0.1, tris: [0, 0], shade: null };
   for (const hi of [true, false]) {
-    const k = new Kit(hi, p.opt.seed || 1), info = p.build(k, p.opt); if (hi) o.info = info || {}; yield; if (p.opt.bake !== false && k.nv) yield* k.bake(p.opt.bake);
+    const k = new Kit(hi, p.opt.seed || 1), built = p.build(k, p.opt), info = built?.next ? yield* built : built; if (hi) o.info = info || {}; yield;
+    if (p.opt.bake !== false && k.nv) yield* k.bake(p.opt.bake);
     const i = hi ? 0 : 1; o.shade = k.shade || null; o.solid[i] = k.nv ? k.geometry() : null; o.cut[i] = k._cut?.nv ? k._cut.geometry() : null; o.tris[i] = k.tris; yield;
   }
   if (o.tris[1] > o.tris[0] * 0.85) { o.solid[1] = o.solid[0]; o.cut[1] = o.cut[0]; o.tris[1] = o.tris[0]; } // no point in a far version that saves nothing
@@ -59,9 +63,9 @@ export class Batch {
     }
     return this;
   }
-  /** Push h.pos / h.quat to the graphics card. */
+  /** Push h.pos / h.quat to the graphics card. Leaves the dark place on the ground alone: a truck that only rocks keeps it. */
   move(h) {
-    if (!this.built) return; if (h.laid) this.contact.lay(h, false); M.compose(h.pos, h.quat, S.setScalar(h.scale));
+    if (!this.built) return; M.compose(h.pos, h.quat, S.setScalar(h.scale));
     for (const k of [0, 1]) if (h.ids[k] >= 0) this.meshes[k].setMatrixAt(h.ids[k], M);
   }
   light(h, power) {

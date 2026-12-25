@@ -64,7 +64,7 @@ const STYLE = {
 STYLE.son = STYLE.dad; STYLE.bestman = STYLE.groom; // same address
 /** Against a wall or on the floor: takes shade, casts none worth drawing. */
 const FLAT = new Set(['shell', 'frame', 'rug', 'fishPlaque', 'pyramid', 'bulbs']);
-const SOFA = [0.42, -4.05], TURN = 0.16, TABLE = [0.2, -2.84], LAMP = [1.86, -4.55], SCREEN = [-2.62, -3.15], EYE = [0, 2.3, -0.4], TILT = -0.46, STOOL = [0.32, -1.72],
+const SOFA = [0.42, -4.05], TURN = 0.16, TABLE = [0.2, -3.0], LAMP = [1.86, -4.55], SCREEN = [-2.62, -3.15], EYE = [0, 2.3, -0.4], TILT = -0.46, STOOL = [0.32, -1.72],
   STEP = 0.28, SIT = 0.12, STAND = 0.62, PALM = rig.handPoint?.(0.07, 0.03, 0) || [0.5, 0.9, 0], M = new THREE.Matrix4(), UP = new V3(0, 1, 0), hand = new V3(),
   aim = new V3(), lay = new V3(), turn = new THREE.Quaternion(), flat90 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 1.1, Math.PI / 2, 'YXZ')),
   SIDE = [1.66, -3.42], ROUND = [1.5, -2.35], GAP = [2.45, -4.45], SWITCH = [DOOR - 0.5, -Z + 0.62];
