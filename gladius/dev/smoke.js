@@ -7,6 +7,10 @@ const H = require('./harness.js'), file = process.argv.includes('--file') ? proc
     try {
       await G.match(mode, 'play'); const a = await G.play(8, 'fight', 'none'); out.push('score ' + a.score, 'dmg ' + a.me.stats.dmg);
       if (mode === 'training') await G.ev(() => window.__G.Match.forfeit()); else await G.ev(() => { const M = window.__G.Match; if (!M.noClock) { if (M.score[0] === M.score[1]) M.score[0]++; M.clock = 0.1; } else M.forfeit(); });
+      if (mode === 'duel') { // (no horn ends a duel: the leader has to strike once more)
+        for (let i = 0; i < 40 && !(await G.ev(() => window.__G.Match.lastFall)); i++) await G.play(0.2, 'idle', 'none'); if (!(await G.ev(() => window.__G.Match.lastFall))) throw new Error('0:00 did not begin a last fall');
+        await G.ev(() => { const S = window.__G.Sim, M = window.__G.Match, a = M.glads.find((g) => g.team === (M.score[0] > M.score[1] ? 0 : 1)), v = M.glads.find((g) => g !== a); S.ko(v, a, 'hit'); });
+      }
       await G.uiUntil('results', 40); await G.ev(() => window.__G.Match.rematch()); await G.until(['count', 'play'], 20); await G.play(1, 'fight', 'none'); await G.ev(() => window.__G.Match.toMenu()); await G.step(1); out.push('ui ' + (await G.ev(() => window.__G.UI.cur)));
     } catch (e) { out.push('FAILED ' + String(e).slice(0, 200)); bad++; }
     const n = G.errors.length; bad += n; console.log((n || /FAILED/.test(out.join()) ? 'FAIL ' : 'PASS ') + (mode + (feast ? '*' : '')).padEnd(12), out.join(' · '), '·', ((Date.now() - t0) / 1000).toFixed(1) + ' s'); if (n) G.report(); await G.close();

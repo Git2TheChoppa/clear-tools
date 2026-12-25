@@ -233,10 +233,11 @@ button:focus-visible,[tabindex]:focus-visible{ outline:2px solid var(--gold); ou
 .ann.hero .aw{ padding:.08em .9em .1em; text-shadow:0 .04em 0 #1c0d04; animation:annhero .16s cubic-bezier(.1,.8,.3,1) both; }
 .ann.hero::before{ content:""; position:absolute; z-index:-1; left:-8%; right:-8%; top:0; height:1.26em; background:linear-gradient(90deg, transparent, var(--rule) 24% 76%, transparent) 0 0/100% 2px no-repeat, linear-gradient(90deg, transparent, var(--rule) 24% 76%, transparent) 0 100%/100% 2px no-repeat, linear-gradient(90deg, transparent, var(--band) 16% 84%, transparent); animation:annband .16s ease-out both; }
 .ann.red{ color:#ffc9bc; --rule:#e0503a; --band:rgba(58,10,6,.82); } .ann.fire{ color:#ffe0a8; --rule:#ff7a2a; --band:rgba(70,18,4,.82); } .ann.b0{ color:#d6e8ff; --rule:#5aa2ff; } .ann.b1{ color:#ffdcb8; --rule:#ff9a3c; }
-.ann.final{ letter-spacing:.09em; --band:rgba(66,12,7,.88); }
+.ann.final{ letter-spacing:.09em; --band:rgba(66,12,7,.88); } .ann.low{ position:fixed; left:50%; top:66%; transform:translateX(-50%); } body.felled #touch{ opacity:0; transition:opacity .12s; } /* (your own fall: the word stands where the buttons were, and the man who flies stays in the picture) */
 .ann.count{ position:absolute; top:0; font-weight:900; font-size:min(24vw, 25vh); line-height:1; color:#fff6df; text-shadow:0 .03em 0 #1c0d04, 0 0 .06em #1c0d04, 0 0 .14em rgba(28,13,4,.8); } .ann.count .aw{ animation:anncount .22s cubic-bezier(.1,.8,.3,1) both; }
 .ann-sub{ display:block; margin-top:.2em; padding:.12em .7em .16em; max-width:min(92vw, var(--annw, 92vw)); white-space:normal; text-align:center; text-wrap:balance; background:var(--plate); font-family:var(--ui); font-weight:700; font-size:max(14px, min(.36em, 24px)); letter-spacing:.02em; line-height:1.15; color:var(--marble); text-shadow:none; text-transform:none; animation:annmid .16s .06s ease-out both; }
 .ann.hero .ann-sub{ margin-top:5px; } .ann.count .ann-sub{ font-size:max(16px, .16em); }
+@media (orientation:landscape) and (max-height:500px){ body.touch .ann-sub{ max-width:min(300px, var(--annw, 92vw)); } } /* (between the thumbs: a line with a long name in it folds rather than touch a button) */
 .ann.out{ opacity:0; transition:opacity .12s linear; }
 @keyframes annmid{ from{ opacity:0; transform:translateY(6px); } } @keyframes annhero{ 0%{ opacity:0; transform:scale(1.5); } 40%{ opacity:1; } } @keyframes annband{ from{ transform:scaleX(.3); opacity:0; } } @keyframes anncount{ 0%{ opacity:0; transform:scale(1.7); } 45%{ opacity:1; } }
 /* tip, key hints, the card when you fall */
@@ -1110,6 +1111,15 @@ body.verdict #hud > *:not(#vd),body.verdict #wui,body.verdict #touch,body.verdic
 @media (max-width:430px) and (orientation:portrait), (max-width:699px) and (orientation:landscape){ .sc-m{ padding:0; overflow:hidden; } .sc-m .mt-face{ max-width:none; aspect-ratio:1 / 1.1; object-fit:cover; object-position:50% 0; border-radius:0; } .sc-m .shade{ object-fit:cover; object-position:50% 0; } .sc-l2{ position:absolute; left:0; right:0; bottom:0; gap:0; padding:12px 1px 2px; background:linear-gradient(0deg, rgba(14,8,5,.92) 48%, transparent); } .sc-l{ width:15px; height:15px; } .sc-l2 .sc-p,.sc-l2 .sc-rv{ line-height:15px; } .sc-m.side .sc-l2{ background:linear-gradient(0deg, rgba(74,48,12,.94) 48%, transparent); } .sc-m.angry .sc-l2{ background:linear-gradient(0deg, rgba(70,14,9,.94) 48%, transparent); } .sc-slot{ min-height:58px; } .sc-slot .mt-face,.sc-slot i{ width:46px; height:46px; } .sc-side{ margin-bottom:9px; } .sc-grid{ gap:6px; } }
 @media (max-width:430px) and (orientation:portrait){ .sc-a{ display:flex; flex-direction:column; } .sc-a > *{ flex:none; } .sc-a > .sc-grid{ flex:1 0 auto; max-height:380px; grid-auto-rows:minmax(74px, 1fr); padding-bottom:9px; } .sc-m .mt-face{ position:absolute; inset:0; height:100%; aspect-ratio:auto; } }
 @media (max-width:350px), (max-width:699px) and (orientation:landscape){ .sc-slot{ min-height:46px; gap:6px; } .sc-slot .mt-face,.sc-slot i{ width:36px; height:36px; } } @media (max-width:350px){ .sc-m b{ font-size:13px; } }
+/* ---------- tricks: sand on the lens, the word on a rival's plate, the book of the twelve */
+#tkSand{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; visibility:hidden; } #tkSand.on{ visibility:visible; } @media (orientation:landscape){ #tkSand{ inset:auto; left:50%; top:50%; width:100vh; height:100vw; transform:translate(-50%,-50%) rotate(-90deg); } }
+.plate .pn em{ margin-left:6px; font-style:normal; color:#ffd66e; } .plate .pn em::before{ content:"·"; margin-right:5px; } .plate .pn em:empty{ display:none; }
+.tk-b{ display:inline-grid; place-items:center; flex:none; box-sizing:border-box; width:19px; height:19px; border:1px solid #e6a92c; border-radius:50%; font-size:14px; line-height:1; color:#ffd98a; background:rgba(14,8,5,.85); } .tk-b b{ font:inherit; font-weight:800; } .tk-b svg{ width:14px; height:14px; } .tk-b.s0{ border-style:dashed; } .tk-b.s2{ color:#2a1606; background:#ffcf5c; }
+.sc-m > .tk-b{ position:absolute; z-index:1; left:4px; top:4px; }
+.tk-n{ display:flex; justify-content:space-between; gap:9px; margin:-3px 0 8px; font-size:15px; line-height:1.1; color:#ffd98a; } .tk-n span{ color:var(--dim); }
+.tk-g{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:9px; align-items:start; margin-top:7px; } .tk-g p{ margin:0; font-size:16px; line-height:1.2; color:var(--marble); } .tk-g p b{ color:#ffd98a; } .tk-g.s0 p{ color:var(--dim); }
+@media (orientation:landscape) and (max-height:360px){ .sc-d{ display:flex; flex-direction:column; } .sc-d > *{ flex:none; } .sc-g{ order:1; } .sc-w{ order:2; } .sc-b{ order:3; } } /* (little room beside the twelve: what helps against him comes before what he brings) */
+.icard .tk-c{ display:flex; align-items:center; gap:7px; margin-top:4px; font-size:calc(14.5 * var(--u)); font-weight:600; line-height:1.18; color:#f3e9d6; } .t1 .icard .tk-c{ justify-content:flex-end; } .icard .tk-c b{ display:inline; font:inherit; font-weight:800; color:#ffd98a; }
 /* ---------- reveal */
 #scr-reveal{ display:none; place-items:center; }
 #scr-reveal.on{ display:grid; }
@@ -1182,6 +1192,7 @@ body.cine #speedlines,body.cine #wui,body.cine #touch,body.cine #hud > *:not(.h-
 body.cine .announce,#hud.ld-on .announce{ position:fixed; left:0; right:0; } body.cine .announce{ top:72%; }
 /* badly hurt: the rim of the screen beats with the heart */
 #vignette{ background:radial-gradient(ellipse 80% 76% at center, transparent 62%, rgba(146,8,0,.24) 80%, rgba(104,4,0,.78) 100%); box-shadow:inset 0 0 9vmin rgba(120,4,0,.62); transition:none; } /* a frame, not a fog: the middle stays clean */
+#hush{ position:absolute; inset:-14%; opacity:0; transition:opacity .4s; background:radial-gradient(ellipse 58% 48% at 50% 52%, transparent 42%, rgba(14,6,3,.5) 74%, rgba(9,4,2,.88) 100%); } body.cine #hush{ opacity:0 !important; } /* a round that may be the last: the world narrows to the two of them */
 #speedlines{ background:repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 7deg, rgba(255,246,226,.16) 7.3deg 7.6deg, transparent 7.9deg 13deg); -webkit-mask-image:radial-gradient(ellipse at center, transparent 58%, #000 84%); mask-image:radial-gradient(ellipse at center, transparent 58%, #000 84%); }
 @media (prefers-reduced-motion: reduce){ .ann .aw,.ann.hero::before,.ann-sub,.icard,.sb-team.two .sb-em::before,.h-line,.feed > div,.offarrow.threat,.fury.empty .fl-off,.sb-rounds i.mp{ animation:none !important; } #fxo::before,#fxo::after{ transition:none; } }
 /* ---------- touch */
@@ -1361,7 +1372,7 @@ body.replaying #rp .rp-t,body.replaying #rp .rp-b{ transform:none; }
 </head>
 <body>
 <canvas id="c" tabindex="-1"></canvas>
-<div id="fxo"><div id="speedlines"></div><div id="vignette"></div><div id="flash"></div></div>
+<div id="fxo"><div id="hush"></div><div id="speedlines"></div><div id="vignette"></div><div id="flash"></div></div>
 <div id="wui" style="display:none"></div>
 <div id="ui">
 
@@ -5507,6 +5518,21 @@ vec3 gOrm; float gMetal;
           else { const ha = Math.sin(pt * 26) * 0.05; spine = [0.1 + ha, 0.05, 0]; chest = [-0.18 + ha, 0, 0]; head = [-0.32 - ha, -0.08, 0]; shR = [-0.55, 0.25, -0.35]; elR = [-1.75, 0, 0]; hR = [0.9, 0, 0]; shL = [0.2, 0, 0.35]; elL = [-0.3, 0, 0]; hL = [-1.5, 0, 0.9]; k = 13; }
           break;
         }
+        // ---- the tricks (Tricks): a rival in the middle of his own
+        case 't_sand': // down to the sand with the left hand, two thirds of a second for all to see, then a wide throw from below
+          if (pt < 0.65) { bodyY = 0.6; plant = false; thR = [-1.5, 0, -0.2]; knR = [1.7, 0, 0]; ftR = [-0.2, 0, 0]; thL = [0.1, 0, 0.16]; knL = [1.5, 0, 0]; ftL = [0.7, 0, 0]; spine = [0.8, 0.3, 0.1]; chest = [0.3, 0.3, 0]; head = [-0.85, -0.4, 0]; shL = [-1.05, 0.1, 0.16]; elL = [-0.05, 0, 0]; hL = [0.3, 0, 0]; shR = [0.7, -0.3, -0.7]; elR = [-0.5, 0, 0]; hR = [1.3, 0, 0]; k = 20; }
+          else if (pt < 0.89) { spine = [0.05, -0.55, 0]; chest = [-0.1, -0.5, 0]; head = [-0.05, 0.75, 0]; shL = [-1.95, 0.35, 0.5]; elL = [-0.1, 0, 0]; hL = [-0.4, 0, 0]; shR = [0.5, -0.2, -0.6]; elR = [-0.7, 0, 0]; hR = [1.3, 0, 0]; thL = [-0.5, 0, 0.1]; knL = [0.5, 0, 0]; thR = [0.4, 0, -0.1]; knR = [0.5, 0, 0]; k = 34; }
+          else k = 13;
+          break;
+        case 't_stamp': // the knee comes up to the chest, the weapon over the head, then the whole man comes down on one foot
+          if (pt < 0.58) { thR = [-1.95, 0, -0.16]; knR = [2, 0, 0]; ftR = [0.25, 0, 0]; thL = [0.04, 0, 0.09]; knL = [0.1, 0, 0]; ftL = [-0.1, 0, 0]; bodyY = 0.98; spine = [-0.3, 0, 0.06]; chest = [-0.2, 0, 0]; head = [0.2, 0, 0]; if (X) put(X.charge, 1); shR[0] -= 0.3; k = 13; }
+          else if (pt < 0.82) { thR = [-0.75, 0, -0.24]; knR = [1.05, 0, 0]; ftR = [-0.3, 0, 0]; thL = [-0.35, 0, 0.3]; knL = [0.95, 0, 0]; ftL = [-0.3, 0, 0]; spine = [0.62, 0, 0]; chest = [0.25, 0, 0]; head = [-0.6, 0, 0]; if (X) put(X.land, 1); crouch = 0.05; k = 42; }
+          else k = 12;
+          break;
+        case 't_knee': { // the blow that should have ended it: on one knee, the head comes up first, then the man
+          const up = smooth(0.95, 1.5, pt), b = Math.sin(t * 3.2) * 0.03 * (1 - up); plant = up > 0.6; bodyY = lerp(0.56 + b * 0.3, 0.93, up); thL = L3([0.2, 0, 0.1], [-0.38, 0, 0.06], up); knL = L3([1.37, 0, 0], [0.42, 0, 0], up); ftL = L3([1.4, 0, 0], [-0.04, 0, 0], up); thR = L3([-1.57, 0, -0.12], [0.28, 0, -0.05], up); knR = L3([1.57, 0, 0], [0.5, 0, 0], up); ftR = L3([0, 0, 0], [-0.22, 0, 0], up);
+          const hd = smooth(0.5, 0.95, pt); spine = L3([0.55 + b, 0, 0], [0.02, -0.1, 0], up); chest = L3([0.3 + b, 0, 0], [-0.12, 0, 0], up); head = L3([0.75, 0, 0], [-0.25, 0, 0], hd); shR = L3([-0.76, 0, -0.1], [-0.5, -0.5, -1.0], up); elR = L3([-1, 0, 0], [-0.6, 0, 0], up); hR = L3([2.9, 0, 0], [1.3, 0, 0], up); shL = L3([-0.42, 0, 0.1], [-0.4, 0.5, 0.95], up); elL = L3([-0.1, 0, 0], [-0.7, 0, 0], up); hL = L3([-1.57, 0, 0.5], [-0.3, 0, 0], up); k = pt < 0.3 ? 20 : 11; break;
+        }
         case 'ko': // thrown by the killing blow: arched back, limbs flung wide
           shL = [-0.6, 0, 1.9]; shR = [-0.6, 0, -1.9]; elL = [-0.5, 0, 0]; elR = [-0.5, 0, 0]; spine = [-0.5, 0, 0]; chest = [-0.3, 0, 0]; head = [-0.45, 0, 0];
           thR = [0.5, 0, -0.35]; thL = [0.2, 0, 0.35]; knR = [0.9, 0, 0]; knL = [0.5, 0, 0]; bodyY = 1; k = 26; plant = false; break;
@@ -5570,6 +5596,7 @@ vec3 gOrm; float gMetal;
       U.uFlash.value = this.flash * this.flash;
       U.uRimC.value.copy(this.rimC0); if (gild > 0) U.uRimC.value.lerp(GILD, 0.75); // the Emperor's Blessing turns the rim gold
       this.wearU.uGild.value.setRGB(gild, gild * 0.7, gild * 0.15);
+      if (this.glass) { const k = this.glass, G = this.wearU.uGild.value; U.uFlash.value += 0.3 * k; G.r += 0.09 * k; G.g += 0.2 * k; G.b += 0.27 * k; } // (made of glass, see Tricks: bright edges, and every metal the colour of ice)
       // shield flares gold for exactly the parry window (feel-4); blade glows while charging and flashes white on a landed hit (feel-1/4)
       const pw = st === 'block' && g.blockPT != null ? clamp(1 - (Sim.time - g.blockPT) / (TUNE.PARRY || 0.15), 0, 1) : 0;
       this.bladeFlash = Math.max(0, this.bladeFlash - dt);
@@ -5646,7 +5673,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   const QUAD = () => { const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1); g.setAttribute('position', p.attributes.position); g.setIndex(p.index); return g; };
 
   // ---------- sprite sheet: 8 × 4 cells. The first sixteen are the old atlas (other modules use its numbers), the rest are drawn here with hard edges.
-  // 16 sand spray, 17/18 puffs (their alpha is a height field, so they can break up instead of fading), 19 stone chip, 20 streak (head to the right), 21 thin star,
+  // 16 sand spray, 17/18 puffs (their alpha is a height field, so they can break up instead of fading; the cells of these numbers hold a crystal of snow and a spray of water), 19 stone chip, 20 streak (head to the right), 21 thin star,
   // 22 laurel leaf, 23 splinter, 24 grit, 25 ember, 26 falling-sand curtain, 27 shred, 28 dot, 29 thin ring, 30 narrow leaf, 31 full square
   function sheet() {
     const C = Q ? 128 : 64, c = document.createElement('canvas'), k = C / 128; c.width = C * 8; c.height = C * 4; const x = c.getContext('2d'), r = rng(404), old = Tex.atlas && Tex.atlas.image;
@@ -5655,6 +5682,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     const grid = new Float32Array(1089).map(() => r()), ns = (u, v) => { const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, A = a * a * (3 - 2 * a), B = b * b * (3 - 2 * b), g = (p, q) => grid[(((q % 33) + 33) % 33) * 33 + (((p % 33) + 33) % 33)]; return lerp(lerp(g(i, j), g(i + 1, j), A), lerp(g(i, j + 1), g(i + 1, j + 1), A), B); };
     const field = (i, f) => { const im = x.createImageData(C, C), d = im.data; for (let v = 0; v < C; v++) for (let u = 0; u < C; u++) { const [l, a] = f((u + 0.5) / C * 2 - 1, (v + 0.5) / C * 2 - 1), o = (v * C + u) * 4; d[o] = d[o + 1] = d[o + 2] = clamp(l, 0, 1) * 255; d[o + 3] = clamp(a, 0, 1) * 255; } x.putImageData(im, (i % 8) * C, ((i / 8) | 0) * C); };
     cell(16, () => { for (let i = 0; i < 90; i++) { const a = r() * TAU, q = Math.pow(r(), 0.7) * 56, s = 1.2 + r() * 3.4 * (1 - q / 80), g = 170 + r() * 85 | 0; x.fillStyle = `rgb(${g},${g},${g})`; x.fillRect(Math.cos(a) * q - s / 2, Math.sin(a) * q - s / 2, s, s * (0.7 + r() * 0.6)); } });
+    cell(18, () => { const g = x.createRadialGradient(0, 4, 0, 0, 4, 52); g.addColorStop(0, 'rgba(255,255,255,0.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); for (let i = 0; i < 84; i++) { const a = r() * TAU, q = Math.pow(r(), 0.75) * 57, s = 0.6 + Math.pow(r(), 4) * 3.4 * (1 - q / 84), l = 1 + r() * 0.9; x.fillStyle = `rgba(255,255,255,${0.55 + r() * 0.45})`; x.beginPath(); x.ellipse(Math.cos(a) * q, Math.sin(a) * q, s * l, s, a, 0, TAU); x.fill(); } }); // (spray of water: round drops of every size in a breath of mist, drawn out the way they fly)
     const sc = (k, p) => p.map(([a, b]) => [a * k, b * k]);
     cell(17, () => { x.strokeStyle = '#fff'; x.lineCap = 'round'; for (let i = 0; i < 6; i++) { x.save(); x.rotate(i * Math.PI / 3 + 0.26); x.lineWidth = 8; x.beginPath(); x.moveTo(0, 0); x.lineTo(54, 0); x.stroke(); x.lineWidth = 6; x.beginPath(); for (const [p, l] of [[22, 15], [37, 14]]) for (const s of [-1, 1]) { x.moveTo(p, 0); x.lineTo(p + l * 0.6, s * l); } x.stroke(); x.restore(); } x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 12, 0, TAU); x.fill(); }); // (a crystal of snow. The puffs with this number are taken from the film of dust)
     cell(19, () => { poly(sc(1.55, [[-34, 10], [-14, -30], [22, -26], [38, 4], [14, 30], [-20, 28]]), '#cdcdcd'); poly(sc(1.55, [[-34, 10], [-14, -30], [22, -26], [2, 0]]), '#fff'); poly(sc(1.55, [[-34, 10], [2, 0], [14, 30], [-20, 28]]), '#8e8e8e'); });
@@ -5691,7 +5719,7 @@ void main(){ float t = uT - aP.w; if (t < 0.0 || t >= aV.w) { gl_Position = vec4
  if (t > aG.z) { float b = t - aG.z, hop = -v.y * 0.3, air = 2.0 * hop / max(g, 0.01); p.xz += v.xz * 0.5 * (1.0 - exp(-7.0 * b)) / 7.0; p.y = 0.05 + uFly + max(0.0, hop * b - 0.5 * g * b * b); v = b < air ? vec3(v.x * 0.4, hop - g * b, v.z * 0.4) : vec3(0.0); }
  vec2 q = position.xy; float a = aG.x + aG.y * ta, pf = has(8.0) ? 1.0 : 0.0, mir = pf > 0.5 && fract(aG.x * 1.7) > 0.5 ? -1.0 : 1.0; if (pf > 0.5) a = (fract(aG.x * 3.1) - 0.5) * 0.9 + aG.y * ta * 0.4; // (a cloud keeps its head up)
  if (has(64.0)) { float w = cos(a * 1.3 + aG.x * 7.0); q.y *= 0.25 + 0.75 * abs(w); if (t < aG.z) { p.x += sin(t * 2.6 + aG.x * 5.0) * 0.22 * min(t, 1.0); p.z += cos(t * 2.1 + aG.x * 9.0) * 0.22 * min(t, 1.0); } }
- vec4 mv = viewMatrix * vec4(p, 1.0); float dz = -mv.z, s = min(mix(aS.x, aS.y, f), dz * 0.75), bias = has(8.0) ? s * 0.55 : 0.14, len = min(1.5, dz * 0.5); if (abs(aF.x - 9.0) < 0.5) { s = min(s, dz * 0.011); len = dz * 0.03; } // (drops of water stay specks, however near the lens)
+ vec4 mv = viewMatrix * vec4(p, 1.0); float dz = -mv.z, s = min(mix(aS.x, aS.y, f), dz * 0.75), bias = has(8.0) ? s * 0.55 : 0.14, len = min(1.5, dz * 0.5); if (abs(aF.x - 9.0) < 0.5) { s = min(s, dz * 0.011); len = dz * 0.03; } else if (abs(aF.x - 18.0) < 0.5 && pf < 0.5) s = min(s, dz * 0.16); // (drops of water stay specks, however near the lens, and so does their spray)
  if (aS.z > 0.0) { vec3 w = (viewMatrix * vec4(v, 0.0)).xyz; float L = length(w); vec2 d = w.xy * dz + mv.xy * w.z; float D = length(d); d = D > 0.02 * dz ? d / D : vec2(1.0, 0.0); if (L > 0.001) mv.xyz += w / L * ((q.x - 0.5) * min(L * aS.z, len)); mv.xy += (d * q.x + vec2(-d.y, d.x) * q.y) * s; } // (a streak is a true segment in space: pieces of a bolt meet, sparks shorten when they fly at the lens)
  else { float c = cos(a), n = sin(a); vec2 ov = mat2(c, n, -n, c) * q * s; mv.xy += ov; gh = p.y - uFly + viewMatrix[1][0] * ov.x + viewMatrix[1][1] * ov.y; if (pf > 0.5) { vec3 l = (viewMatrix * vec4(uKey.w > 0.0 ? normalize(uKey.xyz - p) : uSun, 0.0)).xyz; vS.xyz = vec3((c * l.x + n * l.y) * mir, c * l.y - n * l.x, l.z); } }
  gl_Position = projectionMatrix * mv; vec4 nz = projectionMatrix * (mv + vec4(0.0, 0.0, min(bias, dz * 0.4), 0.0)); gl_Position.z = nz.z * gl_Position.w / nz.w;
@@ -5716,7 +5744,7 @@ void main(){ vec3 c = vC.rgb; float a;
     if (snowy && a > 0.5 && r > 0.6 && b > 0.7 && (frame === 17 || frame === 18)) { life *= 0.72; s1 *= 0.86; a *= 0.88; grav = Math.max(grav, 0.6); if (snowy > 1 && Math.random() < 0.55) put(x + rand(-0.2, 0.2), y + 0.1, z + rand(-0.2, 0.2), vx * 1.4 + rand(-0.8, 0.8), Math.max(vy, 0) + rand(0.8, 2.4), vz * 1.4 + rand(-0.8, 0.8), rand(0.5, 1.1), 0.034, 0.02, 1.5, 1.55, 1.7, 1, 28, 0.6, 5, 1.6, 0, 33, 0); } // (powder snow settles sooner than dust, and a few crystals in it catch the light)
     if (!sA) return;
     if (FLY > 0) { if (y < FLY + 0.06) y = FLY + 0.06; if (b >= r) { // what would be sand is water: clouds are spray that falls back, clods are drops that are gone when they come down
-      if ((frame === 17 || frame === 18) && fl & 8) { if (Math.random() < 0.62) { frame = 16; fl = 16; life *= 0.7; s0 *= 0.7; s1 *= 0.8; vy += rand(1, 3.2); grav = 11; } else { life *= 0.6; s1 *= 0.7; a *= 0.38; grav = (grav || 0) + 3.5; } } else if (frame === 24 || frame === 19 || frame === 27) { frame = 9; s0 *= 0.5; s1 *= 0.42; fl = 16; stretch = 0.022; life = Math.min(life, fall(y, vy, grav || 0, Math.max(0.15, drag || 0)) + 0.02); } else if (frame === 16) a *= 0.8; } }
+      if ((frame === 17 || frame === 18) && fl & 8) { if (Math.random() < 0.62) { frame = 18; fl = 16; life *= 0.7; s0 *= 0.7; s1 *= 0.8; vy += rand(1, 3.2); grav = 11; } else { life *= 0.6; s1 *= 0.7; a *= 0.38; grav = (grav || 0) + 3.5; } } else if (frame === 24 || frame === 19 || frame === 27) { frame = 9; s0 *= 0.5; s1 *= 0.42; fl = 16; stretch = 0.022; life = Math.min(life, fall(y, vy, grav || 0, Math.max(0.15, drag || 0)) + 0.02); } else if (frame === 16) { frame = 18; a *= 0.9; } } }
     let i = sCur; for (let k = 0; k < 8 && sEnd[i] - T > 0.8; k++) i = i + 1 < sN ? i + 1 : 0; // step over what is meant to last (a leaf, a chip lying on the sand)
     sCur = i + 1 < sN ? i + 1 : 0; const o = i * ST, A = sA, k = Math.max(0.15, drag || 0), gr = grav || 0;
     A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = T; A[o + 4] = vx; A[o + 5] = vy; A[o + 6] = vz; A[o + 7] = life; A[o + 8] = s0; A[o + 9] = s1; A[o + 10] = stretch || 0; A[o + 11] = k;
@@ -5764,14 +5792,14 @@ void main(){ float f = vI.x, w = vI.y, sd = vI.w, r = length(vQ), an = atan(vQ.y
  else if (vI.z < 2.5) { float s = an * 1.1141 + sd, i = floor(s), d = abs(fract(s) - 0.5) * 2.0, L = h1(vec2(i, floor(sd * 7.0))), R = 0.16 + (0.25 + 0.75 * L * L) * pow(1.0 - d, 2.6), q = r / (R * (1.0 - 0.2 * f)), core = 1.0 - smoothstep(0.10, 0.30, r), o = smoothstep(0.3, 0.95, f) * 0.95; a = max(1.0 - smoothstep(0.86, 1.0, q), core) * smoothstep(o - 0.16, o + 0.001, r) * (1.0 - smoothstep(0.7, 1.0, f)); core *= 1.0 - smoothstep(0.2, 0.5, f); /* (it burns out from the middle: at the end only the tips of the rays fly off) */ c = mix(vec3(max(c.r, max(c.g, c.b))) * vec3(1.0, 0.96, 0.86), c * vec3(1.0, 0.6, 0.3), smoothstep(0.12, 0.62, r) * (1.0 - core)); k = 0.85; }
  else if (vI.z < 3.5) { vec2 q = abs(vQ); float d = length(vQ - vec2(sd, 0.1)), h = f * 2.1, o = smoothstep(h - 0.16, h - 0.02, d) * (1.0 - smoothstep(h, h + 0.05, d)), g = smoothstep(h - 0.95, h - 0.6, d) * (1.0 - smoothstep(h - 0.56, h - 0.5, d)); a = (o + g * 0.45) * (1.0 - f) * (1.0 - smoothstep(0.5, 0.95, length(q))); k = 0.45; }
  else if (vI.z > 4.5) { float x = vQ.x, y = abs(vQ.y), tip = 1.0 - smoothstep(0.55, 1.0, x), tail = smoothstep(-1.0 + f * 1.7, -0.2 + f * 1.1, x), sh = max(0.0, 1.0 - y / (0.12 * (1.0 - x) + 0.004 + 0.55 * tip * (0.35 + 0.65 * smoothstep(-1.0, 0.5, x)))), l = vn(vec2(x * 3.0 + sd, vQ.y * 9.0 + sd)); float core = smoothstep(0.72, 1.0, sh), ln = smoothstep(0.05, 0.0, abs(y - 0.62 * tip)) * smoothstep(-0.7, 0.2, x) * step(0.35, l); a = max(sh * sh * (0.35 + 0.8 * l), max(core, ln * 0.6)) * tail * (1.0 - smoothstep(0.6, 1.0, f)) * step(x, 0.999); c = mix(c, vec3(max(c.r, max(c.g, c.b))) * 1.1, core); k = 0.75; }
- else { vec2 d = vQ / max(r, 0.001); float h = 0.42 + 0.56 * vn(d * 4.0 + sd), l = vn(d * 15.0 + vec2(sd, r * 1.4)) * 0.6 + vn(d * 34.0 + vec2(r * 3.0, sd)) * 0.4, gr = vI.z > 4.1 ? 0.3 + 0.55 * vn(vQ * 46.0 + sd) : h1(floor(vQ * 74.0)); a = smoothstep(0.06, 0.30, r) * (1.0 - smoothstep(h * 0.45, h, r)) * smoothstep(0.30, 0.72, l) * (0.45 + 0.75 * gr); a = max(0.0, a - f * 0.8) * 1.15; c *= 0.88 + 0.24 * gr; k = 1.0; }
+ else { vec2 d = vQ / max(r, 0.001); float h = 0.42 + 0.56 * vn(d * 4.0 + sd), l = vn(d * 15.0 + vec2(sd, r * 1.4)) * 0.6 + vn(d * 34.0 + vec2(r * 3.0, sd)) * 0.4, gr = vI.z > 4.1 ? 0.3 + 0.55 * vn(vQ * 46.0 + sd) : smoothstep(0.18, 0.82, vn(vQ * 66.0 + sd)); a = smoothstep(0.06, 0.30, r) * (1.0 - smoothstep(h * 0.45, h, r)) * smoothstep(0.30, 0.72, l) * (0.45 + 0.75 * gr); a = max(0.0, a - f * 0.8) * 1.15; c *= 0.88 + 0.24 * gr; k = 1.0; }
  a *= vC.a * vA; if (a < 0.006) discard; PUT(c, a, k); }`;
   const PT = 20, uS = { value: 0 }; let TS = 0, pN = 0, // (stars, rings and ripples are signals: they run on their own clock, which never drops below half speed)
      pA, pB, pMesh, pCur = 0, pTill = 0;
   function plane(kind, x, y, z, nx, ny, nz, roll, r0, r1, life, w, c, hot, a, seed, bias = 0.3, aspect = 1) {
     if (!pA) return; if (FLY > 0 && ny > 0.9 && y < FLY + 0.05) y = FLY + 0.05; const o = pCur * PT, A = pA; pCur = (pCur + 1) % pN; c = col(c);
     A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = TS; A[o + 4] = nx; A[o + 5] = ny; A[o + 6] = nz; A[o + 7] = roll; A[o + 8] = r0; A[o + 9] = r1; A[o + 10] = life; A[o + 11] = w;
-    A[o + 12] = c.r * hot; A[o + 13] = c.g * hot; A[o + 14] = c.b * hot; A[o + 15] = a; if (kind === 0 && ny > 0.9 && snowy) { kind = 0.25; const m = Math.max(c.r, c.g, c.b, 1e-3); A[o + 12] = c.r * c.r / m; A[o + 13] = c.g * c.g / m; A[o + 14] = c.b * c.b / m; } else if (kind === 4 && snowy) kind = 4.25; /* (light laid on snow is not seen: there a ring is deeper in colour and covers the ground) */ A[o + 16] = kind; A[o + 17] = seed == null ? Math.random() * 9 : seed; A[o + 18] = bias; A[o + 19] = aspect; pB.needsUpdate = true; if (TS + life > pTill) pTill = TS + life;
+    A[o + 12] = c.r * hot; A[o + 13] = c.g * hot; A[o + 14] = c.b * hot; A[o + 15] = a; if (kind === 0 && ny > 0.9 && snowy) { kind = 0.25; const m = Math.max(c.r, c.g, c.b, 1e-3); A[o + 12] = c.r * c.r / m; A[o + 13] = c.g * c.g / m; A[o + 14] = c.b * c.b / m; } else if (kind === 4 && (snowy || FLY > 0)) kind = 4.25; /* (light laid on snow is not seen: there a ring is deeper in colour and covers the ground) */ A[o + 16] = kind; A[o + 17] = seed == null ? Math.random() * 9 : seed; A[o + 18] = bias; A[o + 19] = aspect; pB.needsUpdate = true; if (TS + life > pTill) pTill = TS + life;
   }
   function ring(pos, c, r0, r1, dur, a0 = 1, normal = null, w = 0.25) { if (normal) plane(0, pos.x, pos.y, pos.z, normal.x, normal.y, normal.z, 0, r0, r1, dur, w, c, 1.5, a0 * 0.9, null, 0.05); else plane(0, pos.x, Math.max(0.06, pos.y), pos.z, 0, 1, 0, 0, r0, r1, dur, w, c, 1.3, a0 * 0.85, null, 0.05); }
 
@@ -5978,6 +6006,7 @@ void main(){ float k = vS.x, p = vS.y, q = vS.z, R = vS.w, r = length(vM), an = 
       else if (me.boostLockT > Sim.time || (me.fury <= 0 && me.inp.boost)) sign(3, x, z, yaw, 1.1, 1.1, 0.92, 0, 0, '#5a4a44', 1, 0.75 * on);
       if (!me.ground && (me.st === 'slam' || (me.holding && me.pos.y > 1))) sign(8, x + me.vel.x * 0.16, z + me.vel.z * 0.16, 0, 3.95, 3.95, 3.8, me.st === 'slam' ? 1 : clamp(me.holdT / TUNE.HOLD, 0, 1), 0, '#fff0c8', 1.1, 0.8 * on);
     }
+    if (on > 0.02 && __G.Tricks) __G.Tricks.signs(sign, on, DANGER);
     gMesh.visible = gI > 0; gMesh.geometry.instanceCount = gI; if (gI) gB.needsUpdate = true;
   }
   function marks(on) { if (gMesh) gMesh.visible = on && gI > 0; } // (the photo mode takes them off the sand)
@@ -6552,7 +6581,7 @@ const Sim = {
   mods: (o) => Object.assign({}, MODS, o),
   glads: [], pads: [], bless: { active: false, warn: 0, next: 0, pos: V3(0, 1.45, 0), every: 42 },
   time: 0, play: false, frozen: false, respawns: true, blessOn: true, rules: null, // rules: the running mode's entry in Match.RULES (or null)
-  reset() { this.glads = []; this.time = 0; this.bless.active = false; this.bless.warn = 0; this.bless.next = 0; for (const p of this.pads) { p.active = true; p.t = 0; p.off = false; } },
+  reset() { this.glads = []; this.time = 0; this.bless.active = false; this.bless.warn = 0; this.bless.next = 0; this.bless.every = 42; for (const p of this.pads) { p.active = true; p.t = 0; p.off = false; } },
   setSt(g, s, dur = 0) { if (g.st === 'taunt' && s !== 'taunt') g.pose = null; if (s === 'stagger' && g.chainN > 1) dur *= clamp(1 - 0.22 * (g.chainN - 1), 0.4, 1); g.st = s; g.stT = 0; g.stunDur = dur; if (s !== 'atk') { g.atk = null; g.queued = false; } if (s !== 'charge') g.charge = 0; if (s !== 'getup') g.slamLand = false; if (g.holding && (s === 'stagger' || s === 'tumble' || s === 'recoil')) g.holdT = Math.min(g.holdT, TUNE.HOLD); /* (a blow that lands empties a swing being wound up: holding on starts it anew) */ },
   // taunt: a committed emote. Leaving it (finished, cancelled or knocked out of it) goes through endTaunt().
   taunt(g, id) {
@@ -6708,7 +6737,7 @@ const Sim = {
     Bus.emit('wallkick', { g });
   },
   face(g, dt) {
-    const st = g.atk && g.atk.kept ? 'idle' : g.st; if (st === 'tumble' || st === 'stagger' || st === 'dodge' || st === 'getup' || st === 'recoil') return;
+    const st = g.atk && g.atk.kept ? 'idle' : g.st; if (st === 'tumble' || st === 'stagger' || st === 'dodge' || st === 'getup' || st === 'recoil' || st === 'trick') return;
     let want = null; const T = g.target && g.target.alive && !g.target.hidden ? g.target : null, I = g.inp;
     if (T) { const dx = T.pos.x - g.pos.x, dz = T.pos.z - g.pos.z, d = Math.hypot(dx, dz); if (st === 'atk' || st === 'charge' || (st === 'block' && !g.shieldCharge) || (d < 8 && !g.boosting)) want = Math.atan2(dx, dz); }
     if (want === null) { const wm = Math.hypot(I.mx, I.mz); if (wm > 0.2) want = Math.atan2(I.mx, I.mz); else if (st === 'idle' && Math.hypot(g.vel.x, g.vel.z) > 2) want = Math.atan2(g.vel.x, g.vel.z); }
@@ -6959,7 +6988,7 @@ const Sim = {
     return true;
   },
   ko(v, a, kind, trade) {
-    if (!v.alive || (!this.play && !trade)) return;
+    if (!v.alive || (!this.play && !trade) || (this.refuse && this.refuse(v, a, kind))) return; // (refuse: a rival who gets up once more, see Tricks)
     v.alive = false; v.hp = 0; v.deadT = TUNE.RESPAWN; this.setSt(v, 'dead');
     const killer = a && a.team !== v.team ? a : v.lastHitBy && this.time - v.lastHitT < 6 && v.lastHitBy.team !== v.team ? v.lastHitBy : null;
     const assists = []; let top = null; // bots-12: assists need 20 damage in the last 6 s; top = biggest contributor (Takedown credit in Match)
@@ -7063,7 +7092,7 @@ const AI = (() => {
     }
     // The manner of a rival, the same at every rank: what somebody learns to expect of him, and what the line at the countdown warns of (Meta.TEMPER.how). True: he has made up his mind for now.
     manner(e, dT, vuln) {
-      const t = S.time, g = this.g; if (this.tm !== 'brute' && this.tm !== 'stoic' && this.drums(e)) return false; // (no time for manners)
+      const t = S.time, g = this.g; if (this.tm !== 'brute' && (this.post.urge || (this.tm !== 'stoic' && this.drums(e)))) return false; // (no time for manners)
       if (this.tm === 'brute') { // comes on with the weapon raised, and it falls as soon as his man is in reach: act()
         const drum = this.drums(e); if (t < this.actT) return true; if ((vuln && !drum) || dT > 7 || t < this.sigT) return false;
         this.sigT = t + rand(1, 2) * (drum ? 0.6 : this.B.rest || 1); if (!chance(drum ? 0.85 : 0.65)) return false; this.dropGuard(); this.press('atk'); this.lastAtk = t; this.actT = t + 1.3; return true;
@@ -7133,8 +7162,8 @@ const AI = (() => {
       const g = this.g, s = this.s, B = this.B, P = this.post, M = matchCtx();
       if (!this.role) this.role = this.pickRole();
       // posture from the clock and the score: trailing late -> go for broke, leading late -> turtle, overtime -> careful
-      P.push = P.turtle = P.ot = false;
-      if (M && M.mode !== 'training') { const lead = M.score[g.team] - M.score[1 - g.team]; P.ot = M.phase === 'ot'; P.push = M.phase === 'play' && M.clock < 45 && lead <= -2; P.turtle = M.phase === 'play' && M.clock < 30 && lead >= 2; }
+      P.push = P.turtle = P.ot = P.urge = false;
+      if (M && M.mode !== 'training') { const lead = M.score[g.team] - M.score[1 - g.team]; P.ot = M.phase === 'ot' || M.lastFall; P.urge = M.urge; P.push = M.urge || M.phase === 'play' && (M.lastFall ? lead < 0 : M.clock < 45 && lead <= -2); P.turtle = M.phase === 'play' && M.mode !== 'duel' && M.clock < 30 && lead >= 2; } // (a duel ends with a blow: there is no lead to sit on)
       if (P.push && !this.said && chat(g, 'rally')) this.said = true;
       const raider = this.role === 'raider' && this.band >= 4, teamy = this.band >= 2;
       let best = null, bs = 1e9;
@@ -7702,8 +7731,9 @@ const Cam = (() => {
       for (const p of Sim.pads) { const gx = p.x - at.x, gz = p.z - at.z, t = gx * dx + gz * dz; if (t > 1.5 && t < 7.5 && Math.abs(gx * dz - gz * dx) < 1.3) sc -= 1.2; } // (a flame right before the lens)
       if (sc > bs) { bs = sc; best = s; way = k; }
     }
-    Object.assign(CN, { on: true, t: 0, need: 0, fit: 0, dur: o.dur || 1.2, a: line + best * ways[way][0], dir: best * ways[way][1], way, v, win: a, hold: !!o.hold, track: o.track || null, lim: o.lim || 60 }); CN.c.set(at.x, Math.max(1.1, at.y), at.z); CN.at.copy(CN.c);
-    if (Math.abs(angDiff(now, CN.a)) > 1.4) CN.w = 1; // (from the other side: a cut on the blow, not a flight through the two of them)
+    const gap = Math.hypot(v.pos.x - a.pos.x, v.pos.z - a.pos.z); // (felled from afar, by a wall or a thrown spear: then the picture belongs to the one who falls)
+    Object.assign(CN, { on: true, t: 0, need: 0, fit: 0, dur: o.dur || 1.2, a: line + best * ways[way][0], dir: best * ways[way][1], way, v, win: gap < (o.lim > 60 ? 13 : 4.2) ? a : null, hold: !!o.hold, track: o.track || null, lim: o.lim || 60 }); CN.c.set(at.x, Math.max(1.1, at.y), at.z); CN.at.copy(CN.c);
+    if (Math.abs(angDiff(now, CN.a)) > 1.4 || Math.hypot(C.pos.x - at.x, C.pos.z - at.z) > 14) CN.w = 1; // (from the other side, or far off: a cut on the blow, not a flight through the two of them)
   }
   function cineStop(cut) { CN.on = false; if (cut) CN.w = 0; }
   // turns the look (_q, seen from _p) just enough that `t` is at most `m` beside the middle of the picture (m = tangent of the angle)
@@ -7815,7 +7845,7 @@ const HUD = (() => {
   function init(camera) {
     camRef = camera;
     for (const id of ['hud', 'hTop', 'vitals', 'hpGhost', 'hpFill', 'hpText', 'scorebug', 'sb0', 'sb1', 'sbA0', 'sbA1', 'sbc', 'sbClock', 'sbSub', 'rounds', 'fury', 'furyFill', 'favor', 'acc', 'accN', 'accT', 'fcan', 'fvWant', 'fvWantT', 'fvWantF', 'feed', 'objective', 'objT', 'objS', 'objF', 'hudSlot', 'ann',
-      'radar', 'hLow', 'hints', 'tip', 'slain', 'slL', 'slT', 'respawn', 'rsArc', 'rsNum', 'intro', 'scoreboard', 'pauseBtn', 'wui', 'vignette', 'speedlines']) E[id] = document.getElementById(id);
+      'radar', 'hLow', 'hints', 'tip', 'slain', 'slL', 'slT', 'respawn', 'rsArc', 'rsNum', 'intro', 'scoreboard', 'pauseBtn', 'wui', 'vignette', 'speedlines', 'hush']) E[id] = document.getElementById(id);
     for (let i = 0; i < 14; i++) { const d = el('div', 'dmg', '<b></b><i></i>'); E.wui.appendChild(d); NUM.push({ el: d, b: d.firstChild, i: d.lastChild, on: false, kind: '', g: null, sum: 0, shown: -1, n: 0, t: 0, life: 1, pop: 0, up: 0, fs: 20, x: 0, y: 0, z: 0, d: 0 }); }
     for (let i = 0; i < 6; i++) { const d = el('div', 'offarrow'); E.wui.appendChild(d); ARR.push({ el: d, k: '' }); }
     E.chip = el('div', 'pchip'); E.wui.appendChild(E.chip); E.hurt = el('div', 'hurtdir'); E.wui.appendChild(E.hurt);
@@ -7830,7 +7860,7 @@ const HUD = (() => {
   function show(on) {
     if (on) stage(Match.phase === 'intro' ? 'intro' : ''); E.hud.classList.toggle('on', on); E.wui.style.display = on ? '' : 'none';
     if (!on) { for (const p of PL.values()) p.el.remove(); PL.clear(); E.feed.innerHTML = ''; E.intro.innerHTML = ''; mode(null); favor(null); objective(null); rounds(null); finale(false); stage(''); respawn(null); slain(null); }
-    still(); sty(E.hurt, 'opacity', '0'); hurtA = 0; sty(E.vignette, 'opacity', '0'); sty(E.speedlines, 'opacity', '0');
+    still(); sty(E.hurt, 'opacity', '0'); hurtA = 0; sty(E.vignette, 'opacity', '0'); sty(E.speedlines, 'opacity', '0'); hush(0);
     annClear(); AN.q = null; RW.t = 0; hid(E.acc, true); FC.t = 0; hid(E.fcan, true); tipT = 0; tipQ = null; E.tip.classList.remove('on'); hid(E.radar, true); RA.acc = 1; HN.t = 0; HN.dev = ''; HN.on = false; cls(E.hints, 'on', false); hid(E.hints, true);
     V.hp = -1; V.ghost = 1; V.hold = 0; V.fury = -1; V.low = false; boardKey = ''; LAY.t = 0;
     if (on && TC.root) TC.root.classList.toggle('known', !!(Prog.S && Prog.S.stats && (Prog.S.stats.matches || 0) >= 5)); // after five matches the icons are enough
@@ -7840,18 +7870,20 @@ const HUD = (() => {
   const lastS = [-1, -1]; let lastClock = '';
   function score(a, b) { for (let i = 0; i < 2; i++) { const v = i ? b : a, e = i ? E.sb1 : E.sb0; if (v === lastS[i]) continue; const was = lastS[i], up = was >= 0 && v > was; lastS[i] = v; e.textContent = v; cls(e.parentNode, 'wide', v > 99); if (up) { popEl(e, 1.9, 360); pulse(e.parentNode, 'flash', 520); if (v - was > 1) pulse(e.parentNode, 'two', 1400); } } }
   function clock(t, ot, inf) {
-    const s = inf ? '∞' : (ot ? '+' : '') + fmtClock(t), crit = !ot && !inf && t <= 10 && t > 0;
-    if (s !== lastClock) { const was = lastClock; E.sbClock.textContent = s; lastClock = s; if (crit && was) { popEl(E.sbClock, 1.3, 300); clockTick(t <= 3.05); } }
+    const s = inf ? '∞' : ot ? '+' + fmtClock(Math.floor(t)) : fmtClock(t), crit = !ot && !inf && t <= 10 && t > 0;
+    if (s !== lastClock) { const was = lastClock; E.sbClock.textContent = s; lastClock = s; if (ot && was && was[0] !== '+') popEl(E.sbClock, 2.2, 480); /* (time is up, and it counts on) */ if (crit && was) { popEl(E.sbClock, 1.3, 300); clockTick(t <= 3.05); } }
     cls(E.sbc, 'ot', ot); cls(E.sbc, 'low', !ot && !inf && t <= 30); cls(E.sbc, 'crit', crit);
   }
   function clockTick(hi) { Sound.S.tick(hi); }
   function sub(s, sh) { V.sub = s || ''; V.subS = sh || ''; tx(E.sbSub, V.sub.length > 10 && innerHeight > innerWidth ? V.subS : V.sub); } // (an upright phone has no room for a long one between the panels and the pause button: it shows the short one)
   function finale(on) { cls(E.scorebug, 'finale', !!on); }
+  // the rim of the picture goes dark (0 … 1) for a round that may be the last one; a beat of the heart draws it in for a moment
+  let hushK = 0; function hush(k, beat) { if (k !== hushK) { hushK = k; sty(E.hush, 'opacity', String(k)); } if (beat && !REDUCED_MOTION && E.hush.animate) E.hush.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: 0.2 }, { transform: 'scale(1)' }], { duration: 440, easing: 'ease-out' }); }
   // a duel's rounds: ticks along the foot of the score, filled from the clock outward; the one that would win the match blinks
   const RD = { n: 0 };
   function rounds(a, b, target) {
     if (a == null) { if (RD.n) { RD.n = 0; hid(E.rounds, true); } return; }
-    target = clamp(target | 0 || 7, 1, 12); if (RD.n !== target) { RD.n = target; E.rounds.innerHTML = `<div class="rp t0">${'<i></i>'.repeat(target)}</div><div class="rm"></div><div class="rp t1">${'<i></i>'.repeat(target)}</div>`; E.rounds.children[1].style.width = E.sbc.offsetWidth + 'px'; }
+    target = clamp(target | 0 || 5, 1, 12); if (RD.n !== target) { RD.n = target; E.rounds.innerHTML = `<div class="rp t0">${'<i></i>'.repeat(target)}</div><div class="rm"></div><div class="rp t1">${'<i></i>'.repeat(target)}</div>`; E.rounds.children[1].style.width = E.sbc.offsetWidth + 'px'; }
     hid(E.rounds, false); for (let t = 0; t < 2; t++) { const ps = E.rounds.children[t * 2].children, n = (t ? b : a) | 0; for (let i = 0; i < ps.length; i++) { cls(ps[i], 'on', i < n); cls(ps[i], 'mp', i === ps.length - 1 && n === i); } }
   }
   // Modes with their own rules reshape the column. HUD.mode({ score, clock, hp, fury, favor, rounds, feed, radar: false → hidden; left / right: safe HTML in place of a team's panel; sub: the line under the clock }).
@@ -7887,11 +7919,11 @@ const HUD = (() => {
   // 95 the count and the last blow · 90 victory, overtime · 75 you fell · 70 a knockout · 60 news of the match (what a caller gets without a rank) · 40 your own feats, set smaller · 20 small talk
   // A higher rank takes the lane at once, an equal one as soon as the first has been readable. News that has to wait may do so for a moment and is then forgotten; a feat becomes a chip beside you.
   const AN = { el: null, pri: 0, t: 0, dur: 0, h: 0, out: false, q: null }, MINSHOW = 0.55;
-  function annClear() { if (AN.el) AN.el.remove(); AN.el = null; AN.pri = 0; AN.h = 0; AN.out = false; cls(E.hud, 'annon', false); }
+  function annClear() { if (AN.el) AN.el.remove(); AN.el = null; AN.pri = 0; AN.h = 0; AN.out = false; cls(E.hud, 'annon', false); document.body.classList.remove('felled'); }
   function annShow(o) {
     annClear(); const count = /^count/.test(o.cls), d = el('div', 'ann ' + (o.pri >= 60 && !count ? 'hero ' : '') + o.cls, `<span class="aw">${o.text}</span>${o.sub ? `<span class="ann-sub">${o.sub}</span>` : ''}`);
     d.style.setProperty('--n', Math.max(4, d.firstChild.textContent.length)); E.ann.appendChild(d);
-    AN.el = d; AN.pri = o.pri; AN.t = 0; AN.dur = o.dur; AN.h = count ? 0 : d.offsetHeight + 4; cls(E.hud, 'annon', !count);
+    AN.el = d; AN.pri = o.pri; AN.t = 0; AN.dur = o.dur; const low = / low\b/.test(o.cls); AN.h = count || low ? 0 : d.offsetHeight + 4; cls(E.hud, 'annon', !count); document.body.classList.toggle('felled', low);
   }
   function ann(text, c = '', subT = '', dur = 1.4, pri) {
     text = String(text); if (!text) { AN.q = null; annClear(); return; }
@@ -8024,8 +8056,8 @@ const HUD = (() => {
   // ---- labels on the fighters: the foe you are fighting has a name and a health bar, everybody else only while something happens to him
   const PL = new Map();
   function plate(g, me) {
-    let p = PL.get(g.id); if (p && p.g === g) return p; if (p) p.el.remove(); const e = el('div', 'plate t' + g.team + (me && g.team === me.team ? ' ally' : ''), `<span class="ps"></span><span class="pn">${esc(g.name)}</span><span class="pb"><i class="pg"></i><i class="pf"></i></span>`); E.wui.appendChild(e);
-    p = { el: e, g, s: e.children[0], n: e.children[1], gh: e.children[2].children[0], f: e.children[2].children[1], name: g.name, hp: g.hp, ghost: -1, hold: 0, hitT: -9, mineT: -9, sayT: 0, k: -1, w: 0, h: 0, d: 0, lv: 0, full: 26, low: false, bare: false }; PL.set(g.id, p); return p;
+    let p = PL.get(g.id); if (p && p.g === g) return p; if (p) p.el.remove(); const e = el('div', 'plate t' + g.team + (me && g.team === me.team ? ' ally' : ''), `<span class="ps"></span><span class="pn"><span>${esc(g.name)}</span><em></em></span><span class="pb"><i class="pg"></i><i class="pf"></i></span>`); E.wui.appendChild(e);
+    p = { el: e, g, s: e.children[0], n: e.children[1].children[0], t: e.children[1].children[1], tw: '', gh: e.children[2].children[0], f: e.children[2].children[1], name: g.name, hp: g.hp, ghost: -1, hold: 0, hitT: -9, mineT: -9, sayT: 0, k: -1, w: 0, h: 0, d: 0, lv: 0, full: 26, low: false, bare: false }; PL.set(g.id, p); return p;
   }
   function plates(dt, glads, me, lockT, lockOn, pass) {
     const now = Sim.time;
@@ -8040,7 +8072,7 @@ const HUD = (() => {
       if (k && camRef.position.distanceTo(g.pos) < 45 && project(g.pos.x, g.pos.y + 2.22 * ((g.rig && g.rig.root && g.rig.root.scale.x) || 1), g.pos.z) && P[0] > 8 && P[0] < W - 8 && P[1] > 0 && P[1] < LAY.bot) {
         // a banner or a line on the strip would push the label down over the man himself: far away it stands under his feet, near by only his bar stays
         const x = P[0], y = P[1]; let low = false, bare = false; if (LAY.lim + 4 - y + (k & 2 ? p.full : 12) > (p.low || p.bare ? -12 : 5) && project(g.pos.x, g.pos.y, g.pos.z)) { low = P[1] - y < (p.low ? 46 : 38); bare = !low; } if (bare) k &= 5; if (low !== p.low) p.d = 0; p.low = low; p.bare = bare;
-        if (k !== p.k || p.name !== g.name) { p.k = k; if (p.name !== g.name) { p.name = g.name; p.n.textContent = g.name; } cls(p.el, 'on', true); cls(p.el, 'say', k & 4); cls(p.el, 'nm', k & 2); cls(p.el, 'bar', k & 1); p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; if (k & 2 && !(k & 4)) p.full = p.h; }
+        if ((g.trick || '') !== p.tw) { p.tw = g.trick || ''; p.t.textContent = p.tw; p.k = -1; } if (k !== p.k || p.name !== g.name) { p.k = k; if (p.name !== g.name) { p.name = g.name; p.n.textContent = g.name; } cls(p.el, 'on', true); cls(p.el, 'say', k & 4); cls(p.el, 'nm', k & 2); cls(p.el, 'bar', k & 1); p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; if (k & 2 && !(k & 4)) p.full = p.h; }
         sty(p.f, 'transform', `scaleX(${f.toFixed(3)})`); sty(p.gh, 'transform', `scaleX(${p.ghost.toFixed(3)})`); cls(p.el, 'gild', g.gildT > 0); cls(p.el, 'bty', !!g.bounty); cls(p.el, 'threat', p.lv > 0); place(p, x, low ? P[1] + p.h + 4 : y, p.w, p.h, dt);
       } else if (p.k) { p.k = 0; cls(p.el, 'on', false); p.d = 0; }
     }
@@ -8190,7 +8222,7 @@ const HUD = (() => {
       c.fillStyle = '#fff6dc'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = '#1c0d04'; c.stroke();
     }
   }
-  return { init, show, still, score, clock, sub, feed, line, chat, acc, ann, tip, intro, vitals, respawn, scoreboard, num, blow, chip, candle, update, hurtDir, slain, edgeArrow, furyPad, favor, objective, rounds, finale, mode, applyScale, get slot() { return E.hudSlot; }, get board() { return board; }, get talk() { return tipT > 0 || !!tipQ; }, E }; // (talk: the strip has something to say, whoever can wait does)
+  return { init, show, still, score, clock, sub, feed, line, chat, acc, ann, tip, intro, vitals, respawn, scoreboard, num, blow, chip, candle, update, hurtDir, slain, edgeArrow, furyPad, favor, objective, rounds, finale, hush, mode, applyScale, get slot() { return E.hudSlot; }, get board() { return board; }, get talk() { return tipT > 0 || !!tipQ; }, E }; // (talk: the strip has something to say, whoever can wait does)
 })();
 
 // ---------------------------------------------------------------- item pictures (the real models, photographed for the menus)
@@ -8291,7 +8323,7 @@ const Prog = (() => {
     ['ti_recruit', 'title', 'Recruit', 0], ['ti_tiro', 'title', 'Tiro', 1], ['ti_calc', 'title', 'Calculated', 2], ['ti_veteran', 'title', 'Veteran', 2], ['ti_crowd', 'title', 'Crowd Favorite', 3], ['ti_lion', 'title', 'Lionheart', 3], ['ti_wall', 'title', 'Iron Wall', 4], ['ti_wreck', 'title', 'Wrecking Ball', 4], ['ti_rudis', 'title', 'Rudiarius', 5], ['ti_chosen', 'title', "Emperor's Chosen", 6],
     ['ti_m_gladius', 'title', 'Shieldbearer', 3], ['ti_m_spear', 'title', 'Spearpoint', 3], ['ti_m_twin', 'title', 'Storm of Blades', 3], ['ti_m_maul', 'title', 'Earthshaker', 3],
     ['ti_r_flamma', 'title', 'The Syrian', 5], ['ti_r_spiculus', 'title', "Nero's Favorite", 5], ['ti_r_crixus', 'title', 'The Gaul', 5], ['ti_r_priscus', 'title', 'The Celt', 5], ['ti_r_verus', 'title', 'The Unyielding', 5], ['ti_r_tetraites', 'title', 'The Glass Champion', 5], // (a rival's own name in the arena, given with his third laurel: School)
-    ['ti_r_carpophorus', 'title', 'Beast Slayer', 5], ['ti_r_hermes', 'title', 'Master of All Arms', 5], ['ti_r_tigris', 'title', 'The Tigress', 5], ['ti_r_ursus', 'title', 'The Bear', 5], ['ti_r_achillia', 'title', 'The Gladiatrix', 5], ['ti_r_scylax', 'title', 'The Jackal', 5], ['ti_r_lanista', 'title', 'Lanista', 6],
+    ['ti_r_carpophorus', 'title', 'Beast Slayer', 5], ['ti_r_hermes', 'title', 'Master of All Arms', 5], ['ti_r_tigris', 'title', 'The Tigress', 5], ['ti_r_ursus', 'title', 'The Bear', 5], ['ti_r_achillia', 'title', 'The Gladiatrix', 5], ['ti_r_scylax', 'title', 'The Jackal', 5], ['ti_r_lanista', 'title', 'Lanista', 6], ['ti_r_fool', 'title', "Nobody's Fool", 6], // (Tricks: all twelve answered)
     ['e_salute', 'emote', 'Salute', 0], ['e_point', 'emote', 'The Challenge', 1], ['e_bang', 'emote', 'Shield Bang', 2], ['e_flex', 'emote', 'Hercules', 3], ['e_entertained', 'emote', 'Not Entertained?', 5],
   ].map(([id, slot, name, r, k, feast]) => ({ id, slot, name, r, feast: feast || '', k: k || slot, st: k ? 'st_' + k : slot === 'sword' || slot === 'emblem' ? 'st_gladius' : '' })); // k: its key in S.equip, st: the style that carries it
   const BY = {}; ITEMS.forEach((i) => (BY[i.id] = i));
@@ -8559,7 +8591,7 @@ const Prog = (() => {
   function easeFor(mode) { const e = S.ease || {}, f = (k) => { const c = EASE * (1 - clamp((S.mmr[k] - 900) / 900, 0, 1)); return clamp(+e[k] || 0, -c, c); }; return MODES[mode] && MODES[mode].solo ? 0 : S.mmr[mode] != null ? f(mode) : (f('duel') + f('doubles') + f('standard')) / 3; }
   function skillFor(mode, mates) { const cup = !mates && __G.Match && __G.Match.cup ? __G.Match.cup.k : 0, m = S.mmr[mode] != null ? S.mmr[mode] : (S.mmr.standard + S.mmr.doubles + S.mmr.duel) / 3 || 250; const e = easeFor(mode); return clamp(strength(m) - (mates ? 0 : e), 0.06, (S.stats.matches || 0) < 3 ? 0.2 + (mates ? 0 : Math.max(0, -e)) : 0.95) + cup; } // (the first three matches are fought in Bronze, whatever the first win was worth)
   function easeOff(r) {
-    const E = S.ease || (S.ease = {}), k = r.mode, d = Math.abs(r.margin || 0), w = d / Math.max(1, r.total || d), clear = d >= 4 && w >= 0.3, easy = d >= 5 && w >= 0.6; let e = E[k] || 0; // (seven to two is clear, seven to one was no fight)
+    const E = S.ease || (S.ease = {}), k = r.mode, d = Math.abs(r.margin || 0), w = d / Math.max(1, r.total || d), n = k === 'duel' ? 3 : 4, clear = d >= n && w >= 0.3, easy = d > n && w >= 0.6; let e = E[k] || 0; // (in a duel five to two is clear, five to one was no fight)
     if (r.win) e = e > 0 ? Math.max(0, e - (clear ? 0.06 : 0.035)) : e - (easy ? 0.03 : 0); else e = (e < 0 ? e / 2 : e) + 0.03 + (S.streak <= -1 ? 0.015 : 0) + (easy ? 0.03 : clear ? 0.015 : 0);
     if (!r.forfeit) E[k] = clamp(e, -EASE, EASE);
   }
@@ -8608,8 +8640,8 @@ const Prog = (() => {
       const sb = r.win ? Math.min(10, 2 * Math.max(0, S.streak)) : 0;
       let d = placing ? (r.win ? 60 : -45) : r.win ? MMR_WIN + sb : -10;
       if (!placing && sb) res.mmrNotes.push(`Streak +${sb}`);
-      if (!placing && r.win && margin >= 5) { d += 8; res.dominant = true; res.mmrNotes.push('Dominant +8'); }
-      ft.run = r.win && margin >= 4 ? (ft.run || 0) + 1 : 0;
+      const far = r.mode === 'duel' ? 4 : 5; if (!placing && r.win && margin >= far) { d += 8; res.dominant = true; res.mmrNotes.push('Dominant +8'); }
+      ft.run = r.win && margin >= far - 1 ? (ft.run || 0) + 1 : 0;
       if (!placing && ft.run >= 3 && !ft.used) { ft.used = 1; d += 40; res.fast = true; res.mmrNotes.push('Fast track +40'); }
       // loop-8: a fresh tier promotion carries a 3-match shield that absorbs a demotion
       if (!placing && !r.win && (sh[r.mode] || 0) > 0 && rankOf(Math.max(0, m0 + d)).tier < rankOf(m0).tier) { d = 0; res.shielded = true; }
@@ -8747,7 +8779,7 @@ const Meta = (() => {
   function seat(a, M) {
     try {
       const mode = M && M.mode, def = Prog.MODES[mode]; if (!M || M.attract || !def || mode === 'training') return a; if (M.cup) { force = null; return M.cup.seat(a, myName()); }
-      const d = D(), me = myName(), size = def.size, plain = a.filter((n) => !RIV_NAME[n] && n.toLowerCase() !== me), own = School.side(mode), first = size === 1 && (green() || Prog.skillFor(mode) < 0.24), pool = CAST.filter((r) => r.n.toLowerCase() !== me && !own.includes(r.n)), picks = []; /* (own: the rivals who stand at the player's side now) */
+      const d = D(), me = myName(), size = def.size, plain = a.filter((n) => !RIV_NAME[n] && n.toLowerCase() !== me), own = School.side(mode), rest = School.side(mode, 1), first = size === 1 && (green() || Prog.skillFor(mode) < 0.24), pool = CAST.filter((r) => r.n.toLowerCase() !== me && !rest.includes(r.n)), picks = []; /* (own: the rivals who stand at the player's side now) */
       let n = Math.min(size, pool.length, size === 1 ? (first || chance(0.85) ? 1 : 0) : size === 2 ? 1 + (chance(0.4) ? 1 : 0) : 1 + (chance(0.65) ? 1 : 0) + (chance(0.2) ? 1 : 0)); n = Math.max(n, Math.min(size, own.length)); /* (for each of them a named one on the other side) */
       if (force && RIV[force] && pool.includes(RIV[force]) && mode === 'duel') { picks.push(RIV[force]); n = 1; }
       while (picks.length < n) { // weighted: the Nemesis three times as often, the unmet a little more, last match's faces rarely
@@ -11092,7 +11124,7 @@ const Favor = (() => {
     if (live && me.alive && !Sim.frozen && !(M.roundT > 0)) { idle += dt; if (idle > 6 && F.f > 0) lose(14 * (1 + 0.12 * F.tier) * dt); }
     if (live && !Sim.frozen && !(M.roundT > 0) && M.mode !== 'training') {
       if (call) { call.t -= dt; if (call.t <= 0) { call = null; callT = rand(14, 22); } }
-      else if ((callT -= dt) <= 0 && !HUD.talk) { const L = M.rules.calls || CALLS, fresh = L.filter((c) => !did[c[0]]), c = pick(fresh.length ? fresh : L); call = { key: c[0], label: c[1], t: 24 }; HUD.tip('The crowd calls for ' + c[1] + (c[2] && (Prog.S.stats.matches || 0) < 8 ? ': ' + c[2] : ' · big favor'), 4.5); Sound.ooh(); Arena.excite = Math.min(1, Arena.excite + 0.1); }
+      else if ((callT -= dt) <= 0 && !HUD.talk && !M.decide) /* (in a round that may be the last one nobody calls for tricks) */ { const L = M.rules.calls || CALLS, fresh = L.filter((c) => !did[c[0]]), c = pick(fresh.length ? fresh : L); call = { key: c[0], label: c[1], t: 24 }; HUD.tip('The crowd calls for ' + c[1] + (c[2] && (Prog.S.stats.matches || 0) < 8 ? ': ' + c[2] : ' · big favor'), 4.5); Sound.ooh(); Arena.excite = Math.min(1, Arena.excite + 0.1); }
     }
     hudT -= dt; if (hudT <= 0) { hudT = 0.1; push(); }
   }
@@ -11146,13 +11178,13 @@ const Games = (() => {
     const r = o.run, ids = isO(r) && Array.isArray(r.ids) ? r.ids : []; if (ids.length !== 8 || ids.filter((x) => x === 'me').length !== 1 || new Set(ids).size !== 8 || ids.some((x) => x !== 'me' && !rival(x)) || !DISC.includes(r.mode)) return g;
     const res = (Array.isArray(r.res) ? r.res : []).slice(0, 3), ok = res.every((q, k) => Array.isArray(q) && q.length === 4 >> k && q.every((e) => Array.isArray(e) && (e[0] === 0 || e[0] === 1) && Number.isFinite(e[1]) && Number.isFinite(e[2]))); if (!ok) return g;
     const st = ['draw', 'wait', 'fight', 'out', 'palm'].includes(r.st) ? r.st : 'wait', l = isO(r.live) ? r.live : null, done = st === 'out' || st === 'palm'; if (done ? res.length !== 3 : res.length > 2 || res.length !== int(r.r)) return g;
-    g.run = { seed: int(r.seed, 1, 0, 4294967295), day: int(r.day), mode: r.mode, r: int(r.r, 0, 0, 2), ids: ids.slice(), res, st, paid: !!r.paid, at: int(r.at, 0, 0, 3), live: st === 'fight' && l && Array.isArray(l.s) ? { ot: !!l.ot, s: [int(l.s[0], 0, 0, 99), int(l.s[1], 0, 0, 99)], c: clamp(+l.c || 0, 0, 600), t: clamp(+l.t || 0, 0, 1e4) } : null }; return g;
+    g.run = { seed: int(r.seed, 1, 0, 4294967295), day: int(r.day), mode: r.mode, r: int(r.r, 0, 0, 2), ids: ids.slice(), res, st, paid: !!r.paid, at: int(r.at, 0, 0, 3), live: st === 'fight' && l && Array.isArray(l.s) ? { ot: !!l.ot, f: !!l.f, s: [int(l.s[0], 0, 0, 99), int(l.s[1], 0, 0, 99)], c: clamp(+l.c || 0, 0, 600), t: clamp(+l.t || 0, 0, 1e4) } : null }; return g;
   }
   const over = (r) => !!r && (r.st === 'out' || r.st === 'palm'), on = () => { const r = sv().run; return r && (r.st === 'wait' || r.st === 'fight') ? r : null; }; // on: one that is under way
   // ---------- the draw and the rounds. who(r, k, i): who stands in place i of round k (8, 4, 2 places; round 3 is the palm)
   const who = (r, k, i) => (k === 0 ? r.ids[i] : r.res[k - 1] ? who(r, k - 1, i * 2 + r.res[k - 1][i][0]) : null), mine = (r, k) => { for (let i = 0; i < 8 >> k; i++) if (who(r, k, i) === 'me') return i; return -1; }, foe = (r, k = r.r) => { const i = mine(r, k); return i < 0 ? null : who(r, k, i ^ 1); };
   function draw(mode) {
-    const g = sv(), seed = (Math.random() * 4294967295) >>> 0, R = rng(seed), me = low(Prog.S.name), nem = Meta.D().nem, own = School.side(mode), pool = Meta.CAST.filter((r) => r.n.toLowerCase() !== me && !own.includes(r.n)); /* (who fights at his side is not among the seven) */ for (let i = pool.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const g = sv(), seed = (Math.random() * 4294967295) >>> 0, R = rng(seed), me = low(Prog.S.name), nem = Meta.D().nem, own = School.side(mode, 1), pool = Meta.CAST.filter((r) => r.n.toLowerCase() !== me && !own.includes(r.n)); /* (who fights at his side is not among the seven) */ for (let i = pool.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
     const seven = pool.slice(0, 7).map((r) => r.id); if (nem && !seven.includes(nem) && pool.some((r) => r.id === nem)) seven[0] = nem;
     // his half: the mildest of the three waits in the quarter-final. The other half holds the Nemesis, so that those two can only meet in the final
     const far = seven.splice(Math.max(0, seven.indexOf(nem)), 1).concat(seven.splice(0, 3)), near = seven.sort((a, b) => rival(a).off - rival(b).off), at = (R() * 4) | 0, half = []; half[at] = 'me'; half[at ^ 1] = near.shift(); for (let i = 0; i < 4; i++) if (!half[i]) half[i] = near.shift(); for (let i = 3; i > 0; i--) { const j = (R() * (i + 1)) | 0; [far[i], far[j]] = [far[j], far[i]]; }
@@ -11160,7 +11192,7 @@ const Games = (() => {
   }
   const mood = (id) => rival(id).off + Meta.TEMPER[rival(id).tm].up + (Meta.D().nem === id ? 0.14 : 0);
   function tally(mode, last, R) { // what the board says of a fight nobody watched
-    if (mode === 'duel') { const w = last ? 7 : SHORT; return [w, (R() * w) | 0]; } if (mode === 'harpastum') { const w = 1 + ((R() * 4.6) | 0); return [w, (R() * w) | 0]; }
+    if (mode === 'duel') { const w = last ? Match.DUEL : SHORT; return [w, (R() * w) | 0]; } if (mode === 'harpastum') { const w = 1 + ((R() * 4.6) | 0); return [w, (R() * w) | 0]; }
     const w = (mode === 'doubles' ? 5 : 8) + ((R() * 6) | 0); return [w, Math.max(0, w - 1 - ((R() * 5) | 0))];
   }
   function round(r, k, won, score) { // the results of round k: his own as it was fought, the others by what those men are worth
@@ -11184,12 +11216,14 @@ const Games = (() => {
   }
   // ---------- one fight of it: what Match.start gets instead of a roster
   let F = null, legs = [], prize = null; // F: the fight under way { r, k, told }; legs: the results of this sitting, for the page at the end
+  // the score a fight goes on at (one from the days when the final went to seven: the lead is kept, and there is a blow left to strike)
+  function stands(r) { const s = r.live.s, over = r.mode === 'duel' ? Math.max(0, Math.max(s[0], s[1]) + 1 - (r.r === 2 ? Match.DUEL : SHORT)) : 0; return s.map((x) => Math.max(0, x - over)); }
   function cup(r) {
     const k = r.r, id = foe(r), duel = r.mode === 'duel', base = Match.RULES[r.mode] || {}, last = k === 2;
     return { r: k, foe: id, last, k: LIFT[k] + sv().k[r.mode], preset: !k && __G.Feast && __G.Feast.on && PRESETS.snow ? 'snow' : LIGHT[k][r.seed % LIGHT[k].length],
       seat: (a, own) => { const n = Prog.MODES[r.mode].size, plain = a.filter((x) => !Meta.CAST.some((c) => c.n === x) && x.toLowerCase() !== own), mates = plain.splice(0, n - 1); return plain.concat(plain.splice(0, n - 1), rival(id).n, mates); }, // (names are taken from the end: his own men, then the captain of the others)
-      rules: { sub: ROUND[k].toUpperCase(), bounty: false, clock: duel ? (last ? 180 : 120) : last ? 180 : CLOCK, tip: duel ? `First to ${last ? 7 : SHORT}.` : base.tip,
-        setup(M, H) { if (duel) M.target = last ? 7 : SHORT; if (base.setup) base.setup(M, H); if (r.live) { M.score = r.live.s.slice(); M.clock = r.live.ot ? 0.05 : r.live.c || 0.05; /* (it had gone to overtime: it goes there again) */ M.time = r.live.t; if (duel) M.round = 1 + M.score[0] + M.score[1]; } if (last) stage(M); },
+      rules: { sub: ROUND[k].toUpperCase(), bounty: false, clock: duel ? (last ? 180 : 120) : last ? 180 : CLOCK, tip: duel ? `First to ${last ? Match.DUEL : SHORT}.` : base.tip,
+        setup(M, H) { if (duel) M.target = last ? Match.DUEL : SHORT; if (base.setup) base.setup(M, H); if (r.live) { M.score = stands(r); M.clock = r.live.ot || r.live.f ? 0.05 : r.live.c || 0.05; if (M.clock < 1) M.finale = true; /* (it had gone to a last fall or to overtime: it goes there again) */ M.time = r.live.t; if (duel) M.round = 1 + M.score[0] + M.score[1]; } if (last) stage(M); },
         update(dt, M) { if (base.update) base.update(dt, M); beat(dt, M); }, draw(dt) { if (base.draw) base.draw(dt); hold(); }, stop(M) { if (base.stop) base.stop(M); strike(); }, results: after } };
   }
   function fight() {
@@ -11203,7 +11237,7 @@ const Games = (() => {
   });
   let SAID = ''; const WARN = 'Giving up puts you out of the tournament.'; // (the pause page during a fight of the Games, and what it said before)
   // what a closed page must not take away or give back: the score and the clock of the fight under way
-  function note(M) { const r = F && F.r; if (!r || r.st !== 'fight' || M.phase === 'intro' || F.ended) return; r.live = { ot: !!M.ot, s: M.score.slice(), c: Math.round(M.clock * 10) / 10, t: Math.round(M.time) }; }
+  function note(M) { const r = F && F.r; if (!r || r.st !== 'fight' || M.phase === 'intro' || F.ended) return; r.live = { ot: !!M.ot, f: !!M.lastFall, s: M.score.slice(), c: Math.round(M.clock * 10) / 10, t: Math.round(M.time) }; }
   for (const e of ['visibilitychange', 'pagehide']) (e === 'pagehide' ? window : document).addEventListener(e, () => { if (Match.active && Match.cup) note(Match); }); // (saved right after by the listener in boot)
   function beat(dt, M) {
     if (!F) return; F.t += dt; const s = M.score.join();
@@ -11333,7 +11367,7 @@ const Games = (() => {
       n.innerHTML = `<div class="cn-h"><small>${palm ? NAME[r.mode] === 'Ball' ? 'Harpastum' : Prog.MODES[r.mode].n : last ? 'Silver palm' : `Out in the ${ROUND[k].toLowerCase()}`}</small><h3>${palm ? 'The golden palm is yours' : last ? `One fight short of gold` : k ? 'One win short of the final' : `${esc(nameOf(foe(r)))} was better`}</h3><p>${palm ? (p && p.slam ? 'A palm in every discipline: the Grand Slam. The stands will talk of it for years.' : 'Eight came in. One goes home with it.') : by === foe(r) && !last ? `${esc(nameOf(by))} went on to take the golden palm.` : `${esc(nameOf(by))} takes the golden palm.`}</p></div>${earned()}<div class="cn-b">${palm ? btn('cupPrize', 'primary big', 'Take your prize') + btn('cupAgain', '', 'Enter again') : btn('cupAgain', 'primary big', 'Enter again') + (legs.length ? btn('cupPrize', '', 'Rewards') : '')}</div>`;
     } else {
       const id = foe(r), v = rival(id), nem = Meta.D().nem === id, size = Prog.MODES[r.mode].size, T = Meta.TEMPER[v.tm], say = QUOTE[id] || (QUOTE[id] = pick(T.hi)), l = r.live, last = k === 2;
-      n.innerHTML = `<div class="cn-f">${face(id)}</div><div class="cn-t"><small>${ROUND[k]}<i>${r.mode === 'duel' ? `first to ${last ? 7 : SHORT}` : last ? '3:00' : '1:45'}</i></small><h3>${esc(v.n)}</h3><p class="cn-w">${nem ? 'Your Nemesis' : esc(v.ep)} · ${T.n}${size > 1 ? `, with ${size === 2 ? 'one' : 'two'} of his own` : ''}</p>${r.st === 'draw' && g.n < 2 ? `<p class="cn-i">${g.n ? 'One defeat ends it. Your rank is not at stake.' : 'Eight enter. Three wins take the golden palm.'}</p>` : `<p class="cn-q">“${esc(say)}”</p><p class="cn-r">${record(id)}</p>`}</div>${legs.length ? earned() : ''}<div class="cn-b">${btn('cupGo', 'primary big', l ? `Back to it at ${dash(l.s[0], l.s[1])}` : `Fight ${esc(v.n)}`)}</div>`; n.classList.toggle('nem', nem); if (last) n.classList.add('last');
+      n.innerHTML = `<div class="cn-f">${face(id)}</div><div class="cn-t"><small>${ROUND[k]}<i>${r.mode === 'duel' ? `first to ${last ? Match.DUEL : SHORT}` : last ? '3:00' : '1:45'}</i></small><h3>${esc(v.n)}</h3><p class="cn-w">${nem ? 'Your Nemesis' : esc(v.ep)} · ${T.n}${size > 1 ? `, with ${size === 2 ? 'one' : 'two'} of his own` : ''}</p>${r.st === 'draw' && g.n < 2 ? `<p class="cn-i">${g.n ? 'One defeat ends it. Your rank is not at stake.' : 'Eight enter. Three wins take the golden palm.'}</p>` : `<p class="cn-q">“${esc(say)}”</p><p class="cn-r">${record(id)}</p>`}</div>${legs.length ? earned() : ''}<div class="cn-b">${btn('cupGo', 'primary big', l ? `Back to it at ${dash(...stands(r))}` : `Fight ${esc(v.n)}`)}</div>`; n.classList.toggle('nem', nem); if (last) n.classList.add('last');
     }
     if (step && !REDUCED_MOTION) { n.classList.add('step'); setTimeout(() => n.classList.remove('step'), 700); }
     const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = () => { Sound.S.ui('click'); f(); }; }; on('cupGo', fight); on('cupAgain', again); on('cupPrize', rewards); const b = n.querySelector('.btn.primary'); if (b && Input.device !== 'touch') b.focus({ preventScroll: true });
@@ -11672,8 +11706,8 @@ void main(){ float c = smoothstep(aH.x - 0.05, aH.x + 0.05, uK), on = smoothstep
   };
   const TEAMS = { doubles: 1, standard: 2, harpastum: 2, spectacle: 2 }, MEN = []; let bless = 0;
   const free = (id) => { const c = D().r[id]; return !!c && lau(c.p) > 0 && !c.g && RIV[id].n.toLowerCase() !== String(Prog.S.name || '').toLowerCase(); };
-  // the names that fight beside the player in a mode (Meta.seat asks: they are no longer to be drawn as foes)
-  const side = (mode) => (Prog.MODES[mode] ? D().side.filter(free).slice(0, TEAMS[mode] || 0).map((id) => RIV[id].n) : []);
+  // the names that fight beside the player in a mode, or with `all` everybody he has called to his side (Meta.seat asks: they are no longer to be drawn as foes, not even the second man in Doubles)
+  const side = (mode, all) => (Prog.MODES[mode] ? D().side.filter(free).slice(0, all && TEAMS[mode] ? 9 : TEAMS[mode] || 0).map((id) => RIV[id].n) : []);
   const say = (m, kind, ms, force) => { const L = SAY[m.r.id][kind], go = () => { if (!Match.active || Match.paused || !MEN.includes(m)) return; if (!force && Match.time - m.said < 7) return; m.said = Match.time; m.i = (m.i + 1) % 97; Bus.emit('chat', { g: m.g, text: L[(m.i + (Match.score[0] | 0)) % L.length] }); }; if (ms) Match.MT.set('school' + m.g.id + kind, go, ms); else go(); };
   const near = (a, b, r) => a.alive && b.alive && (a.pos.x - b.pos.x) ** 2 + (a.pos.z - b.pos.z) ** 2 < r * r;
   // whoever was finished last time has trained for this day (Meta.dress has made him what he is; this comes on top), and says so at the count
@@ -11786,15 +11820,15 @@ void main(){ float c = smoothstep(aH.x - 0.05, aH.x + 0.05, uK), on = smoothstep
   function page(stay) {
     const b = document.getElementById('schoolBody'); if (!b) return; const at = b.querySelector('.sc-a'), y = stay && at ? at.scrollTop : 0, d = D(), won = mine(); if (!RIV[PG.id]) PG.id = d.new || d.side[0] || (won[0] || Meta.CAST.find((r) => seen(r.id)) || Meta.CAST[0]).id; if (d.new) { delete d.new; Prog.save(); }
     const slot = (i) => { const r = RIV[d.side[i]], at = i < d.side.length && r && free(r.id); return at ? `<button class="sc-slot full${PG.id === r.id ? ' sel' : ''}" data-school="see" data-id="${r.id}" data-k="s${i}">${Shots.face(r)}<span><b>${esc(r.n)}</b><small>${i ? 'All but Doubles' : 'All team modes'}</small></span></button>` : `<button class="sc-slot" data-school="fill" data-k="s${i}"${won.length ? '' : ' disabled'}><i>+</i><span><b>Empty</b><small>${won.length ? 'Tap to fill it' : 'Win a rival first'}</small></span></button>`; };
-    const cards = Meta.CAST.map((r) => { const [cl, t] = stateOf(r), c = d.r[r.id], n = c ? lau(c.p) : 0; return `<button class="sc-m ${cl}${PG.id === r.id ? ' sel' : ''}" data-school="see" data-id="${r.id}" data-k="m${r.id}" aria-label="${esc(cl === 'unmet' ? 'Unknown' : r.n)}, ${esc(t)}">${Shots.face(r, cl === 'unmet')}<span class="sc-l2"><b>${cl === 'unmet' ? '?' : esc(r.n)}</b>${cl === 'angry' ? `<span class="sc-rv">${Meta.ICON.skull} ${price(c.g)} XP</span>` : cl === 'met' && c && c.p ? `<span class="sc-p">${c.p} of ${MARK[0]}</span>` : laurels(n)}</span></button>`; }).join('');
-    b.innerHTML = `<div class="sc-a">${won.length ? '' : '<p class="sc-n"><b>Your school is empty.</b> Whom you spare may stand beside you tomorrow.</p>'}<div class="sc-side">${slot(0)}${slot(1)}</div><p class="sc-tr"><b>${count()} of 12 won</b><i><u style="width:${(count() / 0.12).toFixed(1)}%"></u><s></s><s></s></i><span>${ahead()}</span></p><div class="sc-grid">${cards}</div></div>${detail(RIV[PG.id])}`; if (y) b.querySelector('.sc-a').scrollTop = y; PG.note = '';
+    const cards = Meta.CAST.map((r) => { const [cl, t] = stateOf(r), c = d.r[r.id], n = c ? lau(c.p) : 0; return `<button class="sc-m ${cl}${PG.id === r.id ? ' sel' : ''}" data-school="see" data-id="${r.id}" data-k="m${r.id}" aria-label="${esc(cl === 'unmet' ? 'Unknown' : r.n)}, ${esc(t)}">${Shots.face(r, cl === 'unmet')}${Tricks.badge(r.id)}<span class="sc-l2"><b>${cl === 'unmet' ? '?' : esc(r.n)}</b>${cl === 'angry' ? `<span class="sc-rv">${Meta.ICON.skull} ${price(c.g)} XP</span>` : cl === 'met' && c && c.p ? `<span class="sc-p">${c.p} of ${MARK[0]}</span>` : laurels(n)}</span></button>`; }).join('');
+    b.innerHTML = `<div class="sc-a">${won.length ? '' : '<p class="sc-n"><b>Your school is empty.</b> Whom you spare may stand beside you tomorrow.</p>'}<div class="sc-side">${slot(0)}${slot(1)}</div><p class="sc-tr"><b>${count()} of 12 won</b><i><u style="width:${(count() / 0.12).toFixed(1)}%"></u><s></s><s></s></i><span>${ahead()}</span></p>${Tricks.line()}<div class="sc-grid">${cards}</div></div>${detail(RIV[PG.id])}`; if (y) b.querySelector('.sc-a').scrollTop = y; PG.note = '';
   }
   function detail(r) {
     const d = D(), c = d.r[r.id], n = c ? lau(c.p) : 0, G = GIFT[r.id], [cl, t] = stateOf(r), un = cl === 'unmet', side = d.side.includes(r.id), won = n > 0 && !(c && c.g), L = Math.max(1, n), q = Meta.D().riv[r.id], same = r.n.toLowerCase() === String(Prog.S.name || '').toLowerCase();
     const acts = same ? `<p class="sc-w">You carry ${his(r)} name yourself. There is no second ${esc(r.n)}.</p>` : won ? `${side ? `<button class="btn primary" data-school="play" data-k="go"><span>Fight together</span></button><button class="btn" data-school="rest" data-id="${r.id}" data-k="rest"><span>Rest</span></button>` : `<button class="btn primary" data-school="take" data-id="${r.id}" data-k="go"><span>Take ${him(r)} along</span></button>`}<button class="btn" data-school="call" data-id="${r.id}" data-k="call"><span>Duel</span></button>` : un ? `<button class="btn primary" data-school="play" data-k="go"><span>Look for a match</span></button>` : `<button class="btn primary" data-school="call" data-id="${r.id}" data-k="go"><span>${c && c.g ? 'Settle it' : 'Call ' + him(r) + ' out'}</span></button>`;
     return `<div class="sc-d ${cl}"><div class="sc-top">${Shots.face(r, un)}<div><h3>${un ? 'Unknown' : esc(r.n)}</h3><p>${esc(r.ep)} · ${Meta.TEMPER[r.tm].n}</p>${un ? '' : `<p class="sc-st">${laurels(n)}<span>${esc(t)}</span></p>`}</div></div>`
       + `<div class="sc-g"><b>${un ? 'What ' + he(r) + ' brings' : esc(G.n)}</b><p>${esc(G.t(G.k[L - 1], L - 1))}${won && n < 3 ? ` <i>${n === 1 ? 'Second' : 'Third'} laurel: ${esc(step(r.id, n))}, and ${n === 1 ? 'a chest' : `the title “${esc(r.ep)}”`}.</i>` : ''}</p></div>`
-      + `<p class="sc-w">${PG.note ? `<b>${esc(PG.note)}</b>` : won ? `${n < 3 ? nextOf(c) + '. ' : 'Three laurels. '}${c.m ? `${many(c.m, 'match', 'matches')} beside you, ${c.w} won.` : `${Cap(he(r))} has not fought beside you yet.`}` : esc(wayTo(r)) + (c && !c.g ? ' ' + nextOf(c) + '.' : !un && q ? ` ${q.w}–${q.l} so far.` : '')}</p><div class="sc-b">${acts}</div></div>`;
+      + Tricks.box(r) + `<p class="sc-w">${PG.note ? `<b>${esc(PG.note)}</b>` : won ? `${n < 3 ? nextOf(c) + '. ' : 'Three laurels. '}${c.m ? `${many(c.m, 'match', 'matches')} beside you, ${c.w} won.` : `${Cap(he(r))} has not fought beside you yet.`}` : esc(wayTo(r)) + (c && !c.g ? ' ' + nextOf(c) + '.' : !un && q ? ` ${q.w}–${q.l} so far.` : '')}</p><div class="sc-b">${acts}</div></div>`;
   }
   const step = (id, n) => { const k = GIFT[id].k; return id === 'flamma' ? (n === 1 ? 'you also get 40 health' : 'twice a match') : ({ crixus: `${k[n]} metres`, ursus: `${k[n]} metres`, achillia: `${k[n]} health`, hermes: `${k[n]} fury`, tigris: `${k[n]} fury`, scylax: `${k[n]} fury` })[id] || `${k[n]}%`; };
   const ACTS = {
@@ -11819,10 +11853,175 @@ void main(){ float c = smoothstep(aH.x - 0.05, aH.x + 0.05, uK), on = smoothstep
   }
   Bus.on('modes', () => { for (const [k, n] of Object.entries(TEAMS)) { const a = side(k), c = document.querySelector(`#modes .mode[data-mode="${k}"]`); if (c && a.length) c.insertAdjacentHTML('beforeend', `<span class="sc-with" title="At your side">${a.slice(0, n).map((x) => Shots.face(Meta.CAST.find((r) => r.n === x))).join('')}</span>`); } });
   (UI.titleExtra = UI.titleExtra || []).push(card); for (const r of Meta.CAST) { const it = Prog.BY['ti_r_' + r.id]; if (it) it.rv = r; } // (the title a third laurel brings is pictured by the man who gives it)
-  const titleWay = (id) => (RIV[id.slice(5)] ? `Third laurel of ${RIV[id.slice(5)].n}` : 'All twelve rivals in your school');
-  return { D, MARK, lau, rec, V, RUN, MEN, GIFT, side, free, wish, respect, stop, hold, update, press, Stands, page, band, roar, words, titleWay, avenger, talk, price: (r) => price((D().r[r.id] || {}).g), get from() { return PG.from; }, off: false };
+  const titleWay = (id) => (RIV[id.slice(5)] ? `Third laurel of ${RIV[id.slice(5)].n}` : id === 'ti_r_fool' ? 'All twelve tricks answered' : 'All twelve rivals in your school');
+  return { D, MARK, lau, rec, V, RUN, MEN, GIFT, side, free, wish, respect, stop, hold, update, press, Stands, page, band, roar, words, titleWay, avenger, talk, price: (r) => price((D().r[r.id] || {}).g), his, get from() { return PG.from; }, off: false };
 })();
 __G.School = School;
+
+// ---------------------------------------------------------------- tricks: what each of the twelve keeps for the end of a duel, and the book of those you have met
+// One trick each, only as an opponent in a duel (a Rival Duel, a Nemesis and the Games as well) and never against somebody with fewer than three matches. It begins at the count of the first round in which one of
+// the two has three rounds, or as soon as he is two behind, and stays with him until the duel is over. Nothing of it happens that was not said at the count and shown on him for 0.4 s at least, and a thumb has an
+// answer to each. Whoever draws the count asks Tricks.tell(M): null, or { t, s } = the title of the trick and the line that helps against it.
+const Tricks = (() => {
+  const RIV = {}; for (const r of Meta.CAST) RIV[r.id] = r;
+  // the book (S.tricks). s[id]: 1 met, 2 answered = a duel won in which he used it; all: what twelve answers bring has been handed out
+  let cur = null;
+  function D() {
+    const S = Prog.S; if (cur && S.tricks === cur) return cur; const src = S.tricks && typeof S.tricks === 'object' ? S.tricks : {}, m = src.s && typeof src.s === 'object' ? src.s : {}, out = { s: {}, all: src.all ? 1 : 0 };
+    for (const r of Meta.CAST) if (m[r.id] === 1 || m[r.id] === 2) out.s[r.id] = m[r.id]; return (cur = S.tricks = out);
+  }
+  const seen = (id) => D().s[id] || 0, count = (k) => Meta.CAST.filter((r) => seen(r.id) >= k).length;
+  // g: the foe, L: his entry in LIST, on: it has begun, r: the round last looked at, say: what this count has to tell, live: the round runs under it, act: what he is busy with (a pose of the rig, '' = nothing), did: its
+  // moment has passed, next / n: when it comes round again and how often it has in this round, first: nobody has struck yet, mem: what the trick has to remember for the length of the duel
+  const T = { g: null, L: null, on: false, r: 0, say: null, live: false, act: '', did: false, next: 0, n: 0, t: 0, dt: 0, first: true, mem: {}, mods: null }, REC = { id: '', on: false, used: false, fresh: false }, API = { off: false };
+  const BUSY = { stagger: 1, tumble: 1, getup: 1, recoil: 1 }, RED = '#ffb29c', free = (g) => g.ground && (g.st === 'idle' || g.st === 'block'), chip = (t, bad) => HUD.chip(t, bad), say = (g, text, ms) => Match.MT.set('trick', () => { if (Match.active && !Match.paused && g.alive) Bus.emit('chat', { g, text }); }, ms || 0);
+  const mods = (g) => g.mods || (g.mods = Sim.mods({})), _p = V3();
+  // he drops whatever he was about to do and does this, in a state the simulation does not know: he neither walks nor strikes nor guards until it is over or somebody knocks him out of it
+  function act(pose, dur) { const g = T.g, b = g.brain; b.q.length = 0; b.demo = false; b.dropGuard(); b.release('atk'); g.holding = g.boosting = false; Sim.setSt(g, 'trick', dur); g.pose = T.act = pose; T.did = false; }
+  function drop() { const g = T.g; if (!T.act) return; if (g.pose === T.act) g.pose = null; const was = T.act; T.act = ''; if (g.alive && g.st === 'trick') { Sim.setSt(g, 'idle'); if (g.brain) g.brain.q.length = 0; g.holding = false; } if (T.L.over) T.L.over(g, was); }
+  // it was answered: a word at the shoulder, a note, a little of the crowd's favour
+  function good(text) { const me = Match.me; chip(text); Sound.S.glint(me.pos); Match.award(me, 'Answered', 40); }
+
+  // ---------- sand in the eyes: one picture, drawn once and small, stretched over the lens and faded by its opacity alone
+  const EYE = { el: null, t: 0, lock: false, a: 0 };
+  function lens() {
+    if (EYE.el) return; const c = document.createElement('canvas'), W = (c.width = 220), H = (c.height = 400), w = W / 2, h = H / 2, x = c.getContext('2d'), I = x.createImageData(W, H), P = I.data, D = new Float32Array(w * h); let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const Z = 48, N = Array.from({ length: Z * Z }, rnd), at = (u, v, p = Z) => { const i = Math.floor(u), j = Math.floor(v), f = smooth(0, 1, u - i), g = smooth(0, 1, v - j), a = i % p, b = (j % Z) * Z, a1 = (i + 1) % p, b1 = ((j + 1) % Z) * Z; return lerp(lerp(N[b + a], N[b + a1], f), lerp(N[b1 + a], N[b1 + a1], f), g); };
+    // it came from the front and burst on the lens: clouds, and streaks that run out from where it struck
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i / w - 0.44, v = (j / h - 0.38) * 1.6, r = Math.hypot(u, v), a = Math.atan2(v, u) / TAU + 0.5, l = Math.log(r + 0.25) * 2.2 + 9, f = smooth(0.06, 0.3, r), n = at(u * 4 + 9, v * 4 + 9); D[j * w + i] = 0.44 * n + 0.2 * at(u * 12 + 20, v * 12 + 20) + f * (0.24 * at(a * 22, l, 22) + 0.12 * at(a * Z * 2, l * 2.5)) + (1 - f) * 0.2; }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const m = (j >> 1) * w + (i >> 1), k = (j * W + i) * 4, e = i & 1 && i < W - 2 ? 1 : 0, o = j & 1 && j < H - 2 ? w : 0, d = (D[m] + D[m + e] + D[m + o] + D[m + e + o]) / 4, up = D[j > 3 ? m - w * 2 : m] - D[m], g = rnd(), thick = smooth(0.4, 0.58, d), grain = g > 0.9 - 0.1 * thick ? (g > 0.982 ? 1.28 : 0.74) : 1, q = clamp(0.8 + 0.16 * thick - up * 2.2, 0.5, 1.2) * (0.94 + 0.12 * rnd()) * grain;
+      P[k] = 196 * q; P[k + 1] = 153 * q; P[k + 2] = 99 * q; P[k + 3] = 255 * clamp(0.42 + 0.55 * thick + (grain !== 1 ? 0.3 : 0), 0, 0.985);
+    }
+    x.putImageData(I, 0, 0); c.id = 'tkSand'; document.getElementById('fxo').prepend(c); EYE.el = c;
+  }
+  const veil = (a) => { a = Math.round(a * 50) / 50; if (a === EYE.a || !EYE.el) return; if (!a !== !EYE.a) EYE.el.classList.toggle('on', a > 0); EYE.el.style.opacity = EYE.a = a; };
+  function blind(sec) { const M = Match; if (EYE.t <= 0) EYE.lock = M.lockOn; EYE.t = sec; M.lockOn = false; M.lockT = null; }
+  function sight() { const M = Match; EYE.t = 0; veil(0); if (EYE.lock && !M.lockOn && M.active) { M.lockOn = true; M.lockT = null; } EYE.lock = false; }
+  function see(d) { if (EYE.t <= 0) return; if (Match.lockOn) EYE.lock = false; /* (he has found him again himself) */ EYE.t -= d; if (EYE.t <= 0) sight(); else veil(Math.min(1, smooth(0, 0.75, EYE.t))); }
+
+  // ---------- the twelve. n, a: name and answer, on the card and on the page · t, s: title and line at the count, m: the line where the title belongs to a match point · r: what is said of it while you have not met it ·
+  // w: the word on his plate · hi: his own, as he comes, one a round
+  //   load(): what has to be drawn or built, done while he is introduced · due(M, mine, his): when it begins, if not as usual · on(g) / off(g): from now on, and no longer · each(g, M): what every count from then on has to say
+  //   go(g, t): a round begins under it · tick(t, d, g, me): every frame of it (t: the clock of the sand, d: metres between them) · over(g, pose): he has done it, or was stopped · rest(g): the round is over · hit(e, g, me), block(e, g, me): blows between the two
+  //   signs(sign, on, red, g, me): marks on the sand
+  const decides = (M) => { const a = M.me.team, s = M.score; return M.ot || s[a] + 1 >= M.target || (M.lastFall && s[a] >= s[1 - a]); }; // would my next blow end the duel?
+  const R5 = 5, FAN = 0.44, ARMS = {
+    st_gladius: { w: 'Sword', t: 'NOW THE SWORD', s: 'Hermes behind a shield: a heavy blow opens it.' }, st_spear: { w: 'Spear', t: 'NOW A SPEAR', s: 'Hermes has reach: step aside, then close in.' },
+    st_twin: { w: 'Two blades', t: 'NOW TWO BLADES', s: 'Hermes, faster now: guard, then answer.' }, st_maul: { w: 'Maul', t: 'NOW THE MAUL', s: 'Hermes, slow and heavy: strike after his blow.' },
+  };
+  const LIST = {
+    flamma: { n: 'Refuses to fall', a: 'Keep enough in hand to fell him twice.', t: 'FLAMMA REFUSES', s: 'Flamma will get up once. Fell him twice.', r: 'They have seen him beaten. They have never seen him stay down.', w: 'Refuses', hi: ['Once will not be enough.', 'I have been here before.'],
+      due: (M) => decides(M) || (!M.noClock && !M.lastFall && M.clock < 25 && M.score[M.me.team] >= M.score[1 - M.me.team]), each: (g, M) => (!T.mem.spent && LIST.flamma.due(M) ? LIST.flamma : null), // (told only where the next blow could be the last one: else what each of the two still needs is worth more)
+      on(g) { Sim.refuse = (v, a) => { const M = Match, me = M.me; if (v !== g || a !== me || T.mem.spent || !T.on || !T.live || !decides(M)) return false; T.mem.spent = T.mem.fall = true; v.hp = 1; v.iframeT = 3; return true; }; },
+      off() { Sim.refuse = null; },
+      tick(t, d, g, me) {
+        if (T.mem.fall) { // the blow that would have been the last one: down on one knee, and no further
+          T.mem.fall = false; g.vel.set(0, 0, 0); g.pos.y = 0; g.ground = true; act('t_knee', 1.7); g.yaw = Math.atan2(me.pos.x - g.pos.x, me.pos.z - g.pos.z); const M = Match; M.hitstop(0.14); M.slowT = 0.55; M.slowK = 0.3; HUD.ann('He refuses', 'gold', '45 health. Fell him again.', 1.7, 90); say(g, 'Four times I refused.', 900);
+          FX.dustRing(g.pos.x, g.pos.z, 0.5, FX.qn(14), 4, 0.8); FX.shake(0.25); Sound.ooh(1.2); Sound.S.land(g.pos, 1); Arena.excite = 1; return;
+        }
+        if (T.act !== 't_knee') return; g.iframeT = 0.2; g.hp = Math.max(1, Math.round(45 * smooth(0.45, 1.35, g.stT))); if (!T.did && g.stT > 1.15) { T.did = true; Sound.cheer(1.5); FX.dustRing(g.pos.x, g.pos.z, 0.4, FX.qn(9), 3, 0.5); FX.ring(_p.set(g.pos.x, 0.1, g.pos.z), '#ffe2a4', 0.4, 2.6, 0.5, 0.9); Arena.cheer[g.team] = 1; }
+      },
+      over(g) { g.hp = 45; g.iframeT = 0; g.trick = ''; } },
+    crixus: { n: 'The stamp', a: 'A red ring at his feet: jump.', t: 'CRIXUS STAMPS', s: 'A red ring at his feet: jump.', m: 'Crixus stamps. A red ring at his feet: jump.', r: 'Stand near him and the ground is no friend of yours.', w: 'Stamps', hi: ['Stand still, if you can.', 'The sand is mine.', 'Feel that?'],
+      go(g, t) { T.next = t + 1.6; T.mem.down = false; }, on(g) { mods(g); },
+      tick(t, d, g, me) {
+        if (T.act) { if (!T.did && g.stT > 0.6) { T.did = true; stamp(g, me); } return; } if (g.st === 'tumble' || g.st === 'getup') { T.mem.down = true; return; } const up = T.mem.down && free(g); if (up) T.mem.down = false;
+        if (free(g) && me.st !== 'tumble' && ((d < 4.2 && t > T.next) || (up && d < 5.5 && t > T.next - 3))) { T.n++; T.next = t + rand(6, 8); act('t_stamp', 1); g.mods.poise = 1; Sound.S.whoosh(g.pos, 0.55); }
+      },
+      over(g) { g.mods.poise = 0; },
+      signs(sign, on, red, g) { if (T.act && !T.did) sign(5, g.pos.x, g.pos.z, 0, R5 + 0.2, R5 + 0.2, R5, clamp(g.stT / 0.6, 0, 1), 0, red, 1.3, 0.95 * on); } },
+    scylax: { n: 'Sand in the eyes', a: 'He reaches for the ground: guard, dodge or step aside.', t: 'SCYLAX SMILES', s: 'Watch his hands: guard, or step aside.', m: 'Scylax reaches for the sand: guard, or step aside.', r: 'His hands are never quite clean.', w: 'Sand', hi: ['You have something in your eye.', 'Still looking for me?', 'Blink.'],
+      load: lens, go(g, t) { T.next = t + 1.2; },
+      tick(t, d, g, me) {
+        if (T.act) { if (!T.did && g.stT > 0.65) { T.did = true; sand(g, me); } else if (!T.did) { if (g.stT < 0.3) turn(g, me, 6); /* (then the throw is aimed) */ if (FX.ready && chance(0.4)) FX.burstAt(false, g.pos.x + Math.sin(g.yaw + 0.7) * 0.5, 0.1, g.pos.z + Math.cos(g.yaw + 0.7) * 0.5, 1, HAND); } return; }
+        if (d > 7) T.next = Math.max(T.next, t + 0.8); else if (t > T.next && T.n < 3 && d > 2.1 && d < 5.4 && free(g) && !BUSY[me.st] && EYE.t <= 0) { T.n++; T.next = t + rand(7, 9); act('t_sand', 1.1); Sound.S.whoosh(g.pos, 0.6); }
+      },
+      signs(sign, on, red, g) { if (T.act && !T.did) sign(4, g.pos.x, g.pos.z, g.yaw, 6.3, 6.3, 6.2, clamp(0.3 + g.stT * 1.1, 0, 1), FAN, red, 1.1, 0.8 * on); } },
+    tetraites: { n: 'Made of glass', a: 'He hits and takes a quarter more: strike first.', t: 'TETRAITES IS GLASS', s: 'He hits and takes a quarter more: strike first.', m: 'Tetraites, now of glass: strike first.', r: 'His face is on a thousand cups. Cups break.', w: 'Glass', hi: ['Glass cuts both ways.', 'Careful. I am worth more broken.', 'Hold me to the light.'],
+      on(g) { const m = mods(g), U = g.rig.rimU; m.dealt *= 1.25; m.taken *= 1.25; g.rig.glass = 1; g.rig.rimC0.set(0.75, 1.15, 1.35); U.uFlashC.value.set(0.72, 1, 1.12); }, off(g) { g.rig.glass = 0; g.rig.rimU.uFlashC.value.set(1, 0.9, 0.74); g.rig.styleRole(); }, go() { T.next = 0; },
+      tick(t, d, g) { if (t > T.next && FX.ready) { T.next = t + rand(0.25, 0.6); FX.add(true, g.pos.x + rand(-0.35, 0.35), g.pos.y + rand(0.5, 1.8), g.pos.z + rand(-0.35, 0.35), 0, 0, 0, 0.28, 0.04, 0.42, '#e6fbff', 0.9, 21, 0, 0, 0, 0); } },
+      hit(e, g, me) {
+        if (e.v === g || e.dmg > 5) { FX.burstAt(false, e.pos.x, e.pos.y, e.pos.z, FX.qn(e.v === g ? 12 : 6), SHARD); if (e.v === g) Sound.S.helm(e.pos, 0.5); } if (T.first && e.a === me) good('First strike');
+      } },
+    hermes: { n: 'Another weapon', a: 'A new one every round: look what he holds.', r: 'Ask three people what he fights with. You will get four answers.', w: '', hi: ['The old one bored me.', 'This one, then.', 'I have more.'],
+      each(g) { const m = T.mem, S = Object.keys(ARMS), old = g.cos.style; m.had = m.had || [old]; const L = S.filter((k) => !m.had.includes(k)), s = pick(L.length ? L : S.filter((k) => k !== old)); m.had.push(s); g.cos = Object.assign({}, g.cos, { style: s }); g.arm = STYLES[s]; g.rig.setLook({ cos: g.cos }); g.trick = ARMS[s].w; Match.pace(); return ARMS[s]; },
+      go(g) { FX.dustRing(g.pos.x, g.pos.z, 0.5, FX.qn(9), 2.5, 0.5); } },
+    tigris: { n: 'Runs you dry', a: 'Each cut takes 8 fury. A blow on your shield gives it back.', t: 'TIGRIS DRAINS YOU', s: 'Each cut takes 8 fury. Guard to win it back.', m: 'Tigris takes 8 fury a cut. Guard to win it back.', r: 'Those who fight her long enough end up walking.', w: 'Drains', hi: ['You are slowing down.', 'Run dry for me.', 'Out of breath already?'],
+      go() { T.mem.took = 0; T.mem.h = 0; T.next = 0; }, rest(g) { g.rig.rimU.uHeat.value = 0; },
+      // she glows with what she has taken, brighter with every cut
+      tick(t, d, g) { const m = T.mem; m.h = damp(m.h, 0.07 + 0.2 * Math.min(1, m.took / 40), 5, T.dt); g.rig.rimU.uHeat.value = m.h; if (t > T.next && FX.ready) { T.next = t + 0.11; const lick = chance(0.4); FX.add(true, g.pos.x + rand(-0.38, 0.38), g.pos.y + rand(0.7, 1.6), g.pos.z + rand(-0.38, 0.38), g.vel.x * 0.5, rand(0.9, 2), g.vel.z * 0.5, rand(0.3, 0.6), lick ? 0.22 : 0.055, lick ? 0.05 : 0.012, lick ? '#ff7a1a' : '#ffa040', 0.95, lick ? 7 : 28, -0.4, 0.5, lick ? 1 : 0, 0, lick ? 1.1 : 2); } },
+      hit(e, g, me) { if (e.a !== g || !(me.fury > 0) || !me.alive) return; const n = Math.min(8, me.fury); me.fury -= n; g.fury = Math.min(100, g.fury + n); T.mem.took += n; T.mem.h = 0.32; chip(`−${Math.round(n)} fury`, true); flow(me, g); },
+      block(e, g, me) { if (e.v !== me) return; const n = Math.min(8, g.fury); if (n < 1) return; g.fury -= n; me.fury = Math.min(100, me.fury + n); T.mem.took = Math.max(0, T.mem.took - n); flow(g, me); if (T.n++) chip(`+${Math.round(n)} fury`); else good(`+${Math.round(n)} fury`); } },
+  };
+  const HAND = { life: [0.3, 0.6], speed: [0.6, 1.8], up: 1, upAdd: 0.6, s0: 0.09, s1: 0.06, col: ['#d9bd86', '#b8935c'], f: 24, g: 9, drag: 1 }, SHARD = { life: [0.5, 1], speed: [2, 6.5], up: 1, upAdd: 0.7, s0: 0.11, s1: 0.09, col: ['#eafcff', '#bfeaf4', '#8fd2e2'], f: 19, g: 15, drag: 0.6, spin: 16 };
+  const turn = (g, me, rate) => { const want = Math.atan2(me.pos.x - g.pos.x, me.pos.z - g.pos.z), m = rate * T.dt; g.yaw = wrapA(g.yaw + clamp(angDiff(g.yaw, want), -m, m)); };
+  // fury on its way from one to the other
+  function flow(a, b) { const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; for (let i = FX.qn(18); i > 0; i--) { const l = rand(0.25, 0.5), y = rand(0.8, 1.5), dot = i % 3 === 0; FX.add(true, a.pos.x + rand(-0.25, 0.25), a.pos.y + y, a.pos.z + rand(-0.25, 0.25), dx / l + rand(-0.8, 0.8), rand(0.8, 2.4), dz / l + rand(-0.8, 0.8), l, dot ? 0.06 : 0.085, dot ? 0.015 : 0.025, i & 1 ? '#ff9a2e' : '#ff6a14', 0.95, dot ? 28 : 20, 5, 0, 0, 0, dot ? 2 : 1.8, dot ? 0 : 0.06); } Sound.S.whoosh(b.pos, 1.4); }
+  // the foot comes down: whoever stands within five metres is thrown off his feet. In the air, or out of the ring, it does nothing
+  function stamp(g, me) {
+    const dx = me.pos.x - g.pos.x, dz = me.pos.z - g.pos.z, l = Math.hypot(dx, dz) || 1, x = g.pos.x, z = g.pos.z; Bus.emit('quake', { g, pos: V3(x, 0, z), r: R5, power: 1 }); FX.dustRing(x, z, 0.6, FX.qn(20), R5 * 2.1, 0.8); FX.ring(_p.set(x, 0.1, z), '#ffd9a0', 0.5, R5, 0.42, 1); FX.shake(0.3); Sound.S.boom(g.pos, 0.9);
+    if (l > R5 + 2.5) return; if (l > R5) return good('Out of the ring'); if (me.pos.y > 0.2 || me.iframeT > 0 || me.st === 'dodge') return good(me.st === 'dodge' ? 'Leapt over' : 'Jumped'); if (me.invT > 0) return;
+    me.vel.x += dx / l * 6; me.vel.z += dz / l * 6; me.vel.y = Math.max(me.vel.y, 4.2); me.ground = false; Sim.setSt(me, 'tumble'); chip('Off your feet', true); FX.rumble(1, 0.5, 220); Sound.ooh(0.6);
+  }
+  // the handful leaves his hand: a fan of six metres. A shield, a leap or a turned back keeps it out of the eyes
+  function sand(g, me) {
+    const dx = me.pos.x - g.pos.x, dz = me.pos.z - g.pos.z, l = Math.hypot(dx, dz) || 1, sy = Math.sin(g.yaw), cy = Math.cos(g.yaw), hx = g.pos.x + sy * 0.5 + cy * 0.3, hz = g.pos.z + cy * 0.5 - sy * 0.3;
+    for (let i = FX.qn(34); i > 0; i--) { const a = g.yaw + rand(-0.38, 0.38), v = rand(6, 12.5), big = i % 3 === 0; FX.add(false, hx, rand(0.8, 1.3), hz, Math.sin(a) * v, rand(0.4, 3), Math.cos(a) * v, rand(0.35, 0.62), big ? 0.35 : 0.1, big ? 1.5 : 0.07, big ? '#d9bd86' : '#b8935c', big ? 0.75 : 1, big ? 16 + (i & 1) : 24, big ? 2 : 6, big ? 2.4 : 1.2, rand(-4, 4), 0); }
+    Sound.S.snow(g.pos, 1.5); Sound.S.whoosh(g.pos, 0.8);
+    if (l > 6.2 || Math.abs(angDiff(g.yaw, Math.atan2(dx, dz))) > FAN) return good('Out of its way'); if (Sim.guards(me, dx / l, dz / l)) return good('Shielded'); if (me.st === 'dodge' || me.iframeT > 0 || me.pos.y > 1.2) return good('Dodged');
+    if (Math.abs(angDiff(me.yaw, Math.atan2(-dx, -dz))) > 1.35) return good('Turned away');
+    blind(1.5); veil(1); chip('Sand in your eyes', true); FX.rumble(0.5, 0.3, 140); Sound.gasp(0.6);
+  }
+
+  // ---------- the course of a duel
+  // the count of a round: is it time? Whoever asks first (the count itself, or the next frame) gets it decided, once a round
+  const when = (M) => M.round + (M.ot ? 0.5 : 0);
+  function look(M) {
+    const g = T.g, k = when(M); if (!g || T.r === k) return; T.r = k; T.say = null; quiet(); const L = T.L, mine = M.score[M.me.team], his = M.score[1 - M.me.team];
+    if (T.on) { if (L.each) T.say = L.each(g, M); return; }
+    if (L.due ? !L.due(M, mine, his) : Math.max(mine, his) < 3 && mine - his < 2) return;
+    T.on = REC.on = true; T.mods = g.mods; if (T.mods) g.mods = Object.assign({}, T.mods); g.trick = L.w; if (L.on) L.on(g, M); T.say = L.each ? L.each(g, M) : L; if (!seen(REC.id)) { D().s[REC.id] = 1; REC.fresh = true; }
+  }
+  // (at a match point the title is taken: then the line alone has to say whose trick it is)
+  function tell(M) { if (API.off || !M) return null; look(M); const S = T.say, end = M.target - 1; return S ? { t: S.t, s: (S.m && (M.ot || M.lastFall || M.score[0] >= end || M.score[1] >= end) && S.m) || S.s } : null; }
+  function update(dt, M) {
+    const g = T.g, me = M.me; if (!g) return;
+    if (M.phase === 'count' && T.r !== when(M)) { look(M); if (T.say && !M.quick) HUD.tip(T.say.m || T.say.s, 4.5, true); } // (the first count has no title: a fight of the Games taken up again where he had already begun)
+    if (!(T.on && (M.phase === 'play' || M.phase === 'ot') && !Sim.frozen && !(M.roundT > 0) && !M.final.on && !M.final.wait && !M.view && g.brain && g.alive && me.alive)) { if (T.live) quiet(); return; }
+    const t = Sim.time, L = T.L, m = T.mem; if (!T.live) { T.live = REC.used = T.first = true; T.n = 0; T.t = T.next = t; if (L.go) L.go(g, t); m.said = (m.said || 0) + 1; if (L.hi && L.hi[m.said - 1] && !m.spent) say(g, L.hi[m.said - 1], 900); } T.dt = Math.max(0, t - T.t); T.t = t; see(T.dt);
+    if (T.act && (g.st !== 'trick' || g.stT >= g.stunDur)) drop();
+    if (L.tick) L.tick(t, Math.hypot(me.pos.x - g.pos.x, me.pos.z - g.pos.z), g, me);
+  }
+  // the round is over, or somebody leaves: nothing of it stays on him, on the lens or on the sand
+  function quiet() { const g = T.g; if (!g) return; if (T.live && T.L.rest) T.L.rest(g); T.live = false; Match.MT.clear('trick'); drop(); sight(); }
+  function stop() { const g = T.g; if (!g) return; quiet(); if (T.on) { if (T.L.off) T.L.off(g); g.mods = T.mods; } g.trick = ''; Object.assign(T, { g: null, L: null, on: false, say: null, mods: null, mem: {} }); }
+  Bus.on('matchStart', ({ M }) => {
+    stop(); Object.assign(REC, { id: '', on: false, used: false, fresh: false }); if (API.off || !M || M.attract || M.mode !== 'duel' || !M.me || (Prog.S.stats.matches || 0) < 3) return;
+    const g = M.glads.find((x) => x !== M.me && x.rival && x.brain), L = g && LIST[g.rival.id]; if (!L) return; Object.assign(T, { g, L, r: 0, on: false, live: false, say: null, act: '', mem: {}, mods: null }); REC.id = g.rival.id; card(g); if (L.load) L.load();
+  });
+  Bus.on('ko', () => { if (T.live) quiet(); });
+  const between = (e, f) => { const me = Match.me; if (!T.live || !((e.a === T.g && e.v === me) || (e.v === T.g && e.a === me))) return; if (T.L[f]) T.L[f](e, T.g, me); T.first = false; };
+  Bus.on('hit', (e) => between(e, 'hit')); Bus.on('block', (e) => between(e, 'block'));
+
+  // ---------- the book: on the card before the duel, on the page of the school, on the results
+  const EYES = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 8S4 3.600 8 3.600 14.500 8 14.500 8 12 12.400 8 12.400 1.500 8 1.500 8Z" stroke="currentColor" stroke-width="1.500" fill="none"/><circle cx="8" cy="8" r="2.300" fill="currentColor"/></svg>', TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.500l3.300 3.300L13 4.700" stroke="currentColor" stroke-width="2.600" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const NAME = ['Trick not seen yet', 'Trick seen', 'Trick answered'], badge = (id) => (LIST[id] ? `<span class="tk-b s${seen(id)}" title="${NAME[seen(id)]}">${[`<b>?</b>`, EYES, TICK][seen(id)]}</span>` : '');
+  function card(g) { const c = HUD.E.intro && HUD.E.intro.querySelector(`[data-id="${g.id}"]`), id = g.rival.id, L = LIST[id]; if (c && !c.querySelector('.tk-c')) c.insertAdjacentHTML('beforeend', seen(id) ? `<span class="tk-c">${badge(id)}<span><b>${esc(L.n)}.</b> ${esc(L.a)}</span></span>` : `<span class="tk-c"><span>Trick:</span>${badge(id)}</span>`); }
+  const line = () => { const n = count(1), a = count(2); return `<p class="tk-n"><b>Tricks seen: ${n} of 12</b><span>${a > 11 ? 'all twelve answered' : a ? `${a} answered` : 'win to answer them'}</span></p>`; };
+  const box = (r) => { const L = LIST[r.id], k = seen(r.id); return !L ? '' : `<div class="tk-g s${k}">${badge(r.id)}<p><b>${k ? esc(L.n) + '.' : 'Trick: ?'}</b> ${esc(k ? L.a : L.r)}</p></div>`; };
+  const XP = 60, PRIZE = 'ti_r_fool';
+  Bus.on('matchEnd', ({ M, res }) => {
+    const id = REC.id, L = LIST[id]; if (!L || !REC.on) return; REC.on = false; const d = D(), r = RIV[id], heads = Meta.last && Meta.last.heads, head = (k, t, s) => { if (heads) heads.push({ k: k + ' sc-hd', svg: `<i class="sc-hbs"><button class="sc-hb" data-school="open" data-id="${id}" aria-label="${esc(r.n)}: your school">${Shots.face(r)}</button></i>`, t, s }); };
+    if (REC.used && !M.forfeited && M.winner === M.me.team && d.s[id] !== 2) {
+      d.s[id] = 2; const n = count(2); Prog.addXp(XP, res, 'Trick answered'); head('gold', `${r.n}: trick answered`, `${L.n} · ${n} of 12 · +${XP} XP`);
+      if (n > 11 && !d.all) { d.all = 1; Prog.grant(Prog.rollDrop(4)); if (Prog.BY[PRIZE] && !(PRIZE in Prog.S.own)) Prog.grant(PRIZE); res.drops = Prog.S.pending.slice(); head('gold feat', 'All twelve tricks answered', `Two chests are waiting, and in one of them the title “${Prog.BY[PRIZE] ? Prog.BY[PRIZE].name : ''}”.`); }
+    } else if (REC.fresh) head('gold', `Trick seen: ${L.n}`, `${L.a} ${count(1)} of 12 seen.`);
+    Prog.save();
+  });
+  return Object.assign(API, { D, LIST, T, tell, on: (g) => T.on && T.g === g, seen, count, update, stop, badge, line, box, signs: (sign, on, red) => { if (T.live && T.L.signs) T.L.signs(sign, on, red, T.g, Match.me); } });
+})();
+__G.Tricks = Tricks;
 
 // ---------------------------------------------------------------- match grade: one letter for the whole performance (S A B C D)
 // Points: the win, your share of the lobby's score, KOs against deaths, the crowd's favour, MVP, a flawless game. The letter is stamped on the
@@ -11873,7 +12072,7 @@ __G.Grade = Grade;
 
 // ---------------------------------------------------------------- match flow + event director
 const Match = (() => {
-  const M = { active: false, attract: false, mode: 'duel', phase: 'none', t: 0, clock: 180, ot: false, score: [0, 0], glads: [], me: null, lockOn: true, lockT: null, freeze: 0, slowT: 0, winner: -1, mvpId: -1, forfeited: false, count: 0, firstBlood: false, time: 0, paused: false, roster: null, isRematch: false, skipReq: false };
+  const M = { active: false, attract: false, mode: 'duel', phase: 'none', t: 0, clock: 180, ot: false, score: [0, 0], glads: [], me: null, lockOn: true, lockT: null, freeze: 0, slowT: 0, winner: -1, mvpId: -1, forfeited: false, count: 0, firstBlood: false, time: 0, paused: false, roster: null, isRematch: false, skipReq: false, lastFall: false, bill: null, still: 0, urge: false, brink: false, pulse: 0, decide: false };
   let scene, prevCount = -1;
   // ---------- modes with their own rules. A module registers Match.RULES[mode] = { ... }; every hook is optional and a mode without an entry is the classic KO match.
   //   spawn(M, H)          create the bots yourself and return true (H = { makeGlad, names, skill, size, nextId })
@@ -11890,10 +12089,12 @@ const Match = (() => {
   //   results(M, res)      return true when the mode shows its own results screen           stop(M): leaving by ANY route (finish, menu, a new match): undo everything
   // start(mode, null, cup): the fight belongs to a tournament. cup = { rules: laid over those of the mode, preset, k: strength of the others, seat(names, own): who they are }; it stays in M.cup until the menu or the next match (see Games).
   // M.view = (dt) => true  owns the frame while it returns true: bots, sim, rigs and camera are skipped (replays, cut-scenes). start() and every exit clear it.
+  // A duel and a fight of the Games get a copy of their own (M.rules): what is set there for one fight is gone with it.
   // Prog.MODES[mode] may carry col (card colour) and art (inline SVG markup, 80x56 viewBox) for the playlist card.
-  const RULES = {};
+  // The duel goes to DUEL and ends with a blow, never with the horn: at 0:00 the round on the sand is fought out while the clock counts on (timeUp).
+  const DUEL = 5, RULES = { duel: { clockEnd: timeUp } };
   M.rules = {}; M.view = null;
-  function stopRules() { finalEnd(true, true); School.stop(); Replay.reset(); const R = M.rules; M.rules = {}; M.view = null; Sim.rules = null; if (R && R.stop) { try { R.stop(M); } catch (e) { console.error(e); } } }
+  function stopRules() { finalEnd(true, true); School.stop(); Tricks.stop(); Replay.reset(); const R = M.rules; M.rules = {}; M.view = null; M.bill = null; M.urge = false; Sim.rules = null; if (R && R.stop) { try { R.stop(M); } catch (e) { console.error(e); } } }
   const KICK = { 1: [[-20, 0]], 2: [[-20, -7], [-20, 7]], 3: [[-20, -7], [-20, 7], [-26, 0]] };
   function clearGlads() { for (const g of M.glads) if (g.rig) { g.rig.removeFrom(scene); g.rig.dispose(); } M.glads = []; Sim.glads = []; FX.clear(); }
   function makeGlad(o) {
@@ -11905,7 +12106,7 @@ const Match = (() => {
   function kickoff() {
     const n = Math.max(...[0, 1].map((t) => M.glads.filter((g) => g.team === t).length)), K = M.rules.spots || KICK, spots = K[Math.min(3, Math.max(1, n))];
     for (const t of [0, 1]) M.glads.filter((g) => g.team === t).forEach((g, i) => { const [x, z] = spots[i % spots.length], s = t ? -1 : 1; Sim.place(g, x * s, z * s, t ? -Math.PI / 2 : Math.PI / 2); Object.assign(g, { hp: g.hpMax, fury: TUNE.FURY0, alive: true, invT: 0, gildT: 0 }); g.dmgBy.clear(); });
-    Sim.bless.active = false; Sim.bless.warn = 0; Toys.clear();
+    Sim.bless.active = false; Sim.bless.warn = 0; Toys.clear(); M.still = 0; M.urge = false;
   }
   function pickPreset() { const a = Game.settings.arena; return a !== 'random' && PRESETS[a] && (!PRESETS[a].snow || winterOpen()) ? a : Feast.match(pick(['noon', 'dusk', 'night', 'noon', 'dusk', 'storm'])); }
   // keyed timers scoped to the match flow (bugs-13): a new queue/rematch cancels the previous one, finish()/toMenu() clear them
@@ -11928,8 +12129,8 @@ const Match = (() => {
   function rematch() { if (M.cup) { __G.Games.again(); return; } if (!M.roster) { queue(M.mode); return; } start(M.roster.mode, M.roster); }
   const GRUDGE = ['You got lucky.', 'Not this time.', 'Again? Fine.', 'The sand remembers.'];
   function start(mode, roster, cup) {
-    stopRules(); stopAttract(); clearGlads(); Sim.reset(); MT.clearAll(); Mutators.restore(); const R = (M.rules = cup ? Object.assign(Object.create(RULES[mode] || {}), cup.rules) : RULES[mode] || {});
-    Object.assign(M, { cup: cup || null, active: true, attract: false, mode, phase: 'intro', t: roster ? 1.5 : 0, clock: mode === 'training' ? 0 : R.clock != null ? R.clock : 180, noClock: mode === 'training' || R.clock === 0, ot: false, score: [0, 0], freeze: 0, slowT: 0, winner: -1, mvpId: -1, forfeited: false, firstBlood: false, time: 0, paused: false, lockOn: Game.settings.lock, lockT: null, isRematch: !!roster, skipReq: false, round: 1, roundT: 0, target: 7, finale: false, twice: false, plus: 0, lastStand: false, first: false, race: false, snap: 0, hurry: false, endMan: null, word: null, fall: null }); __G.Photo.drop();
+    stopRules(); stopAttract(); clearGlads(); Sim.reset(); MT.clearAll(); Mutators.restore(); const R = (M.rules = cup || mode === 'duel' ? Object.assign(Object.create(RULES[mode] || {}), cup ? cup.rules : null) : RULES[mode] || {});
+    Object.assign(M, { cup: cup || null, active: true, attract: false, mode, phase: 'intro', t: roster ? 1.5 : 0, clock: mode === 'training' ? 0 : R.clock != null ? R.clock : 180, noClock: mode === 'training' || R.clock === 0, ot: false, score: [0, 0], freeze: 0, slowT: 0, winner: -1, mvpId: -1, forfeited: false, firstBlood: false, time: 0, paused: false, lockOn: Game.settings.lock, lockT: null, isRematch: !!roster, skipReq: false, round: 1, roundT: 0, target: DUEL, finale: false, twice: false, plus: 0, lastStand: false, lastFall: false, bill: null, still: 0, urge: false, first: false, race: false, snap: 0, hurry: false, endMan: null, word: null, fall: null }); __G.Photo.drop();
     // Spectacle: roll the rule twist before anyone is created (it changes HP/fury/sizes); a rematch keeps the same twist
     M.mutator = Prog.MODES[mode].twist ? Mutators.apply(roster && roster.mut) : null;
     Arena.setPreset(cup && PRESETS[cup.preset] ? cup.preset : roster && PRESETS[roster.preset] ? roster.preset : M.mutator && PRESETS[M.mutator.preset] ? M.mutator.preset : pickPreset());
@@ -11980,23 +12181,48 @@ const Match = (() => {
     if (on) skipEl.querySelector('span').textContent = Input.device === 'kb' ? 'Skip ▸ Enter' : 'Skip ▸';
   }
   function skipWanted() { const w = M.skipReq || Input.pressed('confirm') || Input.pressed('jump') || Input.pressed('atk') || Input.pressed('pause'); M.skipReq = false; return w; }
-  // quick = a between-rounds kickoff (duel): the count starts at 2 and names the round
+  // ---------- what hangs on the next round of a duel: M.bill = { t: its title (three words at most), s: one line, c: its colour, big: the match may end here }, or null. A trick of the man opposite (Tricks.tell)
+  // is the title of a round that has none of its own; else it takes the line. The title stands in a hush, before the 2 and the 1, and M.beat counts the heart that is heard then.
+  const BILL = 1.2, HEART = [0, 0.6, 1.2, 1.6, 2, 2.4], NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'], word = (n) => NUM[n] || String(n), cap = (s) => s[0].toUpperCase() + s.slice(1);
+  // the blows somebody still needs: as many as there are to the target. Once time is up the leader needs one, and the other man one more than he is behind (he draws level, and then the next one wins)
+  function need(t) { const d = M.score[1 - t] - M.score[t]; return M.lastFall ? (d > 0 ? d + 1 : 1) : M.target - M.score[t]; }
+  function needs() { const a = M.me.team, f = M.glads.find((g) => g.team !== a), me = `You need ${word(need(a))}.`, he = `${f ? esc(f.name) : 'He'} needs ${word(need(1 - a))}.`; return need(a) < need(1 - a) ? me + ' ' + he : he + ' ' + me; }
+  function billing(ot) {
+    const a = M.me.team, s = M.score, end = M.target - 1, f = M.glads.find((g) => g.team !== a); let k = null; try { k = (typeof Tricks !== 'undefined' && Tricks.tell(M)) || null; } catch (e) { console.error(e); }
+    const o = ot ? { t: 'Overtime', c: 'red', s: 'The next KO wins.' } : M.lastFall ? { t: 'Last fall', c: 'red', s: needs() } : s[0] === end && s[1] === end ? { t: 'The last round', c: 'fire', s: `${cap(word(end))} all. The next KO wins.` }
+      : s[a] === end ? { t: 'Match point', c: 'gold', s: needs() } : s[1 - a] === end ? { t: `${cap(School.his(f && f.rival))} match point`, c: 'red', s: needs() } : null;
+    return k ? { t: o ? o.t : k.t, c: o ? o.c : 'fire', s: k.s, big: !!o } : o && Object.assign(o, { big: true });
+  }
+  // quick = a between-rounds kickoff (duel): the count starts at 2 and names the round, or what hangs on it (M.bill)
   function beginCount(ot, quick) {
-    for (const g of M.glads) if (g.pose === 'present') g.pose = null; M.phase = 'count'; M.t = quick ? 0.8 : 0; M.quick = !!quick; prevCount = -1; if (Input.clearLook) Input.clearLook(); HUD.E.intro.innerHTML = ''; Cam.set('play'); Cam.yaw = M.me.team ? -Math.PI / 2 : Math.PI / 2; Cam.pitch = 0.2; Arena.gesture = 0;
+    M.bill = quick && M.mode === 'duel' ? billing(ot) : null; M.beat = 0;
+    for (const g of M.glads) if (g.pose === 'present') g.pose = null; M.phase = 'count'; M.t = quick ? (M.bill ? 0.8 - BILL : 0.8) : 0; M.quick = !!quick; prevCount = -1; if (Input.clearLook) Input.clearLook(); HUD.E.intro.innerHTML = ''; Cam.set('play'); Cam.yaw = M.me.team ? -Math.PI / 2 : Math.PI / 2; Cam.pitch = 0.2; Arena.gesture = 0;
     M.race = !!M.first && Sim.blessOn && !ot && (M.mode !== 'duel' || M.round % 2 === 1 || M.finale); // (a wreath will be there, and he may not know what it is for: his Boost button beats until it is gone)
-    if (!quick) HUD.tip(M.rules.tip && !ot ? M.rules.tip : M.mutator && !ot ? M.mutator.name + ': ' + M.mutator.desc : M.race && !ot ? 'First to the golden wreath strikes harder. Hold ' + Input.keyName('boost') + ' and run!' : M.mode === 'duel' && !ot ? Meta.advice(M.glads.find((g) => g.team !== M.me.team)) || rule() + ', or the most when the clock runs out. Every KO is a fresh kickoff.' : Sim.brace && !ot && Prog.MODES[M.mode].size > 1 && (Prog.S.games[M.mode] || 0) < 5 ? 'A blow in the back does a third more: one holds him, the other stabs.' : pick(TIPS), M.race || M.mode === 'duel' && !ot ? 4.5 : 3.2);
-    if (M.mode === 'duel' && !ot) HUD.sub('ROUND ' + M.round);
-    if (ot) { HUD.sub(M.lastStand ? 'LAST STAND' : 'NEXT KO'); HUD.tip(M.lastStand ? 'Nobody comes back now. The last team standing wins.' : 'The next KO wins.', 2.6); } // (the banner has just said it)
-    if (quick && M.first && M.round === 2) { HUD.tip(rule() + '. Every KO is a fresh start.', 2.6); M.lesson = ''; } // (said when it means something: after the first one)
-    if (quick && M.lesson) { HUD.tip(M.lesson, 2.6); M.lesson = ''; } // what the last fall taught, while there is time to read it
+    if (!quick) HUD.tip(M.rules.tip && !ot ? M.rules.tip : M.mutator && !ot ? M.mutator.name + ': ' + M.mutator.desc : M.race && !ot ? 'First to the golden wreath strikes harder. Hold ' + Input.keyName('boost') + ' and run!' : M.mode === 'duel' && !ot ? Meta.advice(M.glads.find((g) => g.team !== M.me.team)) || rule() + '. At 0:00 the round is still fought out.' : Sim.brace && !ot && Prog.MODES[M.mode].size > 1 && (Prog.S.games[M.mode] || 0) < 5 ? 'A blow in the back does a third more: one holds him, the other stabs.' : pick(TIPS), M.race || M.mode === 'duel' && !ot ? 4.5 : 3.2);
+    if (M.mode === 'duel' && ot) brisk();
+    if (M.mode === 'duel' && !ot) HUD.sub(M.lastFall ? 'LAST FALL' : 'ROUND ' + M.round);
+    if (ot) { HUD.sub(M.lastStand ? 'LAST STAND' : 'NEXT KO'); if (!M.bill) HUD.tip(M.lastStand ? 'Nobody comes back now. The last team standing wins.' : 'The next KO wins.', 2.6); } // (the banner has just said it)
+    if (quick && M.first && M.round === 2) M.lesson = rule() + '. Every KO is a fresh start.'; // (said when it means something: after the first one)
+    if (!M.bill) lesson(); // (one thing at a time: a title is read first)
+  }
+  // what the last fall taught, while there is time to read it
+  function lesson() { if (M.quick && M.lesson) { HUD.tip(M.lesson, 2.6); M.lesson = ''; } }
+  function countTick() {
+    const b = M.t < 0.8 ? M.bill : null, c = b ? 9 : 3 - Math.floor(M.t / 0.8);
+    if (c !== prevCount && c > 0) {
+      const was = prevCount; prevCount = c;
+      if (b) HUD.ann(b.t, b.c, b.s, 0.9 - M.t, 90); else { HUD.ann(String(c), 'count', M.quick && c === 2 ? (M.bill ? M.bill.s : 'Round ' + M.round) : '', 0.7); Sound.S.count(c); if (M.bill && was === 9) lesson(); }
+    }
+    if (M.bill && M.bill.big && M.beat < HEART.length && M.t >= 0.8 - BILL + HEART[M.beat]) { Sound.S.heart(0.5 + 0.1 * M.beat++); HUD.hush(1, true); FX.rumble(0.35, 0.1, 40); } // (it quickens towards the call to fight)
+    if (M.t >= 2.4) go();
   }
   const rule = () => 'First to ' + M.target + ' KOs wins';
   function go() {
-    const later = M.round > 1 && !M.ot;
+    const later = M.round > 1 && !M.ot, big = !!M.bill && M.bill.big; M.bill = null;
     M.phase = M.ot ? 'ot' : 'play'; Sim.frozen = false; Sim.play = true; Arena.gatesOpen = 1; Sim.respawns = !(M.ot && M.lastStand);
     // the Blessing opens every team kickoff; in a duel it appears on odd rounds (and always in the final thirty)
     if (M.mode !== 'training' && Sim.blessOn) { Sim.bless.active = M.mode !== 'duel' || M.round % 2 === 1 || M.finale || M.ot; Sim.bless.warn = 0; Sim.bless.next = Sim.bless.every; if (Sim.bless.active) Sound.S.blessingSpawn(); }
-    if (!Tutorial.active) /* (a lesson speaks for itself) */ HUD.ann(M.rules.goText || 'Fight', 'gold', '', 0.7, 80); Sound.S.count(0); Sound.cheer(later ? 0.5 : 1);
+    if (!Tutorial.active) /* (a lesson speaks for itself) */ HUD.ann(M.rules.goText || 'Fight', 'gold', '', 0.7, 80); Sound.S.count(0); Sound.cheer(big ? 1.5 : later ? 0.5 : 1); if (big) { Arena.excite = 0.95; Arena.waveT = 5; Arena.wave = 0; Cam.fovPunch(4); FX.rumble(0.7, 0.4, 160); } // (the hush is over)
     for (const g of M.glads) if (g.brain && chance(later ? 0.06 : 0.25)) AI.chat(g, 'kickoff');
     if (M.race) MT.set('race', () => { M.race = false; }, 3000); if (M.rules.go) M.rules.go(M);
   }
@@ -12005,7 +12231,7 @@ const Match = (() => {
   function decides(v) {
     if (M.rules.decides) return M.rules.decides(v, M);
     if (M.phase === 'ot') return !M.lastStand || !M.glads.some((g) => g.team === v.team && g.alive);
-    return M.phase === 'play' && M.mode === 'duel' && M.score[1 - v.team] >= M.target;
+    return M.phase === 'play' && M.mode === 'duel' && (M.score[1 - v.team] >= M.target || (M.lastFall && M.score[1 - v.team] > M.score[v.team])); // (in a last fall the leader's next one ends it)
   }
   function afterKo(e) {
     if (M.rules.afterKo && M.rules.afterKo(e, M)) return;
@@ -12017,9 +12243,27 @@ const Match = (() => {
     // underdog: a team trailing by 3+ comes back faster and angrier
     if (team && M.score[1 - v.team] - M.score[v.team] >= 3) { v.deadT = Math.min(v.deadT, 2.5); v.underdog = true; }
   }
+  // 0:00 in a duel: nobody is called off the sand. Somebody leads: a last fall, and his next blow ends it. Level in the round that was the last one anyway: it goes on as the overtime. Level before that: overtime from a new kickoff, as in every mode
+  function timeUp() {
+    const d = M.score[0] - M.score[1], S = Sound.kit; if (!d && M.score[0] < M.target - 1) return false;
+    if (d) M.lastFall = true; else { M.ot = true; M.lastStand = false; M.phase = 'ot'; }
+    M.still = 0; M.urge = false; brisk(); if (!Sim.bless.active) Sim.bless.next = Math.min(Sim.bless.next, 8);
+    M.finale = true; HUD.finale(false); HUD.sub(d ? 'LAST FALL' : 'NEXT KO'); HUD.ann(d ? 'Last fall' : 'Overtime', 'red', d ? needs() : 'The next KO wins.', 2.2, 90);
+    S.horn([[0, 0.3], [0, 0.16], [7, 1.2]], 0.34, 146.8); S.horn([[-12, 0.3], [-12, 0.16], [-5, 1.2]], 0.26, 146.8); if (S.sfx) { S.shot(S.sfx, 'gong', S.now() + 0.02, 0.62, 0.9); S.shot(S.sfx, 'war', S.now() + 0.5, 0.8, 0.95); }
+    Sound.cheer(1.6); Arena.cheer[0] = Arena.cheer[1] = 0.8; Arena.excite = 0.95; Arena.waveT = 8; Arena.wave = 0; FX.rumble(0.7, 0.4, 260); Bus.emit('lastFall', { M, lead: d > 0 ? 0 : d < 0 ? 1 : -1 });
+    return true;
+  }
+  // Past the clock two careful men could circle for ever. In a last fall and in a duel's overtime the wreath is back after fifteen seconds; and when ten have gone by without a blow that lands, the stands say so,
+  // the next wreath is on its way, and nobody hides behind his manner any longer (AI.Brain: P.urge)
+  const brisk = () => { Sim.bless.every = 15; };
+  function patience(dt) {
+    M.still += dt; if (M.urge || M.still < 10) return;
+    M.urge = true; HUD.tip('The stands want a blow.', 2.6); Sound.boo(0.9); if (!Sim.bless.active) Sim.bless.next = Math.min(Sim.bless.next, 3);
+  }
   function nextRound() {
+    if (M.lastFall && M.score[0] === M.score[1]) { M.lastFall = false; M.ot = true; M.lastStand = false; } // (the man behind has drawn level: overtime)
     M.round++; M.roundT = 0; kickoff(); pace(); for (const p of Sim.pads) { p.active = true; p.t = 0; }
-    Sim.frozen = true; Sim.play = false; FX.screen(1, '#0a0604'); beginCount(false, true);
+    Sim.frozen = true; Sim.play = false; FX.screen(1, '#0a0604'); beginCount(M.ot, true);
   }
   function startFinale() {
     M.finale = true; if (HUD.finale) HUD.finale(true);
@@ -12206,6 +12450,13 @@ const Match = (() => {
     if (UI.cur === 'hud') for (let i = 1; i <= 4; i++) if (Input.pressed('c' + i)) { HUD.chat(g, ['I got it!', 'Nice one!', 'What a block!', 'Ave Caesar!'][i - 1]); if (i === 2 || i === 3) for (const b of M.glads) if (b.brain && b.team === g.team && chance(0.4)) setTimeout(() => AI.chat(b, 'ko', true), rand(500, 1500)); }
   }
   // ---------- per-frame
+  // One blow from the end: he whose fall would decide the match has hardly anything left. The stands catch their breath, the rim closes in, and the heart goes with it, faster the less he has (the player's own, when little of him is left, beats in the HUD)
+  function brink(dt) {
+    const a = M.me.team, s = M.score, was = M.brink; let f = null;
+    if (M.mode === 'duel' && (M.phase === 'play' || M.phase === 'ot') && !(M.roundT > 0) && !FB.on && !FB.wait && (M.ot || s[a] + 1 >= M.target || (M.lastFall && s[a] > s[1 - a]))) for (const g of M.glads) if (g.team !== a && g.alive && g.hp < 0.3 * g.hpMax) f = g;
+    M.brink = !!f; if (!f) { M.pulse = 0; return; } if (!was) Sound.gasp(1.1);
+    if ((M.pulse -= dt) > 0 || M.me.hp < 0.3 * M.me.hpMax) return; const k = 1 - f.hp / (0.3 * f.hpMax); M.pulse = lerp(0.85, 0.52, k); Sound.S.heart(0.55 + 0.35 * k); HUD.hush(0.85, true); FX.rumble(0.3, 0.1, 35);
+  }
   function update(dt) {
     const me = M.me, playing = M.active && !M.paused, guard = M.resumeGuard;
     M.resumeGuard = false; if (!M.paused) M.resumeT = 0;
@@ -12220,13 +12471,14 @@ const Match = (() => {
       if (M.snap < 1 && FB.on && FB.kind === 'match' && FB.win && FB.t > SNAP) { if (__G.Photo.still(FB.at)) M.snap = 1; } else if (M.snap < 1 && M.phase === 'celebrate' && M.winner === me.team && M.t > (M.hurry ? 0.5 : 0.7)) { if (__G.Photo.still(_ft.copy(Cam.focus).setY(1.2 + Cam.heroUp * 0.7))) M.snap = 1; /* (the champion of Harpastum stands on the ball: the small picture is cut round him, not round the ball) */ }
       if (FB.on || FB.wait) { if (FB.on && !guard && skipWanted() && FB.t > FB.dur * 0.8) finalEnd(true); else if (FB.wait && (FB.held += dt) > 15) release(); if (M.phase === 'end' && (FB.on || FB.wait)) M.t = 0; } else M.t += dt;
       if (M.phase === 'intro' && (M.t > 2.9 || (M.t > 0.6 && !guard && (Input.pressed('jump') || Input.pressed('confirm') || Input.pressed('atk'))))) beginCount(false);
-      else if (M.phase === 'count') { const c = 3 - Math.floor(M.t / 0.8); if (c !== prevCount && c > 0) { prevCount = c; HUD.ann(String(c), 'count', M.quick && c === 2 ? 'Round ' + M.round : '', 0.7); Sound.S.count(c); } if (M.t >= 2.4) go(); }
+      else if (M.phase === 'count') countTick();
       else if (M.phase === 'play') {
         if (FB.on || FB.wait) { /* the clock holds its breath with everybody else */ }
         else if (M.roundT > 0) { // duel: the aftermath of a KO; the clock waits, then a dip to black covers the reset
           M.roundT -= dt; if (M.roundT < 0.28) FX.screen(clamp(1 - M.roundT / 0.28, 0, 1), '#0a0604'); if (M.roundT <= 0) nextRound();
         } else {
-          if (!M.noClock) {
+          if (M.lastFall) { M.clock += dt; patience(dt); }
+          else if (!M.noClock) {
             M.clock -= dt; if (!M.finale && M.clock <= 30 && M.clock > 0 && M.rules.finale !== false) startFinale();
             if (M.clock <= 0) {
               M.clock = 0;
@@ -12237,22 +12489,23 @@ const Match = (() => {
           }
           M.time += dt;
         }
-      } else if (M.phase === 'ot') { M.clock += dt; M.time += dt; }
+      } else if (M.phase === 'ot') { M.clock += dt; M.time += dt; if (M.mode === 'duel') patience(dt); }
       else if (M.phase === 'otc' && M.t > 2) { kickoff(); if (M.mutator) Mutators.giants(M.glads); for (const g of M.glads) { g.alive = true; g.hp = g.hpMax; } Sim.frozen = true; Sim.play = false; beginCount(true); }
       else if (M.phase === 'end') { const h = M.endMan || me; if (Cam.mode === 'end' && h.alive) { const v = FX.rate * 0.35; Cam.focus.x = damp(Cam.focus.x, h.pos.x + h.vel.x * v, 9, dt); Cam.focus.z = damp(Cam.focus.z, h.pos.z + h.vel.z * v, 9, dt); Cam.focus.y = damp(Cam.focus.y, 1.35 * ((h.rig ? h.rig.root.scale.x : 1) - 1) + (innerHeight < 360 ? 0.35 : 0) + Math.max(0, h.pos.y + h.vel.y * v), 9, dt); } /* (he may still be running or flying: the camera goes along) */ if (M.t > 1.2) skipBtn(true); if (M.t > 2.2) celebrate(); else if (M.t > 1.2 && !guard && skipWanted()) { celebrate(); if (M.snap >= 1 || M.winner !== me.team) finish(); else M.hurry = true; } } /* (won on the clock and tapped on: the winners are seen for half a second all the same, for the picture with the raised sword) */
       else if (M.phase === 'celebrate') { FX.confetti(dt, 70); for (const g of M.glads) { const c = g.cel; if (c) g.pose = M.t >= c.at && M.t < c.at + c.dur ? c.pose : 'victory'; } if (M.t > 4.8 || (M.t > 1.0 && skipWanted()) || (M.hurry && M.snap >= 1)) finish(); }
-      HUD.clock(M.clock, M.ot, M.noClock);
+      HUD.clock(M.clock, M.ot || M.lastFall, M.noClock);
       if (M.rules.update) M.rules.update(dt, M);
       if (M.mutator) Mutators.update(dt, M.glads);
-      Decree.update(dt, M); Favor.update(dt, M); School.update(dt, M);
+      Decree.update(dt, M); Favor.update(dt, M); School.update(dt, M); Tricks.update(dt, M);
       Tutorial.update(dt, guard);
       if (M.phase !== 'done') playerCtl();
       if (Input.down('board') !== HUD.board) HUD.scoreboard(Input.down('board'), M.glads, M.mvpId);
       // music/crowd intensity
       const close = Math.abs(M.score[0] - M.score[1]) <= (M.mutator || M.twice ? 2 : 1); // (with twos about, two are as close as one)
-      const point = M.mode === 'duel' && Math.max(M.score[0], M.score[1]) >= M.target - 1; // (the next KO may be the last one)
-      Sound.setIntensity(M.rules.heat ? M.rules.heat(M) : M.ot || M.finale || point ? 2 : Favor.tier >= 3 || (M.mode === 'duel' ? M.score[0] + M.score[1] > 1 : !M.noClock && M.clock < 105) ? 1 : 0, M.ot || (point && M.score[0] === M.score[1]) ? 99 : M.phase === 'play' && !M.noClock && M.clock <= 10 && close ? M.clock : 0);
-      Arena.excite = Math.max(M.phase === 'end' || M.phase === 'celebrate' ? 1 : clamp(0.28 + (M.ot ? 0.35 : 0) + (M.finale ? (close ? 0.3 : 0.15) : 0) + Favor.tier * 0.09, 0, 1), Arena.excite - dt * 0.25);
+      const point = M.mode === 'duel' && Math.max(M.score[0], M.score[1]) >= M.target - 1; M.decide = point || (M.mode === 'duel' && (M.lastFall || M.ot)); // (the next KO may be the last one)
+      Sound.setIntensity(M.rules.heat ? M.rules.heat(M) : M.ot || M.lastFall || M.finale || point ? 2 : Favor.tier >= 3 || (M.mode === 'duel' ? M.score[0] + M.score[1] > 1 : !M.noClock && M.clock < 105) ? 1 : 0, M.ot || M.lastFall || (point && M.score[0] === M.score[1]) ? 99 : M.phase === 'play' && !M.noClock && M.clock <= 10 && close ? M.clock : 0);
+      brink(dt); const hush = M.phase === 'count' && !!M.bill && M.bill.big; HUD.hush(hush ? 1 : M.brink ? 0.85 : M.mode !== 'duel' || M.phase !== 'play' || M.roundT > 0 ? 0 : M.lastFall ? 0.6 : M.clock < 5 ? Math.round((5 - M.clock) * 2.4) / 20 : 0); // (thirty thousand people hold their breath before a round that may be the last; in it they are on their feet)
+      Arena.excite = Math.max(M.phase === 'end' || M.phase === 'celebrate' ? 1 : hush ? 0.1 : M.lastFall && M.phase === 'play' ? 0.95 : clamp(0.28 + (M.ot ? 0.35 : 0) + (point ? 0.2 : 0) + (M.finale ? (close ? 0.3 : 0.15) : 0) + Favor.tier * 0.09, 0, 1), Arena.excite - dt * (hush ? 1.5 : 0.25));
     }
     if (M.paused) { renderRigs(0); if (!School.hold()) Cam.update(0, me, M.lockT, M.lockOn); return; }
     if (M.active && M.view && M.view(dt)) return; // a replay or cut-scene owns this frame
@@ -12364,7 +12617,7 @@ const Match = (() => {
   function koLate(e, leaderBefore) {
     const v = e.v, by = e.by, live = M.phase === 'play' && M.mode !== 'training';
     if (isMe(v)) slainFeel(e);
-    if (by && live && !M.noClock && M.clock <= 15) award(by, 'Clutch', 50);
+    if (by && live && !M.noClock && (M.lastFall || M.clock <= 15)) award(by, 'Clutch', 50);
     const ends = decides(v), lead = Math.sign(M.score[0] - M.score[1]), late = live && !M.noClock && M.clock <= 8 && lead !== 0 && lead !== leaderBefore;
     if ((ends || late || (live && M.mode === 'duel' && !(M.roundT > 0))) && finalBlow(e, ends ? 'match' : late ? 'late' : 'round')) {
       const who = isMe(by) ? 'You beat ' + esc(v.name) : esc(by.name) + ' beats ' + (isMe(v) ? 'you' : esc(v.name));
@@ -12382,7 +12635,7 @@ const Match = (() => {
     const n = Prog.S.stats.matches || 0; let tip = SLAIN_TIPS[kind === 'slam' && M.mutator && M.mutator.id === 'flood' ? 'wave' : kind] || ''; if (tip === QUICK) tip = n < 20 ? QUICK[quickN++ % 2] : '';
     if (by && Math.abs(angDiff(v.yaw, Math.atan2(by.pos.x - v.pos.x, by.pos.z - v.pos.z))) > 2.2) tip = SLAIN_TIPS.behind;
     if (e.kind === 'demo') tip = SLAIN_TIPS.demo;
-    HUD.ann(e.kind === 'demo' ? 'Demolished' : "KO'd", 'red', card ? '' : n < 5 && tip ? esc(tip) : sub, card ? 1 : 2.2, 75); if (!card) { M.lesson = tip; return; } // (a beginner is told what to do about it, everybody else what it was)
+    HUD.ann(e.kind === 'demo' ? 'Demolished' : "KO'd", 'red low', card ? '' : n < 5 && tip ? esc(tip) : sub, card ? 1 : 2.2, 75); if (!card) { M.lesson = tip; return; } // (a beginner is told what to do about it, everybody else what it was)
     HUD.slain(by ? esc(by.name) + ' · ' + esc(kn(kind)) + (last && e.kind !== 'demo' ? ' ' + last.dmg : '') + (M.two ? ' <i class="f2">+2</i>' : '') : 'You fell', tip); slainShown = true;
   }
   function init(sc) {
@@ -12394,7 +12647,7 @@ const Match = (() => {
       if (mine || hurt) HUD.blow(e.v, e.dmg, e.dmg >= 20 || e.crit, hurt);
       if (mine || hurt) FX.shake(hurt ? 0.28 : e.dmg >= 20 ? 0.22 : 0.08);
       Arena.excite = Math.min(1, Arena.excite + 0.02);
-      hitFeel(e, mine, hurt, asp);
+      hitFeel(e, mine, hurt, asp); if (e.a) { M.still = 0; M.urge = false; }
     });
     Bus.on('block', (e) => { FX.guard(e); Sound.S.clang(e.pos, false); hold(e.a, 0.05); hold(e.v, 0.04); blockFeel(e); });
     Bus.on('parry', (e) => {
@@ -12486,7 +12739,7 @@ const Match = (() => {
     Bus.on('ssStrike', (e) => { award(e.a, 'Supersonic Strike', 40); });
   }
   function NAMESHUF() { const a = Prog.NAMES.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return Meta.seat(a, M); } // Meta seats rivals where the enemy team pops its names
-  return Object.assign(M, { RULES, award, hitstop, endMatch, kickoff, beginCount, MT, renderRigs, celebrate, finish, honour, init, queue, start, rematch, update, pause, resume, forfeit, toMenu, startAttract, stopAttract });
+  return Object.assign(M, { RULES, DUEL, award, hitstop, endMatch, pace, kickoff, beginCount, MT, renderRigs, celebrate, finish, honour, init, queue, start, rematch, update, pause, resume, forfeit, toMenu, startAttract, stopAttract });
 })();
 
 // ---------------------------------------------------------------- replay: the last seconds as poses in a ring buffer, played back by a director camera
