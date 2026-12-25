@@ -6,6 +6,7 @@ import { coatMaterials } from './creatures/coat.js';
 import { makeLayout } from './creatures/rig.js';
 import { Animal } from './creatures/animal.js';
 import { KINDS } from './creatures/kinds.js';
+import { groundShade } from './shade.js';
 import bull from './creatures/data/bull.js';
 import cow from './creatures/data/cow.js';
 import calf from './creatures/data/calf.js';
@@ -26,6 +27,7 @@ export function create(G) {
 
   /** Is there water within reach, so that this animal can be seen reflected in it? Looked up now and then. */
   function wet(m) { const t = water.get(m); if (t && G.frame - t.at < 40) return t.on; const e = m.group.matrixWorld.elements, T = G.terrain; let on = false; for (let i = 0; i < 5 && !on; i++) on = T.waterDepthAt(e[12] + (i === 1 ? 7 : i === 2 ? -7 : 0), e[14] + (i === 3 ? 7 : i === 4 ? -7 : 0)) > 0; if (t) { t.at = G.frame; t.on = on; } else water.set(m, { at: G.frame, on }); return on; }
+  groundShade(G).add((ball) => { for (const m of live) m.ground(ball); });
   const home = { delete(m) { live.delete(m); water.delete(m); } };
   return {
     update() { const c = G.camera.position, q = G.quality; for (const m of live) if (m.group.visible) m.stage(c, q, q.reflect > 0 && wet(m)); },

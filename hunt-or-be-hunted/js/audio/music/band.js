@@ -120,15 +120,10 @@ export function createBand(G, A, bank, voices) {
 
   // ---------- the film to send ----------
   let film = false;
-  /** 'run' and 'pickup' start `lead` seconds before the hit, on the turnaround, so that the hit falls where the tune begins again. The first time it does not get to. */
-  B.film = (phase, { lead = 2, full } = {}) => {
-    if (!ctx || (phase === 'end' && !film)) return; const { len, bpm, steps } = T.breakdown, from = len - Math.round((lead * bpm * steps) / 60);
-    if (phase === 'run' || phase === 'pickup') { film = true; key = 0; line.length = 0; news?.stop(0.05); news = null; scrap?.stop(0.05); scrap = null; put('film', T.breakdown, { from, level: phase === 'run' ? 2 : 1, gain: 1.15, out: 0.03, steady: phase === 'pickup' }); }
-    else if (phase === 'cut') main?.stop(0.02);
-    else if (phase === 'drop') put('film', T.breakdown, { level: full ? 4.2 : 3.4, out: 0.01, steady: true });
-    else if (phase === 'land') { main?.stop(0.02); jingle('button', { stop: false, steady: true }); }
-    else if (phase === 'card') { main?.stop(0.1); jingle('film', { stop: false, steady: true }); }
-    else { film = false; main?.stop(0.2); }
+  /** The run-up belongs to hooves and breath, and the first blow falls in silence. The band comes in on the second one, stops dead when he lands, and has nothing to add. */
+  B.film = (phase, full) => {
+    if (!ctx || (phase === 'end' && !film)) return; if (!film) { key = 0; line.length = 0; news?.stop(0.05); news = null; scrap?.stop(0.05); scrap = null; } film = phase !== 'end';
+    if (phase === 'hit') { put('film', T.breakdown, { level: full ? 4.2 : 3.4, out: 0.01, steady: true }); return; } main?.stop(phase === 'land' ? 0.02 : 0.15); if (phase === 'land') jingle('button', { stop: false, steady: true });
   };
 
   // ---------- states ----------

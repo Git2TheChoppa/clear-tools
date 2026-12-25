@@ -20,7 +20,7 @@ function impression(G) { try { const a = G.player.antlers || {}; return engrave(
 
 export async function newspaper(kit, info) {
   const { G } = kit, { run, day, photos = [] } = info; await fontsReady(900); surfaces(); const seed = (hashStr(`${run.name}${run.gen}`) + run.year * 40 + run.season * 7) | 0, moose = G.mayor?.title?.(run) || run.name; const reward = info.bounty?.text || G.wanted?.bounty?.().text || '', today = run.daily ? G.daily.card(run) : null;
-  let photo = info.photo, film = info.film, print = null, sketch = null; const page = () => ({ ...frontPage({ ...info, photo, rng: new RNG(seed) }), ...(info.page || {}) });
+  let photo = info.photo, film = info.film, print = null, sketch = null; const page = () => ({ ...frontPage({ ...info, photo, film, rng: new RNG(seed) }), ...(info.page || {}) });
   const make = () => { let p; try { p = page(); } catch (e) { console.error('[front page]', e); p = { headline: `${moose} at large`, side: [], lead: [] }; } print = printPage(p, { photo: photo?.canvas, drawing: photo ? null : (sketch ??= impression(G)), reward: reward ? `${reward} for ${moose}` : '', next: info.next || (run.daily ? G.daily.tomorrow(run.daily) : null), special: today ? `${today.text}: ${today.title}` : p.special }); };
   make();
   return new Promise((resolve) => {

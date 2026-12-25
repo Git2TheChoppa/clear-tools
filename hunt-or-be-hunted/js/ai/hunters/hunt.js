@@ -11,7 +11,7 @@ const P = (a) => a.H.G.player;
 export function* huh(a) {
   const { H } = a, R = H.G.rng; a.huhT = 7; a.face = 'clue'; a.look = a.clue; a.idle = null; H.speech.line(a, 'huh', 'talk'); yield* hold(R.range(1, 1.5)); if (a.armed && a.nerve > 0.2) a.act = 'aim';
   yield* hold(R.range(0.8, 1.6), () => a.detect < 0.03); a.act = null;
-  if (a.detect > HUH && a.nerve > 0.15) return void a.go('search'); yield* scan(a, 1.4); if (a.detect < HUH) H.speech.line(a, 'nothing', 'mutter', { prio: 30 }); a.huhT = 5;
+  if (a.detect > HUH && a.nerve > 0.15 && !a.trip) return void a.go('search'); yield* scan(a, 1.4); if (a.detect < HUH) H.speech.line(a, 'nothing', 'mutter', { prio: 30 }); a.huhT = 5;
 }
 
 /** Go and look. If there is only a suspiciously warm tree there, walk past it. */

@@ -7,6 +7,8 @@ import { RNG } from './math.js';
 export const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const v4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new Float32Array([a, b, c, d]) });
 
+const told = new Set();
+
 export const G = {
   THREE, params, dev: params.has('dev'),
   state: 'boot',               // boot | title | play | modal | mounted
@@ -16,6 +18,7 @@ export const G = {
   rng: new RNG(params.get('seed') || (Date.now() & 0xffffff)),
   actors: [],                  // every living thing except the player
   failed: [],                  // module names that fell back to a stub
+  errors: {},                  // how often each part of the game has thrown since the start
 
   // Global shader uniforms. All are vec4 backed by Float32Array, so three clones them BY REFERENCE into every
   // built-in material (see render/globals.js). In GLSL just declare e.g. `uniform vec4 uWind;`
@@ -41,6 +44,9 @@ export const G = {
   removeActor(a) { const i = this.actors.indexOf(a); if (i >= 0) this.actors.splice(i, 1); a.removed = true; a.dispose?.(); },
   near(x, z, r, filter) { const out = []; for (const a of this.actors) { const d = Math.hypot(a.pos.x - x, a.pos.z - z); if (d <= r && (!filter || filter(a))) out.push(a); } return out; },
 
+  /** Something threw. The game goes on without it. Each message is printed once and counted after that: sixty a second would bury everything else. */
+  fault(part, e) { this.errors[part] = (this.errors[part] || 0) + 1; const s = `[${part}] ${e?.message || e}`; if (told.has(s) || told.size > 60) return; told.add(s); console.error(`[${part}]`, e); },
+
   /** Slow motion: drop to `scale` for `hold` real seconds, then ease back over `ease` real seconds. */
   slowmo(scale = 0.25, hold = 0.35, ease = 0.6) { this._slow = { scale, hold, ease, t: 0 }; },
   /** Freeze the simulation for a few real milliseconds. Sells impacts. */
@@ -50,4 +56,5 @@ export const G = {
   narrate(text, opts = {}) { this.events.emit('narrate', { text, ...opts }); },
   toast(text, opts = {}) { this.events.emit('toast', { text, ...opts }); },
 };
+G.events.fault = (type, e) => G.fault('event ' + type, e);
 export { THREE };

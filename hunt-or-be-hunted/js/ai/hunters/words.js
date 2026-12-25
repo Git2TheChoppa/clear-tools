@@ -18,6 +18,7 @@ export const WORDS = {
     whistle: ['*whistling*', '*whistling, badly*'],
     snore: ['Zzz.', 'Zzz... five more minutes.', 'Zzz... objection...'],
     map: ['We are here. No. Here.', 'That blue bit is the lake. Or a stain.', 'It says you are here. How does it know?', 'North is up. So we go up.'],
+    fish: ['Worms, eleven dollars. Fish, zero dollars.', 'They know I am here.', 'This is still hunting. It is wet hunting.', 'The fish finder found the fish. The fish left.', 'I told her I was hunting. I told him I was sick.', 'Nothing out here but me and the lake.'],
     bush: ['Got one! A real one!', 'Me and a wild moose. Very wild. Very leafy.', 'He is camouflaged. Look how good he is.'],
     orange: ['Careful. That one is wearing orange.', 'He has the hat. Is he one of ours?'],
     // --- shooting ---
@@ -36,6 +37,7 @@ export const WORDS = {
     big: ['I AM A BEAR!', 'I am very LARGE!', 'The video said look big!', 'BOO! ...Boo?'],
     hide: ['Take HIM! He is slower!', 'Not me! HIM!', 'He has a family! Sort of!'],
     cower: ['I am a rock. I am a rock.', 'Not the hat.', 'Can we talk about this?'],
+    cornered: ['Water. Water. Moose.', 'There is nowhere to go. I picked it for that.', 'I just bought these boots.', 'Okay. In I go, then.'],
     trapped: ['WHOSE IS THIS? WHOSE IS THIS?', 'My good boot!', 'Who leaves these LYING around?'],
     please: ['No. No no no. We did this.', 'I am leaving. LOOK. I am leaving.', 'You already got me! It counted!', 'Not the back. Any side but the back.'],
     shove: ['Excuse ME.', 'Oof. Watch it.', 'Personal space!'],

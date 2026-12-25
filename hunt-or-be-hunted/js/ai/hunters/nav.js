@@ -1,6 +1,7 @@
 // Finding the way. A coarse cost grid over the whole valley for long walks (round the lake, over the bridge), and a fan of
 // feelers for the next few steps (round the tree).
-import { wrapPi, dist2, fwdX, fwdZ } from '../../core/math.js';
+import { clamp, wrapPi, dist2, fwdX, fwdZ } from '../../core/math.js';
+import { PLACES } from '../../world/layout.js';
 
 const CELL = 8, N = 130, HALF = (N * CELL) / 2;
 const TOO_DEEP = 1.15;                                   // metres of water at which people turn back
@@ -49,6 +50,25 @@ export function createNav(G) {
     return out;
   }
 
+  // ---- the dock ----
+  // Far too narrow for the grid: people get on and off by the shore end and walk down the middle.
+  const { x: QX, z: QZ } = PLACES.dock, GATE = { x: QX, z: QZ - 2.5 }, HEAD = { x: QX, z: QZ - 19.4 }; let planks = 0;
+  /** Is there a dock at all? Its height is remembered, because the boards stop counting as ground while you swim under them. */
+  const docked = () => (planks = Math.max(planks, T.heightAt(HEAD.x, HEAD.z))) > 0.3;
+  const onDock = (x, z) => Math.abs(x - QX) < 2.6 && z < QZ - 5 && z > QZ - 21.6;
+  /** Out where a step aside is a step into the lake. */
+  const cornered = (x, z) => onDock(x, z) && z < QZ - 12.5;
+  /** Nobody aims for a spot beside the planks. */
+  const boards = (x, z) => (onDock(x, z) ? QX + clamp(x - QX, z < QZ - 18.4 ? -1.9 : -0.6, z < QZ - 18.4 ? 1.9 : 0.6) : x);
+  /** The next point of a walk from p to g that starts or ends on the planks. null if the dock has nothing to do with it. */
+  function pier(p, g) {
+    const on = onDock(p.x, p.z), to = onDock(g.x, g.z); if (!on && !to) return null;
+    const mid = Math.abs(p.x - QX) < 0.7, out = p.z < QZ - 18.6, far = g.z < QZ - 18.4; if (!on && !(mid && Math.abs(p.z - GATE.z) < 3.4)) return GATE;
+    if (!to) return out && !mid ? HEAD : GATE; return out === far ? g : far || !mid ? HEAD : g;
+  }
+  /** What is underfoot. */
+  const ground = (x, z, y) => { const h = T.heightAt(x, z); return y > planks - 0.4 && h < planks - 0.5 && docked() && onDock(x, z) && (Math.abs(x - QX) < 0.95 || z < QZ - 18.4 && Math.abs(x - QX) < 2.3) ? planks : h; };
+
   // ---- feelers ----
   const solid = (x, z, r) => { near.length = 0; G.colliders.query(x, z, r, near); for (const it of near) if (!it.soft) return true; return false; };
   /** A heading close to `want` that does not walk into a trunk, a truck or the lake. `side` is the way this person prefers to pass things. */
@@ -73,5 +93,5 @@ export function createNav(G) {
   const dry = (x, z) => ring(x, z, 160, (px, pz) => T.waterDepthAt(px, pz) < 0.3 && cost[col(pz) * N + col(px)] > 0) || { x: 0, z: -110 };
   /** A dry place to stand with water in front of it: {x, z, wx, wz}. */
   function shore(x, z) { const w = ring(x, z, 34, (px, pz) => T.waterDepthAt(px, pz) > 0.5); if (!w) return null; const l = dist2(x, z, w.x, w.z) || 1; for (let d = 1; d < 14; d++) { const px = w.x + ((x - w.x) / l) * d, pz = w.z + ((z - w.z) / l) * d; if (T.waterDepthAt(px, pz) < 0.05) return { x: px, z: pz, wx: w.x, wz: w.z }; } return null; }
-  return { open, route, steer, solid, spot, dry, shore };
+  return { GATE, HEAD, open, route, steer, solid, spot, dry, shore, docked, onDock, cornered, boards, pier, ground };
 }

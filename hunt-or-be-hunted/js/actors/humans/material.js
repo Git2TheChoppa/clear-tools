@@ -127,7 +127,7 @@ const LIGHT = /* glsl */`
   sun = directLight.color; L = directLight.direction;
   #endif
   float nl = dot(N, L); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directDiffuse *= mix(1.0, ao, 0.45); reflectedLight.directSpecular *= ao;
-  vec3 add = vec3(0.0);
+  vec3 add = vec3(0.0); reflectedLight.indirectDiffuse *= 1.0 + gSkin * vec3(0.85, 0.5, 0.36); // skin passes daylight on, so a face in the shade is dim but never black
   if (gSkin > 0.0) { float w = max(0.0, (nl + 0.28) / 1.28) - max(nl, 0.0); add += gScatter * vec3(1.0, 0.38, 0.22) * sun * w * 0.45 * ao * 0.3183; }
   if (gFuzz > 0.0) { float r = pow(1.0 - nv, 3.0); add += (gScatter + 0.035) * r * gFuzz * (sun * max(0.0, nl * 0.5 + 0.5) + amb * 1.3) * 0.42 * ao; }
   if (gHair > 0.0) { vec3 T = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz + N * 0.12), H = normalize(L + V); float th = dot(T, H), s = sqrt(max(0.0, 1.0 - th * th)); add += (gScatter * 1.6 + 0.02) * sun * pow(s, 34.0) * max(0.0, nl + 0.25) * 0.55 * ao; add += gScatter * sun * pow(1.0 - nv, 2.0) * max(0.0, dot(-V, L)) * 0.9; }

@@ -15,9 +15,9 @@ export function buffers() {
   }
   const A = (a, n, norm) => new THREE.BufferAttribute(a, n, norm), attrs = { position: A(pos, 3), normal: A(nor, 4, true), aMat: A(mat, 4), skinIndex: A(si, 4), skinWeight: A(sw, 4, true) }; MORPHS.forEach((m, j) => { attrs['m' + j] = A(mp[j], 4, true); attrs['n' + j] = A(mn[j], 4, true); }); return (shared = { attrs, pieces, count: N });
 }
-/** Geometry for a list of 'piece' or 'piece.part' names at one LOD. Shares every vertex buffer; only the index list is its own. */
+/** Geometry for a list of 'piece' or 'piece.part' names at one LOD. '~piece' is the same turned inside out: the lining of something one can look into. Shares every vertex buffer; only the index list is its own. */
 export function assemble(list, lod) {
-  const { attrs, pieces } = buffers(), src = []; let n = 0; for (const name of list) { const [p, part = 'main'] = name.split('.'), l = pieces[p]?.[part]; if (!l) continue; const a = l[Math.min(lod, l.length - 1)]; src.push(a); n += a.length; } const idx = new Uint16Array(n); let o = 0; for (const a of src) { idx.set(a, o); o += a.length; }
+  const { attrs, pieces } = buffers(), src = []; let n = 0; for (const name of list) { const inside = name[0] === '~', [p, part = 'main'] = name.slice(inside).split('.'), l = pieces[p]?.[part]; if (!l) continue; const a = l[Math.min(lod, l.length - 1)]; src.push(inside ? a.map((_, i) => a[i + [0, 1, -1][i % 3]]) : a); n += a.length; } const idx = new Uint16Array(n); let o = 0; for (const a of src) { idx.set(a, o); o += a.length; }
   const g = new THREE.BufferGeometry(); for (const k in attrs) g.setAttribute(k, attrs[k]); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
 }
 /** Free one assembled geometry without touching the shared buffers. */

@@ -29,7 +29,10 @@ export const type = {
         // The trail is getting very fresh indeed, and it comes from the wrong side.
         const close = a.dist < 8 && a.detect < 0.3; warm = close ? warm + 1 : 0; if (warm === 2) { a.act = 'kneel'; H.speech.line(a, 'behind', 'talk', { prio: 60 }); yield* hold(2.4); a.act = null; }
         if (a.dist > 14 && a.dist < 120 && spare(a)) yield* lay(a, 2.2);
-        const i = H.trail.indexOf(p); p = i < 0 ? null : H.trail[i + 1]; if (p && G.time - p.t < 3) { a.look = null; a.act = 'kneel'; yield* hold(2); a.act = null; p = null; }
+        const i = H.trail.indexOf(p), q = i < 0 ? null : H.trail[i + 1];
+        // The prints stop at the lake and go on somewhere else.
+        if (q && dist2(q.x, q.z, p.x, p.z) > 7 && G.terrain.waterDepthAt((p.x + q.x) / 2, (p.z + q.z) / 2) > 0.3) { a.act = 'binoculars'; H.speech.line(a, 'water', 'talk', { delay: 0.8 }); yield* hold(3.2); a.act = null; }
+        p = q; if (p && G.time - p.t < 3) { a.look = null; a.act = 'kneel'; yield* hold(2); a.act = null; p = null; }
       } a.look = null; yield* hold(0.3);
     }
   },

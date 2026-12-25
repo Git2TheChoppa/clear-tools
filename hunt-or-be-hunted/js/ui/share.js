@@ -20,7 +20,7 @@ export const toBlob = (canvas, type = 'image/png', q) => new Promise((ok, no) =>
 export function viewer(kit, blob, { alt = '', note = true } = {}) {
   const url = URL.createObjectURL(blob), film = blob.type.startsWith('video'), touch = kit.G.input.device === 'touch';
   const pic = film ? el('video.keep', { src: url, controls: true, loop: true, autoplay: true, playsinline: true, 'aria-label': alt }) : el('img.keep', { src: url, alt }); if (film) pic.muted = true;
-  const back = el('button.btn', { type: 'button', onclick: () => leave() }, 'Done'), node = el('div.viewer', el('div.scroll', pic), el('footer', note ? el('p', touch ? 'Press and hold the picture to save it' : 'Right-click the picture to save it') : null, back));
+  const back = el('button.btn', { type: 'button', onclick: () => leave() }, 'Done'), node = el('div.viewer', el('div.scroll', pic), el('footer', note ? el('p', `${touch ? 'Press and hold' : 'Right-click'} the ${film ? 'video' : 'picture'} to save it`) : null, back));
   const close = kit.screens.show({ node, first: back, back: () => leave() }); const leave = () => { close(); setTimeout(() => URL.revokeObjectURL(url), 4000); }; return leave;
 }
 /** Save a canvas or blob under a name. btn gets the answer. */

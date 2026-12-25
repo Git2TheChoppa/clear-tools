@@ -13,7 +13,7 @@ export function create(G) {
   const screens = createScreens(G, modals), kit = { G, screens, hud, root }; let dev = '', fadeTo = 0, fadeV = 0, fadeR = 9, inked = 0, failed = 0, sized = false;
 
   function size() {
-    const w = innerWidth || 1280, h = innerHeight || 720, thumbs = G.input.device === 'touch', em = clamp(w * 0.005 + h * 0.0135, thumbs ? 15 : 13, 30), tight = thumbs || h < 480 || w < em * 72; root.style.fontSize = em.toFixed(2) + 'px'; cls(root, 'tight', tight); cls(root, 'tall', h >= 480 && (w < h * 0.9 || w < em * 60)); cls(root, 'short', h < 480); cls(root, 'small', w < 560); G.width ||= w; G.height ||= h; sized = true; hud.size(em, w, h, tight);
+    const w = innerWidth || 1280, h = innerHeight || 720, thumbs = G.input.device === 'touch', em = clamp(w * 0.005 + h * 0.0135, thumbs ? 15 : 13, 30), tight = thumbs || h < 480 || w < em * 72; root.style.fontSize = em.toFixed(2) + 'px'; cls(root, 'tight', tight); cls(root, 'tall', h >= 480 && (w < h * 0.9 || w < em * 60)); cls(root, 'short', h < 480); cls(root, 'small', w < 560); G.width ||= w; G.height ||= h; sized = true; hud.size(em, w, h);
   }
   addEventListener('resize', size); size(); document.fonts?.ready?.then(size);
   root.addEventListener('contextmenu', (e) => { if (!e.target.closest?.('.keep')) e.preventDefault(); });

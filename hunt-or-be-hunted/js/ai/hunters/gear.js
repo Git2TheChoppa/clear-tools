@@ -58,14 +58,14 @@ export function createGear(H) {
 
     // ---- headlamps ----
     beam() {
-      beamGeo ??= (() => { const g = tube(0.04, 1.9, 11, 18, true); g.translate(0, -5.5, 0); g.rotateX(Math.PI / 2 - 0.09); return g; })();
-      beamMat ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float l; varying float e; void main(){ l = -position.z / 11.0; vec4 v = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); e = abs(dot(n, normalize(-v.xyz))); gl_Position = projectionMatrix * v; }', fragmentShader: 'uniform float k; varying float l; varying float e; void main(){ float a = pow(1.0 - clamp(l, 0.0, 1.0), 2.2) * e * e * k; gl_FragColor = vec4(vec3(1.0, 0.93, 0.78) * a, a); }' });
+      beamGeo ??= (() => { const g = tube(0.04, 1.9, 11, 18, true); g.translate(0, -5.5, 0); g.rotateX(Math.PI / 2); return g; })();
+      beamMat ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float l; varying float e; void main(){ l = -position.z / 11.0; vec4 v = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); e = abs(dot(n, normalize(-v.xyz))); gl_Position = projectionMatrix * v; }', fragmentShader: 'uniform float k; varying float l; varying float e; void main(){ float a = pow(1.0 - clamp(l, 0.0, 1.0), 2.4) * e * e * e * k; gl_FragColor = vec4(vec3(1.0, 0.93, 0.78) * a, 1.0); }' });
       const m = new THREE.Mesh(beamGeo, beamMat); m.frustumCulled = true; m.renderOrder = 5; return m;
     },
 
     update(dt) {
       for (let i = loose.length - 1; i >= 0; i--) { const it = loose[i]; it.t += dt; if (!it.body.settled || it.t < 0.2) it.body.pose(it.mesh); if (it.t > LIFE) { it.mesh.scale.multiplyScalar(Math.exp(-6 * dt)); if (it.mesh.scale.x < 0.05) drop(i); } }
-      for (let i = traps.length - 1; i >= 0; i--) stepTrap(traps[i], dt, i); for (const d of drones) fly(d, dt); if (beamMat) beamMat.uniforms.k.value = 0.16 * clamp((G.env.night - 0.35) * 2.2);
+      for (let i = traps.length - 1; i >= 0; i--) stepTrap(traps[i], dt, i); for (const d of drones) fly(d, dt); if (beamMat) beamMat.uniforms.k.value = 0.1 * clamp((G.env.night - 0.35) * 2.2);
     },
     clear() { while (loose.length) drop(0); while (traps.length) removeTrap(0); for (const d of drones) land(d); },
   };

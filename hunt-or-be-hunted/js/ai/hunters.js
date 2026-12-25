@@ -1,7 +1,7 @@
 // The people of the valley. They are the ball, the audience and the threat.
 //   perception.js what they notice · calm.js lives before that · hunt.js what they do about it · charge.js when you come at them
 //   shooting.js fair guns · aftermath.js the flight and the walk home · speech.js one voice at a time · types/ who is who
-import { dist2 } from '../core/math.js';
+import { dist2, yawTo, wrapPi } from '../core/math.js';
 import { person } from '../content/hunters.js';
 import { createNav } from './hunters/nav.js';
 import { createSpeech } from './hunters/speech.js';
@@ -62,6 +62,13 @@ export function create(G) {
     if ((H.brushT -= dt) > 0 || !isTree(G)) return; H.brushT = 1; const a = list.filter((q) => q.alive && q.stage === 'calm' && !q.errand && !q.type.busy && !q.oblivious && !q.asleep && q.detect < 0.18 && q.dist > 4 && q.dist < 60 && !H.leader(q)).sort((p, q) => p.dist - q.dist)[0]; if (!a) return; H.brushT = 25; a.errand = 'brush';
   }
 
+  /** Come anywhere near the dock and somebody who told his wife he was hunting is sitting at the end of it. Nobody saw him get there. */
+  let fished = false, askT = 0;
+  function outing(dt) {
+    if (fished || (askT -= dt) > 0) return; askT = 1.5; const { HEAD, docked } = H.nav, d = dist2(P.pos.x, P.pos.z, HEAD.x, HEAD.z); if (d < 60 || d > 175 || G.env.season === 1 || G.env.night > 0.3 || !docked() || (d < 140 && Math.abs(wrapPi(yawTo(P.pos.x, P.pos.z, HEAD.x, HEAD.z) - P.yaw)) < 0.9)) return;
+    const a = list.find((q) => q.alive && q.type.social && q.stage === 'calm' && !q.oblivious && !q.opts.avenge && q.squad !== 9 && q.dist > 90 && !H.leader(q) && !H.guns.onScreen(q)); if (!a) return; fished = true; for (const q of H.party(a)) { q.trip = 'new'; q.go('calm'); }
+  }
+
   /** Where you have been lately, one point every couple of metres. Trackers read it. */
   function leaveTrail() { const t = H.trail, q = t[t.length - 1]; if (q && dist2(q.x, q.z, P.pos.x, P.pos.z) < 2.2) { q.t = G.time; return; } if (P.grounded && P.swim < 0.3) t.push({ x: P.pos.x, z: P.pos.z, t: G.time }); if (t.length > 170) t.splice(0, 20); }
 
@@ -74,8 +81,8 @@ export function create(G) {
     spawn(def, o = {}) { const a = H.extra(cast(def, o.name), o); list.push(a); return a; },
     /** Tell somebody roughly where the moose is. */
     hint(a, x, z) { a.hunch ??= { x, z }; a.hunch.x = x; a.hunch.z = z; },
-    clear() { for (const a of H.people.slice()) G.removeActor(a); H.speech.clear(); H.guns.clear(); H.gear.clear(); panic.clear(); for (const p of [...H.placed]) H.unplace(p); H.charge = null; H.brushT = 8; H.watcher = null; list.length = H.trail.length = 0; },
-    update(dt) { if (!(dt > 0)) return; H.routes = 1; leaveTrail(); panic.update(); H.gear.update(dt); H.speech.update(dt); errands(dt); },
+    clear() { for (const a of H.people.slice()) G.removeActor(a); H.speech.clear(); H.guns.clear(); H.gear.clear(); panic.clear(); for (const p of [...H.placed]) H.unplace(p); H.charge = null; H.brushT = 8; H.watcher = null; fished = false; list.length = H.trail.length = 0; },
+    update(dt) { if (!(dt > 0)) return; H.routes = 1; leaveTrail(); panic.update(); H.gear.update(dt); H.speech.update(dt); errands(dt); outing(dt); },
   };
   return api;
 }

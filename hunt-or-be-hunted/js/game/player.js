@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, dampAngle, smooth, wrapPi, noise2, fwdX, fwdZ, TAU } from '../core/math.js';
 
 const EYE = 2.18, GRAV = 13.5;
+export const KNEE = 0.95; // logs, stumps and stones up to here he just steps over
 export function createPlayer(G) {
   const P = {
     kind: 'player', faction: 'moose', name: 'Bartholomoose', pos: new THREE.Vector3(-122, 0, -88), vel: new THREE.Vector3(), yaw: 0, pitch: 0, eye: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1),
@@ -15,23 +16,29 @@ export function createPlayer(G) {
     /** Set by the calendar/progression each time something changes. All multiplicative unless named +. */
     mods: null,
   };
-  const cam = G.camera; let shakeA = 0, shakeT = 0, shakeD = 1, bobY = 0, eyeY = EYE, roll = 0, fov = 78, kickP = 0, kickY = 0, track = null, fallV = 0, landDip = 0;
+  const cam = G.camera; let shakeA = 0, shakeT = 0, shakeD = 1, bobY = 0, eyeY = EYE, roll = 0, fov = 78, kickP = 0, kickY = 0, track = null, zoom = 0, fallV = 0, landDip = 0, asked = false, over = false;
   const q = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  let alarm = -99, heard = -99; G.events.on('bullet:fire', ({ by }) => { if (by === P) return; if (G.time - heard > 15) alarm = G.time; heard = G.time; }); // the first and the latest shot of this encounter
 
   P.addShake = (a, d = 0.4) => { a *= G.save.data.settings.shakes; if (a > shakeA * (1 - shakeT / shakeD)) { shakeA = a; shakeD = d; shakeT = 0; } };
   P.recoil = (p, y = 0) => { kickP += p; kickY += y; };
-  P.trackBody = (body, t = 1.6) => { track = { body, t }; };
+  /** Follow somebody through the air with your eyes until shortly after he is down, then look level again. Looking around yourself ends it. */
+  P.trackBody = (body) => { track = { body, t: 9, own: 0, frame: 0, level: track ? track.level : clamp(P.pitch, -0.12, 0.08) }; };
   P.teleport = (x, z, yaw = P.yaw) => { P.pos.set(x, G.terrain.heightAt(x, z), z); P.vel.set(0, 0, 0); P.vy = 0; P.yaw = yaw; P.pitch = 0; P.charging = P.winding = false; P.windup = 0; eyeY = EYE * P.scale; P._sync(0); };
   P.heal = (n) => { P.hp = Math.min(P.maxHp, P.hp + n); };
   P.hurt = (dmg, { from, by, kind = 'bullet' } = {}) => {
-    if (!P.alive || P.god || P.locked?.immune) return 0; dmg *= P.mods?.armor ?? 1; const before = P.hp;
-    if (before > 34 && dmg >= before) dmg = before - 6;                         // the first "killing" blow only nearly kills you
+    if (!P.alive || P.god || P.locked?.immune) return 0; dmg *= P.mods?.armor ?? 1; const before = P.hp, shot = kind === 'bullet' || kind === 'arrow';
+    if (!G.save.data.records.days) dmg *= 0.55;                                 // nobody should end up on a wall before he has lived through one day
+    if (shot && G.time - P.lastHurt < 1.2) dmg *= 0.5;                          // two at once
+    if (dmg >= before && (before > 34 || (shot && G.time - alarm < 7))) dmg = Math.max(0, before - 6); // the first "killing" blow only nearly kills you, and no bullet does until you have had 7 s to do something about the shooting
     P.hp = Math.max(0, P.hp - dmg); P.lastHurt = G.time; P.hurtDir = from ? Math.atan2(-(from.x - P.pos.x), -(from.z - P.pos.z)) : null; const s = clamp(dmg / 34, 0.35, 1.5);
     P.addShake(0.8 * s, 0.45); P.recoil(-0.05 * s, (P.hurtDir === null ? 0 : Math.sin(wrapPi(P.hurtDir - P.yaw))) * 0.09 * s); G.post.fx.hurt = Math.min(1, G.post.fx.hurt + 0.55 * s); G.hitstop(45);
     G.events.emit('player:hurt', { dmg, from, by, kind, dir: P.hurtDir }); if (P.hp <= 0) { P.alive = false; P.charging = P.winding = false; G.events.emit('player:death', { by, kind }); } return dmg;
   };
-  P.startCharge = (power) => {
-    if (P.locked || P.stun > 0 || P.swim > 0.5) return; const m = P.mods; P.charging = true; P.chargeT = 0; P.chargePower = power; P.chargeDur = lerp(1.15, 2.7, power) * m.chargeTime; P.chargeSpeed = lerp(11, 15.8, power) * m.chargeSpeed; P.chargeYaw = P.yaw; P.chargeHits = 0; P.windup = 0; P.winding = false; P.stamina -= 16 * m.stamina; P.recoil(0.05); G.events.emit('player:charge:start', { power });
+  /** held = by holding and letting go, not by a click at a gallop */
+  P.startCharge = (power, held = false) => {
+    if (P.locked || P.stun > 0 || P.swim > 0.5) return; const m = P.mods, run = G.combat.runUp(power); P.charging = true; P.chargeT = 0; P.chargePower = power = run.power; P.chargeSpeed = lerp(11, 15.8, power) * m.chargeSpeed; P.chargeDur = Math.max(lerp(1.15, 2.7, power) * m.chargeTime, run.far / P.chargeSpeed); P.chargeYaw = P.yaw; P.chargeHits = 0; P.windup = 0; P.winding = false; P.stamina -= 16 * m.stamina; P.recoil(0.05); G.events.emit('player:charge:start', { power, held });
   };
   P.endCharge = (why = 'done') => { if (!P.charging) return; P.charging = false; P.chargeCool = 0.35; G.events.emit('player:charge:end', { why, hits: P.chargeHits }); };
   /** Stop dead against something solid. */
@@ -51,11 +58,13 @@ export function createPlayer(G) {
     const slow = P.effects.slow > 0 ? 0.55 : 1;
     // --- charge / attack ---
     P.swipeT = Math.max(0, P.swipeT - dt); P.kickT = Math.max(0, P.kickT - dt); P.bellowT = Math.max(0, P.bellowT - dt); P.chargeCool = Math.max(0, (P.chargeCool || 0) - dt);
+    // A press while he cannot act yet waits for as long as the button stays down
+    if (live && I.pressed('attack')) { P.pressAt = G.real; asked = true; } else if (!live || (!I.down('attack') && G.real - P.pressAt > 0.2)) asked = false;
     if (live && P.stun <= 0 && P.swim < 0.5) {
-      if (I.pressed('attack')) { P.pressAt = G.real; if (!P.charging && P.chargeCool <= 0) { if (P.speed > 8.2 && P.stamina > 12) P.startCharge(0.72); else { P.winding = true; P.windup = 0.001; } } }
+      if (asked && !P.charging && !P.winding && P.chargeCool <= 0) { asked = false; if (P.speed > 8.2 && P.stamina > 12) P.startCharge(0.72); else { P.winding = true; P.windup = 0.001; } }
       if (P.winding) {
         if (I.down('attack')) { const w0 = P.windup; P.windup = Math.min(1, P.windup + (dt / 0.8) * m.windup); if (w0 < 0.5 && P.windup >= 0.5) G.events.emit('player:paw'); if (w0 < 1 && P.windup >= 1) G.events.emit('player:ready'); }
-        else { const w = P.windup; P.winding = false; P.windup = 0; if (w < 0.2) { if (P.swipeT <= 0) { P.swipeT = 0.5; P.swipeSide *= -1; P.recoil(0.02, 0.05 * P.swipeSide); G.events.emit('player:swipe', { side: P.swipeSide }); } } else if (P.stamina > 8) P.startCharge(smooth(0.1, 1, w)); }
+        else { const w = P.windup; P.winding = false; P.windup = 0; if ((w < 0.2 && !G.combat.eager()) || P.stamina <= 8) { if (P.swipeT <= 0) { P.swipeT = 0.5; P.swipeSide *= -1; P.recoil(0.02, 0.05 * P.swipeSide); G.events.emit('player:swipe', { side: P.swipeSide }); } } else P.startCharge(smooth(0.1, 1, w), w >= 0.2); }
       }
       if (I.pressed('kick') && P.kickT <= 0 && !P.charging) { P.kickT = 0.85; P.recoil(-0.14); P.addShake(0.35, 0.25); G.events.emit('player:kick'); }
       if (I.pressed('bellow') && P.bellowT <= 0) { P.bellowT = 3.2; G.events.emit('player:bellow'); }
@@ -69,7 +78,7 @@ export function createPlayer(G) {
     let top = P.galloping ? 10.6 * m.speed : P.sneaking ? 1.5 : 5.0 * lerp(1, m.speed, 0.5); if (P.winding) top = Math.min(top, 1.6); if (P.sniff > 0.3) top = Math.min(top, 2.6); if (P.swim > 0.5) top = 3.3 * m.swim; else top *= 1 - 0.45 * wade; top *= slow; if (P.exhausted) top = Math.min(top, 4.2);
     const fx = fwdX(P.yaw), fz = fwdZ(P.yaw), rx = -fz, rz = fx; let tx = 0, tz = 0;
     if (P.charging) {
-      P.chargeT += dt; const steer = (1.5 + 0.6 * (1 - P.chargePower)) * m.steer; P.chargeYaw += clamp(wrapPi(P.yaw - P.chargeYaw), -steer * dt, steer * dt); const k = Math.min(1, P.chargeT / 0.22), s = P.chargeSpeed * k * (1 - 0.5 * wade) * slow; tx = fwdX(P.chargeYaw) * s; tz = fwdZ(P.chargeYaw) * s; P.stamina -= 11 * m.stamina * dt;
+      P.chargeT += dt; const steer = (1.5 + 0.6 * (1 - P.chargePower)) * m.steer; const pull = G.combat.pull(P.yaw); if (pull.lead) P.yaw = wrapPi(P.yaw + pull.off * Math.min(1, dt * 2.5)); P.chargeYaw += clamp(wrapPi(P.yaw + pull.off - P.chargeYaw), -steer * dt, steer * dt); const k = Math.min(1, P.chargeT / 0.22), s = P.chargeSpeed * k * (1 - 0.5 * wade) * slow; tx = fwdX(P.chargeYaw) * s; tz = fwdZ(P.chargeYaw) * s; P.stamina -= 11 * m.stamina * dt;
       if (P.chargeT > P.chargeDur || P.swim > 0.5) P.endCharge();
     } else { const sx = mx * 0.68, sy = my < 0 ? my * 0.5 : my; tx = (fx * sy + rx * sx) * top; tz = (fz * sy + rz * sx) * top; }
     const acc = P.charging ? 9 : !P.grounded ? 1.2 : want > 0.05 ? 5.2 : 7.5; P.vel.x = damp(P.vel.x, tx, acc, dt); P.vel.z = damp(P.vel.z, tz, acc, dt);
@@ -77,7 +86,8 @@ export function createPlayer(G) {
     if (!L?.move) {
       const n = T.normalAt(P.pos.x, P.pos.z, T._n); const up = -(P.vel.x * n.x + P.vel.z * n.z); const grade = clamp(up * 0.09, -0.15, 0.6); const steep = n.y < 0.62 ? 1 : 0;
       P.pos.x += P.vel.x * (1 - Math.max(0, grade)) * dt; P.pos.z += P.vel.z * (1 - Math.max(0, grade)) * dt; if (steep) { P.pos.x += n.x * 6 * dt; P.pos.z += n.z * 6 * dt; }
-      const hit = G.colliders.resolve(P.pos, P.radius); if (hit) G.combat?.playerBump(hit, dt);
+      const low = G.combat.hurdle(); if (low && !over && P.grounded) { P.vy = 1.2 + 0.12 * P.speed; P.grounded = false; } over = low;
+      const hit = G.colliders.resolve(P.pos, P.radius, { feet: P.pos.y + (low ? KNEE : 0) }); if (hit) G.combat.playerBump(hit, dt);
       const rad = Math.hypot(P.pos.x, P.pos.z), R = 455; if (rad > R) { P.pos.x *= R / rad; P.pos.z *= R / rad; }
     }
     P.speed = Math.hypot(P.vel.x, P.vel.z);
@@ -105,6 +115,13 @@ export function createPlayer(G) {
   };
   function step(beat, running) { const T = G.terrain, side = beat < 0.2 || beat === 0.5 ? 1 : -1; const s = T.surfaceAt(P.pos.x, P.pos.z, G.env.snowCover); const loud = P.noise; G.events.emit('player:step', { x: P.pos.x + -fwdZ(P.yaw) * 0.28 * side, z: P.pos.z + fwdX(P.yaw) * 0.28 * side, surface: s, loud, running, yaw: P.charging ? P.chargeYaw : P.yaw }); if (P.charging) P.addShake(0.16, 0.16); }
 
+  /** One frame of watching a body fly. The number hangs in the upper third, so he belongs a little below the middle. */
+  function follow(r) {
+    const b = track.body, x = b.com.x - P.pos.x, y = b.com.y - P.eye.y, z = b.com.z - P.pos.z, d = Math.hypot(x, z), k = 1 - Math.exp(-6.5 * r), I = G.input.look; track.t = !b.airborne && b.age > 0.3 ? Math.min(track.t, 0.9) - r : track.t - r; track.own = Math.max(0, track.own + Math.abs(I.x) + Math.abs(I.y) - 0.3 * r);
+    if (track.own > 0.4) track = null;
+    else if (track.t > 0) { if (d > 1.2) P.yaw = wrapPi(P.yaw + clamp(wrapPi(Math.atan2(-x, -z) - P.yaw) * k, -3.6 * r, 3.6 * r)); const want = clamp(Math.atan2(y, d) + Math.atan(0.16 * Math.tan(cam.fov * 0.00873)), -0.35, 0.95); P.pitch += clamp((want - P.pitch) * k, -2.8 * r, 2.8 * r); zoom = damp(zoom, 78 - clamp(Math.atan(15 / d) * 114.6, 44, 78), 2.6, r); }
+    else { P.pitch = damp(P.pitch, track.level, 4, r); if (Math.abs(P.pitch - track.level) < 0.01) track = null; }
+  }
   /** Place the camera from the body. Runs even when the sim is paused so menus over gameplay look alive. */
   P._sync = (dt) => {
     const S = G.save.data.settings, L = P.locked; const sp = Math.min(1, P.speed / 11), ph = P.gait * TAU;
@@ -114,12 +131,12 @@ export function createPlayer(G) {
     P.eye.set(P.pos.x, P.pos.y + eyeY + bobY + swim - landDip, P.pos.z);
     shakeT += dt; const sk = shakeT < shakeD ? shakeA * (1 - shakeT / shakeD) ** 2 : 0, t = G.real * 31;
     kickP = damp(kickP, 0, 9, dt || 0.016); kickY = damp(kickY, 0, 9, dt || 0.016);
-    if (track && !L) { track.t -= dt / Math.max(0.2, G.timeScale); const b = track.body.com, want = Math.atan2(-(b.x - P.pos.x), -(b.z - P.pos.z)), d = Math.hypot(b.x - P.pos.x, b.z - P.pos.z), wp = Math.atan2(b.y - P.eye.y, d); const still = Math.abs(G.input.look.x) + Math.abs(G.input.look.y) < 0.012; if (track.t <= 0 || track.body.settled) track = null; else if (still && d > 2) { const r = G.rdt || 0.016; P.yaw = dampAngle(P.yaw, want, 3.4, r); P.pitch = damp(P.pitch, clamp(wp, -0.5, 0.9), 3.4, r); } }
+    if (track && !L && track.frame !== G.frame) { track.frame = G.frame; follow(G.rdt || 0.016); }
     const strafe = (P.vel.x * -fwdZ(P.yaw) + P.vel.z * fwdX(P.yaw)) / 10; roll = damp(roll, clamp(-strafe * 0.05 - G.input.look.x * 0.35 * sp, -0.09, 0.09) + (P.antlers.left !== P.antlers.right && P.antlers.size > 0.2 ? (P.antlers.left ? 0.075 : -0.075) : 0), 6, dt || 0.016);
     const slump = P.alive ? 0 : 1;
     q.set(P.pitch + kickP + (running ? Math.cos(ph) * 0.016 * S.bob * sp : 0) + noise2(t, 1) * sk * 0.055 - slump * 0.35, P.yaw + kickY + noise2(t, 7) * sk * 0.05, roll + noise2(t, 13) * sk * 0.06 + slump * 0.5);
     cam.position.copy(P.eye); cam.quaternion.setFromEuler(q); if (!P.alive) cam.position.y = Math.max(G.terrain.heightAt(P.pos.x, P.pos.z) + 0.5, cam.position.y - 1.3);
-    const wantFov = 78 + (P.charging ? 17 : P.galloping && P.speed > 7 ? 8 : 0) - P.windup * 7 - P.sniff * 5 + (L?.fov || 0); fov = damp(fov, wantFov, P.charging ? 9 : 6, dt || 0.016); const portrait = cam.aspect < 0.8 ? 1.12 : 1; if (Math.abs(cam.fov - fov * portrait) > 0.01) { cam.fov = fov * portrait; cam.updateProjectionMatrix(); }
+    if (!(track?.t > 0)) zoom = damp(zoom, 0, 4, dt || 0.016); const wantFov = 78 + (P.charging ? 17 : P.galloping && P.speed > 7 ? 8 : 0) - P.windup * 7 - P.sniff * 5 - zoom + (L?.fov || 0); fov = damp(fov, wantFov, P.charging ? 9 : 6, dt || 0.016); const portrait = cam.aspect < 0.8 ? 1.12 : 1; if (Math.abs(cam.fov - fov * portrait) > 0.01) { cam.fov = fov * portrait; cam.updateProjectionMatrix(); }
     L?.camera?.(cam, dt); cam.updateMatrixWorld();
     const pp = G.u.uPlayerP.value; pp[0] = P.pos.x; pp[1] = P.pos.y; pp[2] = P.pos.z; pp[3] = P.speed; const fx = G.post.fx; fx.hurt = damp(fx.hurt, 0, 2.2, dt); fx.sniff = P.sniff; fx.speed = damp(fx.speed, P.charging ? 1 : P.speed > 8 ? 0.4 : 0, 6, dt); fx.lowHp = smooth(0.42, 0.1, P.hp / P.maxHp) * (P.alive ? 1 : 0); fx.drunk = damp(fx.drunk, P.effects.drunk > 0 ? 1 : 0, 2, dt); fx.trippy = damp(fx.trippy, P.effects.trippy > 0 ? 1 : 0, 1.2, dt); fx.flash = damp(fx.flash, 0, 1.6, dt); fx.focus = damp(fx.focus, P.windup, 8, dt);
   };

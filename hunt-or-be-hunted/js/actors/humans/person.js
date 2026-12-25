@@ -16,6 +16,8 @@ import { pieces } from './wardrobe.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, { min, max, abs, hypot, random } = Math, v1 = new V(), v2 = new V(), q1 = new Q(), q2 = new Q(), NOTHING = Object.freeze({}), BEND = (DATA_AT + INFO.bend) * 4;
 /** Hats that stay on whatever happens. */
 const FIRM = new Set(['none', 'hood']);
+/** The balls a body is taken for where it keeps the light from the ground: halfway between two joints, and how big. */
+const BALLS = [...['L', 'R'].flatMap((s) => [['foot', 'foot', 0.085], ['toe', 'toe', 0.07], ['shin', 'foot', 0.12]].map(([p, q, r]) => [B[p + s], B[q + s], r])), [B.hips, B.hips, 0.2], [B.chest, B.chest, 0.21], [B.head, B.head, 0.12]];
 /** Things that get dropped, not put away, when one of these begins. */
 const TOSS = new Set(['panic', 'dive', 'trip', 'climb', 'run']), KEEP = new Set(['freeze']);
 const ITEMS = { sandwich: 'sandwich', beer: 'beer', phone: 'phone', selfie: 'selfie', horn: 'horn', call: 'horn', binoculars: 'binoculars', thermos: 'thermos', mug: 'mug', coffee: 'mug', map: 'map', rod: 'rod', fish: 'fish', mallow: 'mallow', marshmallow: 'mallow', tablet: 'tablet', spatula: 'spatula', megaphone: 'megaphone' };
@@ -59,18 +61,18 @@ export function createPerson(G, kit, o = {}) {
   const world = (p, out) => out.copy(p).applyMatrix4(group.matrixWorld);
   function joints() { group.updateWorldMatrix(true, false); return JOINTS.map(({ i, at }) => { const p = at ? P.carry(i, at[0], at[1], at[2], v1) : v1.copy(P.p[i]); world(p, v1); return { x: v1.x, y: v1.y, z: v1.z }; }); }
   function fall(dt) {
-    const b = rag.body, c = b.com; if (rag.held && rag.speed > 2.5) letGo(rag.vel); group.position.set(c.x, c.y, c.z); group.rotation.set(0, 0, 0); rag.sense(dt, G); A.c.rest(); const e = G.player?.eye; if (e) look.set(e.x - c.x, e.y - c.y, e.z - c.z).divideScalar(L.scale); rag.solve(dt, P, A.c, c, L.scale, e ? look : null, b.settled && rag.rest > 6);
-    if (rag.ok > 0) { P.armGoal('R', 0.9, 0.5, 0.2, 0.35, 0.2, 0, 0, A.goal); const g = P.hand.R; g.p.lerp(thumbsUp(A.goal), rag.ok); g.q.slerp(A.goal.q, rag.ok); g.pole.normalize().lerp(A.goal.pole, rag.ok); } if (inj.fullcast) A.reach(dt, 'L', null, false, 0, inj); A.loose(rag.held && m.armed ? gun : null, rag.held ? item : null, lod, inj);
+    const b = rag.body, c = b.com; if (rag.held && rag.speed > 2.5) letGo(rag.vel); group.position.set(c.x, c.y, c.z); group.rotation.set(0, 0, 0); rag.sense(dt, G); A.c.rest(); look.copy(kit.lens.position).sub(group.position).divideScalar(L.scale); rag.solve(dt, P, A.c, c, L.scale, look, b.settled && rag.rest > 6, kit.lens !== G.camera);
+    const raise = max(rag.ok, rag.wave); if (raise > 0) { P.armGoal('R', 0.9, 0.5, 0.2, 0.35, 0.2, 0, 0, A.goal); const g = P.hand.R; g.p.lerp(thumbsUp(A.goal), raise); g.q.slerp(A.goal.q, raise); g.pole.normalize().lerp(A.goal.pole, raise); } if (inj.fullcast) A.reach(dt, 'L', null, false, 0, inj); A.loose(rag.held && m.armed ? gun : null, rag.held ? item : null, lod, inj);
   }
   /** Arm straight up in the world, whichever way the rest of him lies. */
   function thumbsUp(g) { const s = P.p[B.armR]; g.p.set(s.x * 0.9, s.y + 0.5, s.z * 0.9); g.pole.set(0.5, -0.2, 0.6).applyQuaternion(P.q[B.chest]); v1.set(0, 1, 0); return g.p; }
-  /** Gun, hat, sandwich: all of it goes its own way. */
+  /** Gun, hat, sandwich: all of it goes its own way, but leaves together with him, so that a picture of the one has the others in it. */
   function letGo(vel) {
-    rag.held = false; group.updateWorldMatrix(true, false); const r = (k) => (random() - 0.5) * 2 * k, k = 0.5, sp = hypot(vel.x, vel.z), colours = bones.boneMatrices;
+    rag.held = false; group.updateWorldMatrix(true, false); const r = (k) => (random() - 0.5) * 2 * k, sp = hypot(vel.x, vel.z), colours = bones.boneMatrices;
     const send = (bone, opt, f, lift, spin) => { const p = world(P.p[bone], v1), q = q2.copy(group.getWorldQuaternion(q1)).multiply(P.q[bone]); kit.litter.add(m, { colours, scale: L.scale, ...opt }, p, q, { x: vel.x * f + r(0.12 * sp + 0.5), y: vel.y * f + lift + random() * 1.5, z: vel.z * f + r(0.12 * sp + 0.5) }, { x: r(spin), y: r(spin), z: r(spin) }); };
-    if (rag.gun) { const g = GUNS[gun]; send(B.gun, { parts: ['gun_' + gun, 'sling_loose'], bone: 'gun', half: g.box, centre: [0, 0, (g.muzzle[2] + 0.335) / 2], mass: 3 }, k + 0.1, 2, 11); }
-    if (hatOn && !FIRM.has(L.hat)) { send(B.hat, { parts: ['hat_' + (L.hat === 'backcap' ? 'cap' : L.hat)], bone: 'hat', half: HAT_BOX.half, centre: HAT_BOX.centre, mass: 0.4, drag: 1.1 }, k - 0.1, 3.2, 9); wear(false); }
-    if (rag.item && LOOSE[rag.item]) send(B.item, { parts: [rag.item], bone: 'item', half: LOOSE[rag.item], mass: 0.4 }, k, 2.6, 12);
+    if (rag.gun) { const g = GUNS[gun]; send(B.gun, { parts: ['gun_' + gun, 'sling_loose'], bone: 'gun', half: g.box, centre: [0, 0, (g.muzzle[2] + 0.335) / 2], mass: 3 }, 0.8, 1.4, 11); }
+    if (hatOn && !FIRM.has(L.hat)) { const hat = 'hat_' + (L.hat === 'backcap' ? 'cap' : L.hat); send(B.hat, { parts: [hat, '~' + hat], bone: 'hat', half: HAT_BOX.half, centre: HAT_BOX.centre, mass: 0.4, drag: 1.1 }, 0.95, 1.8, 9); wear(false); }
+    if (rag.item && LOOSE[rag.item]) send(B.item, { parts: [rag.item], bone: 'item', half: LOOSE[rag.item], mass: 0.4 }, 0.85, 2, 12);
   }
   /** First frame back under our own steam: take over exactly where physics left him. */
   function arise() {
@@ -123,6 +125,9 @@ export function createPerson(G, kit, o = {}) {
     m, group, A,
     /** Once per drawn frame, after physics: follow the falling body, then level of detail and shadow by distance from the camera; hidden when too far to matter. */
     detail(d, near, mid, far, shadowR) { if (rag) { const c = rag.body.com; group.position.set(c.x, c.y, c.z); group.rotation.set(0, 0, 0); dirty = true; } const e = 1.12, n = lod === 0 ? (d > near * e ? 1 : 0) : lod === 1 ? (d < near ? 0 : d > mid * e ? 2 : 1) : d < mid ? 1 : 2, l = root() === G.scene ? n : 0; if (l !== lod) { lod = l; stale = true; } if (A.fresh && dirty) refresh(true); if (stale) dress(); mesh.castShadow = d < shadowR || l === 0; const hide = d > far; if (hide !== !!m.hidden) { m.hidden = hide; group.visible = vis && !hide; } },
+    ground(ball) { if (!group.visible || lod === 2 || root() !== G.scene) return; const floor = rag || a.terrain ? undefined : group.position.y; for (const [i, j, r] of BALLS) { v1.addVectors(P.p[i], P.p[j]).multiplyScalar(0.5).applyMatrix4(group.matrixWorld); ball(v1.x, v1.y, v1.z, r * L.scale, floor); } },
+    /** Another camera is looking. */
+    turn() { if (rag) dirty = true; },
     say(e) { if (e.who?.model !== m) return; A.talk = min(5, e.secs || 0.5 + String(e.text || '').length * 0.055); A.screaming = e.kind === 'scream'; A.loud = e.kind === 'shout' || e.kind === 'alert' || e.kind === 'panic' ? 0.8 : e.kind === 'whisper' || e.kind === 'mutter' || e.kind === 'aside' ? 0.12 : 0.4; },
   };
   kit.people.add(me); dress(); begin('idle', 0); return m;

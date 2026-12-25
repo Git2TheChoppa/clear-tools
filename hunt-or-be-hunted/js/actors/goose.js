@@ -4,6 +4,7 @@ import pack from './goosemesh.js';
 import { unpackAll, makeSkeleton, skin } from './meshpack.js';
 import { noiseTexture } from '../render/noisetex.js';
 import { clamp, damp, lerp, smooth, RNG } from '../core/math.js';
+import { groundShade } from './shade.js';
 
 let kit = null;
 function build(G) {
@@ -54,6 +55,7 @@ export function spawnGoose(G, { scale = 1.32 } = {}) {
   const tongue = new THREE.Mesh(K.tongue, K.tongueMat); tongue.position.set(0, 0.007, -0.05); B.jaw.add(tongue); const teeth = new THREE.InstancedMesh(K.cone, K.toothMat, K.teeth.length); K.teeth.forEach((m, i) => teeth.setMatrixAt(i, m)); tongue.add(teeth);
   const wings = [-1, 1].map((q) => { const root = new THREE.Group(), inner = new THREE.Mesh(K.inner, K.feather), wrist = new THREE.Group(), outer = new THREE.Mesh(K.outer, K.feather); root.position.set(q * 0.085, 0.095, -0.07); root.rotation.order = 'YZX'; root.scale.x = q; wrist.position.set(0.32, 0, -0.02); wrist.rotation.order = 'YZX'; inner.castShadow = outer.castShadow = true; root.add(inner, wrist); wrist.add(outer); B.body.add(root); return { q, root, wrist }; });
   const grip = new THREE.Group(); grip.position.set(0, 0.004, -0.128); B.head.add(grip); const S = { low: 0, cock: 0, spread: 0, open: 0, tuck: 0, pitch: 0, ph: 0, fl: 0, flap: 0, hy: 0, hp: 0, t: Math.random() * 9 }; const rest = B.body.position.clone(); G.scene.add(group);
+  const shade = groundShade(G), under = (ball) => { const p = group.position; if (!group.visible) return; ball(p.x, p.y + 0.04, p.z, 0.075 * scale); ball(p.x, p.y + 0.36 * scale, p.z, 0.16 * scale); }; shade.add(under);
   const api = {
     group, parts: B,
     update(dt, st = {}) {
@@ -69,7 +71,7 @@ export function spawnGoose(G, { scale = 1.32 } = {}) {
     },
     hold(o) { while (grip.children.length) grip.remove(grip.children[0]); if (o) grip.add(o); },
     beak(v) { return grip.getWorldPosition(v); },
-    dispose() { G.scene.remove(group); sk.skeleton.dispose?.(); teeth.dispose(); },
+    dispose() { shade.delete(under); G.scene.remove(group); sk.skeleton.dispose?.(); teeth.dispose(); },
   };
   return api;
 }

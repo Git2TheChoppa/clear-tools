@@ -13,6 +13,14 @@ const inst = (attrs, max, y0 = -0.5) => {
 };
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
+/** The real lights. How many there are is written into every lit shader, so they exist before the first one is compiled, and stay as many
+ *  when the quality tier changes while somebody is playing: another number would mean compiling the whole valley again. */
+let lamps = null;
+export function lampPool(G) {
+  if (!lamps) { lamps = []; for (let i = ({ low: 0, medium: 1 })[G.quality.tier] ?? 3; i > 0; i--) { const lamp = new THREE.PointLight(0xffb066, 0, 16, 2); lamp.layers.enable(1); G.scene.add(lamp); lamps.push({ lamp, e: null, k: 0 }); } }
+  return lamps;
+}
+
 export function createGlow(W) {
   const G = W.G, U = { ...globalUniforms(G), uNoise: { value: noiseTexture(G) } }, group = new THREE.Group(); group.matrixAutoUpdate = false; G.scene.add(group);
   const all = [], fires = [], smokes = []; let dirtyFire = true, dirtySmoke = true, pickT = 0, time = 0;
@@ -68,13 +76,7 @@ export function createGlow(W) {
           vec3 c = vec3(0.74, 0.76, 0.80) * (amb * 1.25 + sun * (0.34 + 0.25 * (vQ.y * 0.5 + 0.5) + 1.5 * g)); vec4 f = valleyFog(vWP, cameraPosition);
           gl_FragColor = vec4(mix(c, f.rgb, f.a), a);${OUT}}` }), 10);
 
-  // --- real lights ---
-  let pool = []; const count = () => ({ low: 0, medium: 1 })[G.quality.tier] ?? 3;
-  function setPool() {
-    const n = count(); while (pool.length > n) { const l = pool.pop(); l.lamp.removeFromParent(); }
-    while (pool.length < n) { const lamp = new THREE.PointLight(0xffb066, 0, 16, 2); G.scene.add(lamp); pool.push({ lamp, e: null, k: 0 }); }
-  }
-  setPool();
+  const pool = lampPool(G);
 
   const api = {
     dusk: 0,
@@ -107,7 +109,7 @@ export function createGlow(W) {
       for (const l of [all, fires, smokes]) for (let i = l.length - 1; i >= 0; i--) if (l[i].t === t) l.splice(i, 1); for (const p of pool) if (p.e?.t === t) p.e = null;
       dirtyFire = dirtySmoke = true;
     },
-    fires, setPool() { setPool(); dirtySmoke = true; },
+    fires, quality() { dirtySmoke = true; },
     update(dt) {
       time += dt; const cam = G.camera.position, far = Math.min(620, G.quality.far * 0.7), P = hg.attributes.aPos.array, C = hg.attributes.aCol.array; let n = 0;
       for (const e of all) {

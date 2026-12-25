@@ -46,7 +46,7 @@ export function createTouch(G) {
     update(on) {
       const touch = I.device === 'touch'; cls(node, 'on', on && touch); if (!on || !touch) { if (st.id !== null) letGo(); return; }
       const H = G.hud, P = G.player, m = H.court ? 'dancing' : H.fight?.phase === 'lock' ? 'locked' : ''; if (m !== mode) { cls(node, 'dancing', m === 'dancing'); cls(node, 'locked', m === 'locked'); letGo(); mode = m; cls(base, 'fixed', m === 'locked'); if (m === 'locked') sty(base, 'transform', 'none'); }
-      const p = H.prompt; cls(btns.use.n, 'on', !!p); if (p) { text(btns.use.cap, p.label); sty(ring, 'stroke-dashoffset', (100 - 100 * clamp(p.progress || 0)).toFixed(0)); } const toss = P.charging; text(btns.charge.cap, mode === 'locked' ? 'Shove' : toss ? 'Toss' : 'Charge'); cls(btns.charge.n, 'now', toss || H.fight?.opening > 0); cls(btns.sneak.n, 'held', I.down('sneak')); cls(btns.snap.n, 'on', !!G.selfie?.phone); for (const k in btns) cls(btns[k].n, 'teach', teach === btns[k].action);
+      cls(node, 'stare', H.fight?.phase === 'stare'); const p = H.prompt; cls(btns.use.n, 'on', !!p); if (p) { text(btns.use.cap, p.label); sty(ring, 'stroke-dashoffset', (100 - 100 * clamp(p.progress || 0)).toFixed(0)); } const toss = P.charging; text(btns.charge.cap, mode === 'locked' ? 'Shove' : toss ? 'Toss' : 'Charge'); cls(btns.charge.n, 'now', toss || H.fight?.opening > 0); cls(btns.sneak.n, 'held', I.down('sneak')); cls(btns.snap.n, 'on', !!G.selfie?.phone); for (const k in btns) cls(btns[k].n, 'teach', teach === btns[k].action);
     },
   };
 }

@@ -286,7 +286,8 @@ export function propMaterial(G, variant = '') {
   };
   m.customProgramCacheKey = () => 'hobhprop' + variant + (G.quality.tier === 'low' ? 'L' : 'H'); return (cache[key] = m);
 }
-/** Tier changed: repaint at the right size and recompile. */
-export function refreshMaterials(G) {
+/** Tier changed: repaint at the right size and recompile. After the graphics context was lost, paint everything again. */
+export function refreshMaterials(G, lost = false) {
+  if (lost) atlas.S = 0;
   for (const k in cache) { const m = cache[k]; if (m.userData.shader) m.userData.shader.uniforms.uAtlas.value = propTextures(G); m.needsUpdate = true; }
 }

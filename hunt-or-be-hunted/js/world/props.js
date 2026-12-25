@@ -43,7 +43,7 @@ export function create(G) {
   // ---------- every frame ----------
   function update(dt) {
     const cam = G.camera, c = cam.position, q = G.quality; if (!Number.isFinite(c.x + c.y + c.z)) return; cam.updateMatrixWorld();
-    if (Math.hypot(c.x - eye.x, c.z - eye.z) > 100) prepare(c.x, c.z); eye.copy(c); progress(c, G.state === 'play' ? 2 : 9);
+    if (Math.hypot(c.x - eye.x, c.z - eye.z) > 100) prepare(c.x, c.z); eye.copy(c); progress(c, G.state === 'play' ? 2 : 12);
     for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) { const { fn } = timers[i]; timers.splice(i, 1); fn(); }
     lamps(); ram.update(dt); if (dt > 0) { drift(); lurk(c); }
     frustum.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
@@ -95,8 +95,9 @@ export function create(G) {
   function setSeason(n) { W.bit = 1 << n; for (const s of sites) if (s.ready) s.season(W.bit); dusk = -1; refill(); }
   G.events.on('season', ({ season }) => setSeason(season));
   G.events.on('quality', (q) => {
-    glow.setPool(); eye.x = 1e9; for (const s of sites) s.batch.at.x = 1e9; if (low !== (q.tier === 'low')) { low = !low; setReach(); refreshMaterials(G); signs = true; }
+    glow.quality(); eye.x = 1e9; for (const s of sites) s.batch.at.x = 1e9; if (low !== (q.tier === 'low')) { low = !low; setReach(); refreshMaterials(G); signs = true; }
   });
+  G.events.on('context:restored', () => refreshMaterials(G, true));
   const shaken = ({ tree, x, z, force = 9 }) => {
     x ??= tree?.x; z ??= tree?.z; if (force < 7.5) return;
     for (const s of W.stands) if (Math.hypot(s.x - x, s.z - z) < 0.9) {

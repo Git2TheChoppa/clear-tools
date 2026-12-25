@@ -77,7 +77,6 @@ const tamb = (K, i) => { const x = K.buf(0.32); for (let k = 0; k < 16; k++) { c
 /** Drums you feel in your knees. i: 0 to 2 big, 3 and 4 small, 5 and 6 sticks on the rim. */
 const taiko = (K, i) => { if (i > 4) { const x = K.buf(0.25); K.ring(x, 0, parts.wood(i > 5 ? 820 : 700, 0.8), 1, 0.0002); K.puff(x, 0, 0.02, 'bp', 2600, 0.8, 0.9, 0.0002); return K.fin(x, { hp: 250, peak: 0.85, a: 0.0001 }); } const big = i < 3, f = big ? [62, 58, 66][i] : [122, 138][i - 3], s = big ? 1.7 : 0.9, x = K.buf(s); K.sine(x, 0, s, (t) => f * (1 + 0.55 * Math.exp(-t * 34)), decay(big ? 0.95 : 0.45, big ? 0.8 : 0.9, 0.0015), [[2, 0.3]]); K.ring(x, 0, [[f * 1.59, 0.5, 0.7], [f * 2.14, 0.4, 0.75], [f * 2.65, 0.33, 0.65], [f * 3.5, 0.24, 0.5], [f * 4.9, 0.15, 0.4], [f * 6.6, 0.09, 0.3]], 1, 0.0008); K.puff(x, 0, 0.16, 'bp', big ? 340 : 620, 0.7, 4.2, 0.0008); K.puff(x, 0, 0.035, 'bp', 1700, 0.7, 2.2, 0.0003); K.drive(K.norm(x, 1), 2.1); return K.fin(x, { hp: 30, peak: 0.95, a: 0.0002, r: 0.2 }); };
 const crash = (K) => { const x = K.buf(2.8); K.ring(x, 0, K.plate(46, 320, 12500, 2.2, 0.02), 0.2, 0.001); const n = K.noise(2.4); K.filt(n, 'hp', 3500); K.env(n, [[0, 0], [0.004, 1], [0.2, 0.45], [2.4, 0]]); K.add(x, n, 0, 0.5); return K.fin(x, { hp: 280, peak: 0.75, a: 0.0006, r: 0.6 }); };
-const swell = (K) => { const s = 1.9, x = K.buf(s); K.ring(x, 0, K.plate(30, 400, 11000, 4, 0.02), 0.2, 0.01); const n = K.noise(s); K.filt(n, 'hp', 3000); K.add(x, n, 0, 0.6); for (let j = 0; j < x.length; j++) x[j] *= Math.pow(j / x.length, 3.2); return K.fin(x, { hp: 280, peak: 0.75, a: 0.01, r: 0.015 }); };
 /** Two hunters, one fiddle, everybody shouts. */
 const hey = function* (K, i) { const s = 0.5, x = K.buf(s); for (let k = 0; k < 4; k++) { const { x: y } = yield* speech(K, { phones: i ? 'hh:0.03 ow:0.2:0.4' : 'hh:0.03 ey:0.2:0.4', who: person({ pitch: 95 + 38 * k, wob: 0.2, seed: 60 + k }), style: 'shout' }); K.add(x, y, 0.012 * K.r(), 0.5); } return K.fin(x, { hp: 160, peak: 0.85, r: 0.05 }); };
 
@@ -99,5 +98,5 @@ export const TUNED = {
 };
 export const DRUMS = {
   stompFoot: { n: 3, sr: 32000, g: 0.9, first: 1, make: stomp }, clap: { n: 3, sr: 32000, g: 0.5, first: 1, make: clap }, snap: { n: 2, sr: 32000, g: 0.4, make: snapF }, brush: { n: 3, sr: 32000, g: 0.3, pick: true, make: brush }, spoons: { n: 3, sr: 32000, g: 0.22, make: spoons }, block: { n: 2, sr: 32000, g: 0.35, pick: true, make: block }, tamb: { n: 2, sr: 32000, g: 0.24, make: tamb },
-  taiko: { n: 7, sr: 32000, g: 0.95, pick: true, make: taiko }, crash: { n: 1, sr: 32000, g: 0.4, make: crash }, swell: { n: 1, sr: 32000, g: 0.35, make: swell }, hey: { n: 2, sr: 24000, g: 0.5, make: hey }, slam: { n: 1, sr: 44100, g: 1, first: 1, make: slam },
+  taiko: { n: 7, sr: 32000, g: 0.95, pick: true, make: taiko }, crash: { n: 1, sr: 32000, g: 0.4, make: crash }, hey: { n: 2, sr: 24000, g: 0.5, make: hey }, slam: { n: 1, sr: 44100, g: 1, first: 1, make: slam },
 };

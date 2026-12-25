@@ -9,9 +9,9 @@ import { clamp, lerp, smooth, wrapPi, yawTo, fwdX, fwdZ } from '../../core/math.
 import { hold } from './moves.js';
 
 export const SEEN = 0.22;                               // how clearly they must see you to take aim, see perception.js
-const QUIET = 18, GAP = 0.8, MERCY = 1.1;                  // seconds: a lull that resets the free miss, between any two shots, after you were hit
+const QUIET = 18, GAP = 0.8, MERCY = 0.85;                  // seconds: a lull that resets the free miss, between any two shots, after you were hit
 const BITE = 1.6;                                        // how hard a hit hurts, times the damage on the person's card
-const EDGE = 0.35, WOBBLY = 0.45;                         // how much quicker everybody is at full alert. Below this share of your health you look finished, and they can tell
+const EDGE = 0.46, WOBBLY = 0.52;                       // how much quicker everybody is at full alert. Below this share of your health you look finished, and they can tell
 const AMMO = { rifle: [230, 'bullet'], shotgun: [190, 'bullet'], scoped: [320, 'bullet'], crossbow: [80, 'arrow'], dart: [88, 'dart'] };
 const muzzle = new THREE.Vector3(), aim = new THREE.Vector3(), dir = new THREE.Vector3();
 
@@ -51,12 +51,12 @@ export function createGuns(H) {
     get quiet() { return G.time - shotAt > QUIET; },
     canShoot: () => P.alive && !P.locked && !P.underwater,
     weak: () => P.hp < P.maxHp * WOBBLY,
-    ask: (a) => S.canShoot() && G.time > wait && (aiming.has(a) || aiming.size < ((G.run?.year || 1) >= 3 ? 3 : 2)),
+    ask: (a) => a.armed && S.canShoot() && G.time > wait && (aiming.has(a) || aiming.size < ((G.run?.year || 1) >= 3 ? 3 : 2)),
     /** 0..1 for this trigger pull, if nothing solid is in the way. */
     chance(a) {
       const d = a.dist, dx = (P.pos.x - a.pos.x) / (d || 1), dz = (P.pos.z - a.pos.z) / (d || 1), side = clamp(Math.abs(P.vel.x * -dz + P.vel.z * dx) / 10.6), pace = clamp(P.speed / 13);
       const far = d < 40 ? 1 : d < 80 ? lerp(1, 0.72, (d - 40) / 40) : lerp(0.72, 0.3, clamp((d - 80) / 60));
-      return a.aimSkill * (a.type.scope ? 1 : far) * (1 - 0.68 * side) * (1 - 0.15 * pace) * smooth(0.08, 0.45, a.sight) * (1 - 0.35 * Math.min(1, P.mods.hesitate || 0)) * (S.weak() ? 1.25 : 1);
+      return a.aimSkill * (a.type.scope ? 1 : far) * (1 - 0.68 * side) * (1 - 0.15 * pace) * smooth(0.08, 0.45, a.sight) * (1 - 0.35 * Math.min(1, P.mods.hesitate || 0)) * (S.weak() ? 1.5 : 1);
     },
     /** A friend standing in the way. */
     blocked(a) {

@@ -60,9 +60,9 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   /** 0 on wide screens .. 1 on a phone held upright, where junk has to be smaller and may hang closer to the middle, or you would only see its edge. */
   const narrow = () => smooth(1.9, 0.46, G.vm.camera.aspect);
   const same = (a, b) => abs(a.x - b.x) + abs(a.y - b.y) < 0.12;
-  /** Everything one item could hang from, where that puts it on screen, and how good that is by itself. home: the spot it has now; it would rather stay. */
+  /** Everything one item could hang from, where that puts it on screen, and how good that is by itself. home: the spot it has now; it would rather stay, and never crosses to the other antler. */
   function options(it, all, home) {
-    const inner = lerp(0.58, 0.34, narrow()), list = []; for (const s of all) for (const drop of it.mount === 'cap' ? ONE : it.mount ? SINKS : DROPS) {
+    const inner = lerp(0.58, 0.34, narrow()), list = [], loyal = home && all.some((s) => s.side === it.side); for (const s of all) if (!loyal || s.side === it.side) for (const drop of it.mount === 'cap' ? ONE : it.mount ? SINKS : DROPS) {
       const f = frame(it, s, drop), deep = (it.box.max.z - it.box.min.z) * 0.18 * sized(it, s), size = (f[1] - f[0]) * (f[3] - f[2]); let c = s.cost + drop * 0.9; if (home && it.side === s.side && same(home, s)) c -= 1; const off = max(0, f[1] - 1) / (f[1] - f[0]); c += off * 6 + max(0, off - 0.3) * 12 + max(0, inner - f[0]) * 8 + max(0, -0.28 - f[2]) * 4 + max(0, -0.46 - f[2]) * 16 + (it.mount ? max(0, f[3] - 0.97) * 9 : max(0, f[3] - 1.05) * 1.5); if (it.mount === 'cap') c += max(0, 0.35 - s.dy) * 2 + (s.tine ? 0 : 3);
       list.push({ side: s.side, s, f, drop, size, deep, base: c, hidden: -1, cost: 0 });
     }
@@ -72,19 +72,24 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   function choose(it, list, others) {
     for (const b of list) { let c = b.base; const f = b.f; for (const o of others) if (o && o.side === b.side) { const w = min(o.f[1], f[1]) - max(o.f[0], f[0]), h = min(o.f[3], f[3]) - max(o.f[2], f[2]); c += 0.12 + (o.s.pos === b.s.pos ? 0.3 : 0); if (w > 0 && h > 0) { const k = (w * h) / min(b.size, o.size); c += 6 * k + (abs(o.s.h - b.s.h) < o.deep + b.deep + 0.02 ? 1.6 * smooth(0.1, 0.4, k) : 0); } } b.cost = c; }
     list.sort((a, b) => a.cost - b.cost); let best = null; for (const b of list) {
-      if (best && b.cost >= best.cost) break; const { s, f, side } = b; if (b.hidden < 0) b.hidden = it.mount ? 2 * clash(f, side, 0, s.h * 0.93, 0) : 8 * clash(f, side, 0, s.h, b.deep) + clash(frame(it, s.low, b.drop), side, 1, s.low.h, b.deep); b.cost += b.hidden; if (!best || b.cost < best.cost) best = b;
+      if (best && b.cost >= best.cost) break; const { s, f, side } = b; if (b.hidden < 0) b.hidden = it.mount ? (it.mount === 'perch' ? 5 : 2) * clash(f, side, 0, s.h * 0.93, 0) : 8 * clash(f, side, 0, s.h, b.deep) + clash(frame(it, s.low, b.drop), side, 1, s.low.h, b.deep); b.cost += b.hidden; if (!best || b.cost < best.cost) best = b;
     }
     return best;
   }
   /** Give every item a tine: inside the picture, out of the middle, not behind a palm, clear of its neighbours. Each one gets to reconsider twice,
    *  and if somebody still hangs badly, everything is tried again with the worst off choosing first. */
   function arrange(anew = false) {
-    const all = (marks = spots()), order = items.filter((it) => !it.leaving && it.id !== 'lights').sort((a, b) => (b.mount ? 1 : 0) - (a.mount ? 1 : 0) || (b.spot ? 1 : 0) - (a.spot ? 1 : 0)), home = order.map((it) => (anew ? null : it.spot)), crowd = (1 - 0.08 * max(0, order.length - 3)) * lerp(0.8, 1, smooth(0.3, 0.9, spec?.size || 0)), tall = 1 - 0.42 * narrow(), headroom = 1 - 0.24 * narrow(); survey();
+    const all = (marks = spots()), order = items.filter((it) => !it.leaving && it.id !== 'lights').sort((a, b) => (b.mount ? 1 : 0) - (a.mount ? 1 : 0) || (b.spot ? 1 : 0) - (a.spot ? 1 : 0)), home = order.map((it) => (anew ? null : it.due?.s || it.spot)), had = order.map((it) => it.want), flying = items.some((it) => it.come > 0), crowd = (1 - 0.08 * max(0, order.length - 3)) * lerp(0.8, 1, smooth(0.3, 0.9, spec?.size || 0)), tall = 1 - 0.42 * narrow(), headroom = 1 - 0.24 * narrow(); survey();
     for (const it of order) it.want = it.fit.size * tall * (it.mount === 'cap' ? 1 : it.mount === 'perch' ? crowd * headroom : crowd);
     const ways = order.map((it, i) => options(it, all, home[i])), hang = (turns) => { const at = order.map(() => null); for (let pass = 0; pass < 3; pass++) for (const i of turns) { at[i] = null; at[i] = choose(order[i], ways[i], at); } const costs = at.map((b, i) => (b ? b.cost + (home[i] && !(b.side === order[i].side && same(home[i], b.s)) ? MOVED : 0) : 20)); return { at, costs, cost: costs.reduce((a, b) => a + b, 0) }; };
     let best = hang(order.map((_, i) => i)), last = best; for (let go = 0; go < 3 && max(...best.costs) > POOR; go++) { last = hang(order.map((_, i) => i).sort((a, b) => last.costs[b] - last.costs[a])); if (last.cost < best.cost - 0.5) best = last; } const { at } = best;
-    order.forEach((it, i) => { const b = at[i]; if (!b) { it.hook = null; return; } it.want = sized(it, b.s); it.side = b.side; it.spot = b.s; it.hook = b.s.pos; it.lift = b.s.r; it.drop = b.drop; it.len = b.drop + max(0.05, it.reach * it.want); it.face = -b.side * (0.6 * Math.atan(b.s.x * G.vm.camera.aspect * 0.6) + (it.fit.turn || 0)); it.move = it.live ? 1 : 0; if (it.bones?.twine) it.bones.twine.scale.y = max(1e-4, b.drop / it.want); });
+    order.forEach((it, i) => { const b = at[i]; if (!b) { it.hook = null; return; } b.want = sized(it, b.s); if (it.live && flying) { it.want = had[i]; it.due = b; } else settle(it, b); });
   }
+
+  /** Move an item to the tine that was chosen for it. */
+  function settle(it, b) { it.due = null; it.want = b.want; it.side = b.side; it.spot = b.s; it.hook = b.s.pos; it.lift = b.s.r; it.slack = b.drop; if (!it.live) pay(it, b.drop); it.face = -b.side * (0.6 * Math.atan(b.s.x * G.vm.camera.aspect * 0.6) + (it.fit.turn || 0)); it.move = it.live ? 1 : 0; }
+  /** Length of the twine. */
+  function pay(it, drop) { const k = it.size || it.want; it.drop = drop; it.len = drop + max(0.05, it.reach * k); if (it.bones?.twine) it.bones.twine.scale.y = max(1e-4, drop / k); }
 
   // ---- one mesh for everything ----
   function rebuild() {
@@ -127,7 +132,7 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
       const next = ids.slice(-8), sameList = next.length === list.length && next.every((id, i) => id === list[i]), grown = !spec || abs(a.size - spec.size) > 0.035 || a.points !== spec.points || a.seed !== spec.seed || a.left !== spec.left || a.right !== spec.right; if (sameList && !grown && q === detail) return; const before = new Set(list); spec = { ...a }; list = next.slice(); const swap = q !== detail; detail = q;
       if (!sameList) {
         for (const it of items) if (!it.leaving && !next.includes(it.id)) { it.leaving = 1.6; it.gone = it.id === 'lights' || !it.live; if (it.live) toss(it, 2.2); }
-        const news = next.filter((id) => !before.has(id) || !items.some((it) => it.id === id && !it.leaving)); for (const id of news) { const e = lootModel(id, detail), fit = FIT[id]; if (!e || !fit) continue; items.push({ id, fit, box: e.geometry.boundingBox, mount: e.info.mount, swing: e.info.swing, reach: e.info.length, len: 0.1, drop: 0, move: 0, was: new THREE.Vector3(), shift: new THREE.Vector3(), p: new THREE.Vector3(), v: new THREE.Vector3(), at: new THREE.Vector3(), last: new THREE.Vector3(), from: new THREE.Vector3(), twist: 0, tv: 0, face: 0, spin: 0, live: false, come: settled && news.length === 1 ? 1 : 0, seed: items.length * 7.7 + id.length, bones: null }); }
+        const news = next.filter((id) => !before.has(id) || !items.some((it) => it.id === id && !it.leaving)); for (const id of news) { const e = lootModel(id, detail), fit = FIT[id]; if (!e || !fit) continue; items.push({ id, fit, box: e.geometry.boundingBox, mount: e.info.mount, swing: e.info.swing, reach: e.info.length, len: 0.1, drop: 0, slack: 0, due: null, move: 0, was: new THREE.Vector3(), shift: new THREE.Vector3(), p: new THREE.Vector3(), v: new THREE.Vector3(), at: new THREE.Vector3(), last: new THREE.Vector3(), from: new THREE.Vector3(), twist: 0, tv: 0, face: 0, spin: 0, live: false, come: settled && news.length === 1 ? 1 : 0, seed: items.length * 7.7 + id.length, bones: null }); }
       }
       arrange(); if (!sameList || swap || items.some((it) => it.id === 'lights')) rebuild(); settled = true;
     },
@@ -142,13 +147,14 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
     /** Draw it or not. The first frames are drawn even when empty, so that the shader is ready before the first trophy arrives. */
     show(on) { group.visible = on; mesh.visible = on && (fresh > 0 || items.length > 0); if (on && fresh > 0) fresh--; },
     update(dt, P) {
-      t += dt; const dark = lerp(0.004, 0.026, G.env.night || 0); let gr = 0, gg = 0, gb = 0; disco.w = 0; for (const c of shine) c.set(0, 0, 0, 0); if (items.length) {
-        const cam = G.camera; QC.setFromRotationMatrix(cam.matrixWorld).invert(); eyeYaw = P.yaw; INV.copy(cam.matrixWorld).invert(); const n = max(1, Math.ceil(dt / 0.008)), h = dt / n, w = G.env.windStrength * 3, wx = sin(G.env.windDir) * w * (0.7 + 0.5 * noise2(t * 0.7, 2)), wz = cos(G.env.windDir) * w * (0.7 + 0.5 * noise2(t * 0.7, 8)), rough = clamp((P.speed - 6) / 7), wet = P.underwater > 0;
+      t += dt; const dark = lerp(0.004, 0.026, G.env.night || 0); let gr = 0, gg = 0, gb = 0, landing = false; disco.w = 0; for (const c of shine) c.set(0, 0, 0, 0); if (items.length) {
+        const cam = G.camera; QC.setFromRotationMatrix(cam.matrixWorld).invert(); eyeYaw = P.yaw; INV.copy(cam.matrixWorld).invert(); const n = max(1, Math.ceil(dt / 0.008)), h = dt / n, w = G.env.windStrength * 3, wx = sin(G.env.windDir) * w * (0.7 + 0.5 * noise2(t * 0.7, 2)), wz = cos(G.env.windDir) * w * (0.7 + 0.5 * noise2(t * 0.7, 8)), rough = clamp((P.speed - 6) / 7), wet = P.underwater > 0; for (const it of items) if (it.come > 0) landing = true;
         for (const it of items) {
           if (it.id === 'lights') { if (!it.leaving) for (let c = 0; c < 4; c++) { const k = bulbOn((c + 0.5) / 4, G.time) * 0.028; gr += k * (c === 1 ? 0.6 : 1.6); gg += k * (c === 0 ? 0.3 : 0.75); gb += k * (c === 2 ? 1.8 : 0.35); } if (chain && !it.leaving) sparks.forEach((s, i) => { V.copy(s.pos).applyMatrix4(s.bone.matrix).applyMatrix4(root.matrix); lamp[i].set(V.x, V.y, V.z, 0); const k = bulbOn(s.phase, G.time) * dark; shine[i].set(s.color[0] * k, s.color[1] * k, s.color[2] * k, 0); shine[0].w = 1; }); continue; }
           const b0 = it.bones[0], horn = it.side < 0 ? rackBones[0] : rackBones[1], k = (it.size = it.size ? damp(it.size, it.want, 6, dt) : it.want); if (!it.hook || it.gone) { b0.scale.setScalar(1e-5); continue; } b0.scale.setScalar(k);
-          // where the hook is now, in the view and in the world
-          A.copy(it.hook); A.applyMatrix4(horn.matrix).applyMatrix4(root.matrix); if (it.spot.r > 0 && !it.mount) A.y += it.lift * horn.scale.x; let hide = false; if (it.move > 0) { if (it.move === 1) it.shift.copy(it.was).sub(A); it.move = max(0, it.move - dt / 0.35); it.was.copy(A); A.addScaledVector(it.shift, it.move * it.move * (3 - 2 * it.move)); } else it.was.copy(A);
+          // where the hook is now, in the view and in the world. Whoever has to make room does so with a hop, and only once the new thing has landed
+          if (it.due && !landing) settle(it, it.due); pay(it, abs(it.drop - it.slack) < 1e-3 ? it.slack : damp(it.drop, it.slack, 9, dt));
+          A.copy(it.hook); A.applyMatrix4(horn.matrix).applyMatrix4(root.matrix); if (it.spot.r > 0 && !it.mount) A.y += it.lift * horn.scale.x; let hide = false; if (it.move > 0) { if (it.move === 1) it.shift.copy(it.was).sub(A); it.move = max(0, it.move - dt / 0.3); A.addScaledVector(it.shift, it.move * it.move * (3 - 2 * it.move)); A.y += min(0.09, it.shift.length() * 0.6) * sin(it.move * Math.PI); } it.was.copy(A);
           if (it.come > 0) { it.come = max(0, it.come - dt / 0.42); const e = it.come * it.come; A.x += it.side * -0.1 * e; A.y -= 0.75 * e; A.z -= 1.5 * e; if (it.come === 0) { const s = it.fit.weight; kick({ rz: it.side * -2.2 * s, y: -0.35 * s, rx: -1.1 * s, ry: it.side * -0.5 * s }); for (const o of items) if (o.live) toss(o, o === it ? 2.4 : 0.9 * s); bird.startle(0.6); } }
           if (it.leaving) { it.leaving -= dt; if (it.leaving <= 0) { it.gone = true; hide = true; } if (it.mount) A.y -= 4.9 * (1.6 - it.leaving) ** 2; }
           if (it.mount) { ride(it, b0, horn, k); it.at.copy(A); it.live = true; if (it.kevin) bird.update(dt, it.kevin, it.face, max(rough, min(1, P.stun))); if (hide) b0.scale.setScalar(1e-5); continue; }

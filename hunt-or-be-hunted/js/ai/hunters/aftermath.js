@@ -12,7 +12,8 @@ export const stretch = (text, secs) => text.replace(/([A-Z])\1{2,}(?=[^A-Z]*$)/,
 /** Airborne until physics says otherwise. */
 export function* down(a) {
   const { H } = a, G = H.G, R = G.rng; for (let t = 0; !a.rec && t < 0.3;) t += yield; const r = a.rec, b = a.body; if (!r || !b) return void a.vanish();
-  while (!r.landing && !r.done) { track(a, b); yield; } if (r.landing === 'water') H.gear.hat(a, 0.4); while (!r.done) { track(a, b); yield; } track(a, b);
+  // Feet first into the lake is so gentle that physics does not report it. Everybody else would like to know.
+  while (!r.landing && !r.done) { track(a, b); if (b.inWater > 0.05) b.onContact?.('water', Math.abs(b.vel.y), null, b); yield; } if (r.landing === 'water') H.gear.hat(a, 0.4); while (!r.done) { track(a, b); yield; } track(a, b);
   if (b.stuck) yield* hung(a, b); else if (r.landing === 'roof') return void (yield* marooned(a, b));
   if (a.flights > 1) return void (yield* staysDown(a, b));
   yield* hold(R.range(1.2, 2.4)); if (b.inWater < 0.1) H.speech.line(a, 'after', 'groan', { prio: 46 }); yield* hold(R.range(0.9, 1.5));

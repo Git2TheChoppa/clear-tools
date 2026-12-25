@@ -169,9 +169,8 @@ function makeAPI(H, A, B, terr, W) {
     N, cell, half, heights: H, mapA: A, mapB: B, territories: terr, waterLevel: 0,
     /** Smooth (Catmull-Rom) ground height. Safe anywhere; clamps outside the map. */
     heightAt(x, z) {
-      const fx = clamp((x + half) / cell, 1, N - 2.001), fz = clamp((z + half) / cell, 1, N - 2.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j;
-      const row = (J) => { const k = J * N + i; return cr(H[k - 1], H[k], H[k + 1], H[k + 2], u); };
-      return cr(row(j - 1), row(j), row(j + 1), row(j + 2), v);
+      const fx = clamp((x + half) / cell, 1, N - 2.001), fz = clamp((z + half) / cell, 1, N - 2.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, b = j * N + i, a = b - N, c = b + N, d = c + N;
+      return cr(cr(H[a - 1], H[a], H[a + 1], H[a + 2], u), cr(H[b - 1], H[b], H[b + 1], H[b + 2], u), cr(H[c - 1], H[c], H[c + 1], H[c + 2], u), cr(H[d - 1], H[d], H[d + 1], H[d + 2], u), v);
     },
     /** Ground normal into out {x,y,z}. */
     normalAt(x, z, out = {}) { const e = 0.9, hx = api.heightAt(x + e, z) - api.heightAt(x - e, z), hz = api.heightAt(x, z + e) - api.heightAt(x, z - e), l = Math.hypot(hx, 2 * e, hz); out.x = -hx / l; out.y = (2 * e) / l; out.z = -hz / l; return out; },

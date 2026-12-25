@@ -1,14 +1,16 @@
 // Quality tiers and automatic resolution scaling. Modules read G.quality.* and re-read on the 'quality' event.
+import { clamp } from './math.js';
+
 export const TIERS = {
   low:    { px: 0.75, msaa: 0, shadow: 1024, shadowR: 38, shadowEvery: 2, grass: 9000,  grassR: 24, lod0: 22, lod1: 70,  far: 420, fur: 0,  reflect: 0,    bloom: true,  rays: false, vmShadow: false, particles: 0.35, aniso: 2 },
   medium: { px: 1.0,  msaa: 2, shadow: 1536, shadowR: 55, shadowEvery: 2, grass: 24000, grassR: 34, lod0: 34, lod1: 100, far: 700, fur: 7,  reflect: 0.35, bloom: true,  rays: true,  vmShadow: true,  particles: 0.7,  aniso: 4 },
   high:   { px: 1.25, msaa: 4, shadow: 2048, shadowR: 75, shadowEvery: 1, grass: 52000, grassR: 48, lod0: 48, lod1: 140, far: 1100, fur: 12, reflect: 0.5, bloom: true,  rays: true,  vmShadow: true,  particles: 1,    aniso: 8 },
   ultra:  { px: 1.75, msaa: 4, shadow: 4096, shadowR: 95, shadowEvery: 1, grass: 90000, grassR: 62, lod0: 65, lod1: 180, far: 1600, fur: 18, reflect: 0.75, bloom: true, rays: true,  vmShadow: true,  particles: 1.4,  aniso: 16 },
 };
+const ORDER = Object.keys(TIERS);
 export function createQuality(G) {
   const Q = { tier: 'high', auto: true, scale: 1, mobile: false, ...TIERS.high };
-  let acc = 0, n = 0, bad = 0, good = 0;
-  Q.set = (tier, auto = false) => { Object.assign(Q, TIERS[tier], { tier, auto, scale: 1 }); if (auto) { G.save.data.settings.found = tier; G.save.flush(); } G.events.emit('quality', Q); Q.resize(); };
+  Q.set = (tier, auto = false, scale = 1) => { Object.assign(Q, TIERS[tier], { tier, auto, scale }); if (auto) { G.save.data.settings.found = tier; G.save.flush(); } G.events.emit('quality', Q); Q.resize(); };
   Q.detect = () => {
     const ua = navigator.userAgent || ''; Q.mobile = /Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
     let gpu = ''; try { const gl = G.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); } catch { /* fine */ }
@@ -24,15 +26,26 @@ export function createQuality(G) {
     const once = () => { const t = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; }; const measure = () => { once(); const t = []; for (let i = 0; i < 5; i++) { t.push(once()); if (t[i] > 70) return t[i]; } return t.sort((a, b) => a - b)[2]; };
     for (let k = 0; k < 2; k++) { const ms = (Q.ms = measure()), i = order.indexOf(Q.tier); if (ms > slow && i > 0) Q.set(order[Math.max(0, i - (ms > slow * 2.6 ? 2 : 1))], true); else if (!k && ms < fast && i < top) Q.set(order[i + 1], true); else break; } if (Q.tier === 'low' && Q.ms > 24) { Q.scale = 0.7; Q.resize(); }
   };
-  let rest = 0, tried = 0, raised = -99;
-  /** Feed real frame times. Lowers resolution first, then drops a tier. Climbs back when things calm down, and stops trying where it failed before. */
-  Q.tick = (rdt) => {
-    if (!Q.auto || Q.hold || Q.film || G.params.has('q') || document.hidden || rdt > 0.25) return; acc += rdt; n++; if (acc < 1.2) return; const ms = (acc / n) * 1000; acc = n = 0; rest -= 1.2;
-    if (ms > 21.5) { bad++; good = 0; } else if (ms < 17.8) { good++; bad = 0; } else { bad = Math.max(0, bad - 1); good = 0; }
+  let acc = 0, busy = 0, n = 0, bad = 0, good = 0, rest = 0, tried = 0, raised = -99, pace = 16.7, full = 0, due = null;
+  const scale = (k) => { Q.scale = clamp(k, 0.7, 1); Q.resize(); }, simpler = () => { const t = due; due = null; Q.set(t, true, 0.85); };
+  /**
+   * Feed real frame times, and how much of the last one our own code took (both in seconds). Too slow: fewer pixels at once, as many fewer as
+   * it takes. If that is not enough, a simpler tier, but not in the middle of a charge: its shaders take a moment to compile. When things calm
+   * down, a little sharper again, with a longer wait after every attempt that failed. A screen that shows thirty pictures a second whatever we
+   * do is not slow, it is a phone saving its battery: that becomes the pace to keep.
+   */
+  Q.tick = (rdt, work = 0) => {
+    if (!Q.auto || Q.hold || Q.film || G.params.has('q') || document.hidden || rdt > 0.25) return;
+    if (due && G.state !== 'play') return simpler();
+    acc += rdt; busy += work; if (++n < 12 || acc < 1.2) return;
+    const ms = (acc / n) * 1000, ours = busy / acc; acc = busy = n = 0; rest -= 1.2; if (ms < pace * 0.8) pace = 16.7;
+    if (ms > pace * 1.29) { bad += ms > pace * 2 ? 2 : 1; good = 0; } else if (ms < pace * 1.07) { good++; bad = 0; } else { bad = Math.max(0, bad - 1); good = 0; }
     if (bad >= 2) {
       bad = 0; if (G.real - raised < 12) rest = 45 * ++tried;
-      if (Q.scale > 0.72) { Q.scale = Math.max(0.7, Q.scale - 0.12); Q.resize(); } else { const o = ['low', 'medium', 'high', 'ultra'], i = o.indexOf(Q.tier); if (i > 0 && ms > 24) { const keep = Q.scale; Q.set(o[i - 1], true); Q.scale = Math.min(1, keep + 0.15); Q.resize(); } }
-    } else if (good >= 6 && Q.scale < 1 && rest <= 0) { good = 0; raised = G.real; Q.scale = Math.min(1, Q.scale + 0.08); Q.resize(); }
+      if (Q.scale > 0.98) full = ms;
+      if (Q.scale > 0.72) scale(Q.scale * Math.min(0.9, Math.sqrt((pace * 1.05) / ms)));
+      else if (full && ms > full * 0.94 && ours < 0.5) { pace = ms; full = 0; scale(1); } else if (Q.tier !== 'low') { due = ORDER[ORDER.indexOf(Q.tier) - 1]; if (ms > pace * 2.6) simpler(); }
+    } else if (good >= 6 && Q.scale < 1 && rest <= 0) { good = 0; raised = G.real; due = null; scale(Q.scale + 0.08); }
   };
   return Q;
 }

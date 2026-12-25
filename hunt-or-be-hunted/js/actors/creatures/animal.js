@@ -10,6 +10,7 @@ import { TIMING, knows, perform } from './acts.js';
 
 /** Coat variants: [tint, white 0..1, mud 0..1, singed 0..1]. */
 const COATS = { white: [[1, 1, 1], 1, 0, 0], black: [[0.4, 0.42, 0.46], 0, 0, 0], pale: [[1.75, 1.7, 1.62], 0, 0, 0], singed: [[0.8, 0.74, 0.7], 0, 0.15, 0.85], muddy: [[0.92, 0.9, 0.86], 0, 1, 0] };
+const BARREL = ['hips', 'loin', 'chest'];
 const REACH = 40;            // metres within which feet are planted on the real ground
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), REST = {};
 let serial = 0;
@@ -110,6 +111,13 @@ export class Animal {
     if (!this.spec) return this.S.lods[2]; if (this.far) return this.far; const a = this.antlers(0), n = a.attributes.position.count, h = this.S.layout.rest, hi = this.S.layout.at.head, k = hi * 3; a.translate(h[k], h[k + 1], h[k + 2]); const fill = (w, f, T = Uint8Array) => { const q = new T(n * w); for (let i = 0; i < n; i++) q.set(f, i * w); return q; };
     a.setAttribute('aExtra', new THREE.BufferAttribute(fill(4, [255, 0, 60, 51]), 4, true)); a.setAttribute('aFlow', new THREE.BufferAttribute(fill(3, [0, 127, 0], Int8Array), 3, true)); a.setAttribute('aHair', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); a.setAttribute('skinIndex', new THREE.BufferAttribute(fill(4, [hi, 0, 0, 0]), 4)); a.setAttribute('skinWeight', new THREE.BufferAttribute(fill(4, [255, 0, 0, 0]), 4, true));
     this.far = merge([this.S.lods[2], a], ['position', 'normal', 'color', 'aExtra', 'aFlow', 'aHair', 'skinIndex', 'skinWeight']); a.dispose(); return this.far;
+  }
+
+  /** What keeps the light from the ground, see actors/shade.js: four hooves and the barrel. */
+  ground(ball) {
+    if (!this.group.visible || this.indoors || this.a.action === 'swim') return; const { rig } = this, { T, L, sc } = rig, g = this.K.g * sc;
+    for (const { ids, rest } of L.legs) { const b = ids[ids.length - 1] * 3, x = T[b], y = T[b + 1], z = T[b + 2]; ball(rig.worldX(x, y, z), rig.worldY(x, y, z) - rest[rest.length - 1][1] * 0.5 * sc, rig.worldZ(x, y, z), 0.1 * g); }
+    for (const k of BARREL) { const b = L.at[k] * 3, x = T[b], y = T[b + 1] - 0.2 * this.K.g, z = T[b + 2]; ball(rig.worldX(x, y, z), rig.worldY(x, y, z), rig.worldZ(x, y, z), 0.48 * g); }
   }
 
   setVisible(v) { if (v && !this.shown) this.rig.fresh = true; this.shown = v; this.group.visible = v; }

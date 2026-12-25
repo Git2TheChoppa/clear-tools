@@ -20,7 +20,7 @@ export function create(G, { sync = false } = {}) {
   /** Before the first click: enough for the title and the first charge. */
   function prepare() { want(Object.keys(RECIPES).filter((n) => RECIPES[n].first)); tune('breakdown', 0); tune('title', 0); want(['slam', 'stompFoot', 'clap', 'spoons', 'hey'], 0); }
   /** Once somebody is listening: the rest of the everyday sounds, then (where there is memory for it) everything else. */
-  function stock() { if (wanted) return; wanted = true; const all = Object.keys(RECIPES); want(all.filter((n) => !RECIPES[n].late && !RECIPES[n].music), 1); want(['box', 'brush', 'block', 'pizz', 'slide', 'stab', 'swell', 'crash', 'snap', 'tamb'].flatMap((n) => (RECIPES[n] ? [n] : band.names([n]))), 1); if (!thin) want(all, 2); }
+  function stock() { if (wanted) return; wanted = true; const all = Object.keys(RECIPES); want(all.filter((n) => !RECIPES[n].late && !RECIPES[n].music), 1); want(['box', 'brush', 'block', 'pizz', 'slide', 'stab', 'crash', 'snap', 'tamb'].flatMap((n) => (RECIPES[n] ? [n] : band.names([n]))), 1); if (!thin) want(all, 2); }
   E.on('day:dusk', () => tune('paper')); E.on('fight:challenge', () => { tune('fight', 0); want(['taiko'], 0); }); E.on('cow:call', () => tune('court')); E.on('court:start', () => tune('court', -1)); E.on('player:hurt', () => { if (G.player.hp < G.player.maxHp * 0.5) { tune('mounted'); want(['fire', 'tv']); } });
   E.on('season', ({ season }) => { if (wanted && season === 3) want(['murmur', 'radio', 'fire'], 1); });
 

@@ -6,7 +6,8 @@ export function createInput(G, canvas) {
   const held = new Set(), just = new Set(), up = new Set(), src = new Map(); const keys = new Set(), taps = new Map();
   const I = {
     move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, sens: 1, invertY: false, locked: false, device: matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'mouse', enabled: false, vmove: { x: 0, y: 0 }, _look: { x: 0, y: 0 }, lookVel: { x: 0, y: 0 }, bot: null,
-    down: (a) => held.has(a), pressed: (a) => just.has(a), released: (a) => up.has(a),
+    spent: false, // a slow frame is played in several slices: a click belongs to the first
+    down: (a) => held.has(a), pressed: (a) => just.has(a) && !I.spent, released: (a) => up.has(a) && !I.spent,
     /** Virtual buttons (touch HUD, bots, tests). */
     press(a, from = 'virtual') { let s = src.get(a); if (!s) src.set(a, (s = new Set())); s.add(from); if (!held.has(a)) { held.add(a); just.add(a); G.events.emit('input:' + a); } },
     release(a, from = 'virtual') { const s = src.get(a); s?.delete(from); if (held.has(a) && !(s?.size)) { held.delete(a); up.add(a); } },
@@ -43,8 +44,8 @@ export function createInput(G, canvas) {
   document.addEventListener('pointerlockchange', () => { const was = I.locked; I.locked = document.pointerLockElement === canvas; if (I.locked) { I.everLocked = true; I.noLock = false; } if (was && !I.locked) { I.releaseAll(); G.events.emit('input:unlock'); } });
   document.addEventListener('pointerlockerror', refused);
   addEventListener('touchstart', () => { I.device = 'touch'; }, { passive: true });
-  const padPrev = {};
+  const padPrev = {}; let pads = () => navigator.getGamepads?.() || [];
   const PAD = { 7: 'attack', 6: 'sniff', 0: 'jump', 1: 'sneak', 2: 'use', 3: 'bellow', 5: 'kick', 4: 'kick', 10: 'sprint', 8: 'map', 9: 'pause', 12: 'photo' };
-  function pollPad(add) { const g = navigator.getGamepads?.()?.[0]; if (!g) return; const dz = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84); add(dz(g.axes[0] || 0), -dz(g.axes[1] || 0)); const lx = dz(g.axes[2] || 0), ly = dz(g.axes[3] || 0); if (lx || ly) I.device = 'pad'; I.look.x += lx * Math.abs(lx) * 0.055 * I.sens; I.look.y += ly * Math.abs(ly) * 0.036 * I.sens * (I.invertY ? -1 : 1); for (const b in PAD) { const on = g.buttons[b]?.pressed || g.buttons[b]?.value > 0.4; if (on && !padPrev[b]) { I.device = 'pad'; I.press(PAD[b], 'pad' + b); } else if (!on && padPrev[b]) I.release(PAD[b], 'pad' + b); padPrev[b] = on; } }
+  function pollPad(add) { let g = null; try { for (const p of pads()) g ||= p; } catch { pads = () => []; /* a frame that may not use gamepads throws on every look */ } if (!g) return; const dz = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84); add(dz(g.axes[0] || 0), -dz(g.axes[1] || 0)); const lx = dz(g.axes[2] || 0), ly = dz(g.axes[3] || 0); if (lx || ly) I.device = 'pad'; I.look.x += lx * Math.abs(lx) * 3.3 * G.rdt * I.sens; I.look.y += ly * Math.abs(ly) * 2.2 * G.rdt * I.sens * (I.invertY ? -1 : 1); for (const b in PAD) { const on = g.buttons[b]?.pressed || g.buttons[b]?.value > 0.4; if (on && !padPrev[b]) { I.device = 'pad'; I.press(PAD[b], 'pad' + b); } else if (!on && padPrev[b]) I.release(PAD[b], 'pad' + b); padPrev[b] = on; } }
   return I;
 }

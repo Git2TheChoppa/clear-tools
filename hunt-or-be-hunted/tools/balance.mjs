@@ -1,9 +1,9 @@
 // Plays the same stretch of the game over and over with the bot and adds it all up: who survives, what kills, how often anything happens.
 //   node tools/balance.mjs --runs 10 --days 1 --bot 0.6 --seed 1 [--stub ...] [--cap 55]
 // Skill 0.3 is somebody's first try, 0.6 an ordinary player, 0.9 a good one.
-import { open, arg } from './lib.mjs';
+import { open, arg, watchdog, faults } from './lib.mjs';
 const vis = 'sky,ground,veg,creatures,humans,viewmodel,props,audio,ui,post,trophies', runs = +arg('runs', 10), days = +arg('days', 1), bot = +arg('bot', 0.6), cap = +arg('cap', 55);
-const { page, errors, broken, close } = await open(`dev&manual&nowarm&auto&fresh&bot=${bot}&seed=${arg('seed', 1)}&stub=${arg('stub', vis)}&${arg('query', '')}`, { w: 320, h: 180, quiet: true }); const t0 = Date.now();
+const { page, errors, broken, close } = await open(`dev&manual&nowarm&auto&fresh&bot=${bot}&seed=${arg('seed', 1)}&stub=${arg('stub', vis)}&${arg('query', '')}`, { w: 320, h: 180, quiet: true }); const t0 = Date.now(), well = await watchdog(page, cap + 15);
 const out = await page.evaluate(async ({ runs, days, cap }) => {
   G.noRender = true; const E = G.events, P = G.player, all = []; let r = null; const clock = () => r.base + (G.director.day?.t || 0);
   const fresh = () => ({ base: 0, days: 0, launches: [], perfect: 0, beats: [0], hurt: {}, shots: 0, hits: 0, death: null, first: null, down: 0, fights: 0, fightsLost: 0, court: 0, courtLost: 0, loot: 0, level: 1, goose: 0, robbed: 0, cleared: null, goals: 0, alert: 0, bonk: 0, land: {}, eat: 0, combo: 0 });
@@ -13,8 +13,8 @@ const out = await page.evaluate(async ({ runs, days, cap }) => {
   on('player:death', ({ by, kind }) => { r.death = `${by?.def?.id || by?.kind || kind} in ${['autumn', 'winter', 'spring', 'summer'][G.run.season]}`; r.end = clock(); G.flow.quit = true; done = r; }); on('day:end', () => { r.lastLen = G.director.day.t; r.days++; r.respect = G.progression.respect; if (r.days >= days) { r.end = clock(); G.flow.quit = true; done = r; } });
   const ch = new MessageChannel(), breathe = () => new Promise((q) => { ch.port1.onmessage = q; ch.port2.postMessage(0); }); const t0 = performance.now(); r = fresh(); let sim = 0;
   while (all.length < runs && performance.now() - t0 < cap * 1000) { for (let i = 0; i < 40; i++) { G.step(1 / 30, { render: false }); sim += 1 / 30; if (done) { all.push(done); done = null; r = null; } if (!r) G.save.data.run = null; } if (G.state !== 'play') await new Promise((q) => setTimeout(q, 3)); else await breathe(); if (!r && !G.flow.quit) r = fresh(); if (!isFinite(P.pos.x + P.hp)) { all.push({ nan: true }); break; } }
-  return { all, sim, err: G._err || 0 };
-}, { runs, days, cap });
+  return { all, sim, threw: G.errors };
+}, { runs, days, cap }); well();
 await close(); const A = out.all.filter((r) => !r.nan), n = A.length || 1, mean = (f) => A.reduce((s, r) => s + f(r), 0) / n, pct = (x) => Math.round(x * 100) + '%', f1 = (x) => x.toFixed(1), L = A.flatMap((r) => r.launches), sum = (key) => { const o = {}; for (const r of A) for (const [k, v] of Object.entries(r[key])) o[k] = (o[k] || 0) + v; return Object.entries(o).sort((a, b) => b[1] - a[1]); };
 const gaps = A.flatMap((r) => { const b = [...r.beats, r.end].sort((x, y) => x - y); return b.slice(1).map((t, i) => t - b[i]); }), total = mean((r) => r.end) * n, quiet = (s) => pct(gaps.filter((g) => g > s).reduce((a, g) => a + g, 0) / total);
 console.log(`${A.length} runs of ${days} day(s), bot ${bot}: ${pct(A.filter((r) => !r.death).length / n)} survive. Deaths: ${JSON.stringify(A.filter((r) => r.death).map((r) => `${r.death} @${Math.round(r.end)}s`))}`);
@@ -22,4 +22,4 @@ console.log(`per run: launches ${f1(mean((r) => r.launches.length))}, perfect ${
 console.log(`          fights ${f1(mean((r) => r.fights))} won ${f1(mean((r) => r.fightsLost))} lost, cows ${f1(mean((r) => r.court))}, goose ${f1(mean((r) => r.goose))} (robbed ${f1(mean((r) => r.robbed))}), list cleared in ${pct(A.filter((r) => r.cleared !== null).length / n)}, respect ${A.map((r) => Math.round(r.respect || 0)).join(' ')}`);
 const d = L.map((l) => l.m).sort((a, b) => a - b), q = (p) => (d.length ? f1(d[Math.min(d.length - 1, Math.floor(d.length * p))]) : '-'); console.log(`distances: median ${q(0.5)} m, 90% ${q(0.9)} m, longest ${q(1)} m. Landings: ${sum('land').map(([k, v]) => `${k} ${v}`).join(', ')}`);
 console.log(`damage from: ${sum('hurt').map(([k, v]) => `${k} ${Math.round(v / n)}`).join(', ') || 'nothing'}`); console.log(`quiet: ${quiet(12)} of the time in gaps over 12 s, ${quiet(20)} over 20 s, ${quiet(30)} over 30 s, longest ${Math.round(Math.max(...gaps, 0))} s`);
-console.log(`${Math.round(out.sim)}s played in ${((Date.now() - t0) / 1000).toFixed(1)}s, frame errors ${out.err}${out.all.some((r) => r.nan) ? ', NaN!' : ''}${broken.length ? ', RUNNING ON STUBS: ' + broken.join(',') : ''}`); if (errors.length) console.log([...new Set(errors)].slice(0, 8).join('\n').slice(0, 2500));
+console.log(`${Math.round(out.sim)}s played in ${((Date.now() - t0) / 1000).toFixed(1)}s, threw: ${faults(out.threw)}${out.all.some((r) => r.nan) ? ', NaN!' : ''}${broken.length ? ', RUNNING ON STUBS: ' + broken.join(',') : ''}`); if (errors.length) console.log([...new Set(errors)].slice(0, 8).join('\n').slice(0, 2500));

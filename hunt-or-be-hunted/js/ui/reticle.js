@@ -9,8 +9,8 @@ const HEAT = Array.from({ length: 21 }, (_, i) => mix(COLOR.bone, COLOR.blaze, s
 
 export function createReticle(G) {
   const cv = el('canvas.look', { 'aria-hidden': 'true' }), c = cv.getContext('2d'), P = G.player; let S = 0, em = 16, dpr = 1, dirty = false;
-  const hurts = []; let shut = 0, wound = 0, tossT = 0, aim = 1, ready = 0; const shown = new Map();
-  G.events.on('player:hurt', ({ dir }) => { hurts.push({ dir, t: 0 }); if (hurts.length > 4) hurts.shift(); }); G.events.on('player:ready', () => { ready = 1; }); G.events.on('player:toss', () => { tossT = 1; }); G.events.on('day:start', () => { hurts.length = 0; shown.clear(); });
+  const hurts = []; let shut = 0, wound = 0, tossT = 0, aim = 1, ready = 0, struck = -9; const shown = new Map();
+  G.events.on('player:hurt', ({ dir }) => { hurts.push({ dir, t: 0 }); if (hurts.length > 4) hurts.shift(); }); G.events.on('player:ready', () => { ready = 1; }); G.events.on('player:toss', () => { tossT = 1; }); G.events.on('launch:start', ({ by }) => { if (by === P) { struck = G.real; shut = aim = 0; } }); G.events.on('day:start', () => { hurts.length = 0; shown.clear(); });
 
   const arc = (r, a0, a1, w, color) => { c.beginPath(); c.arc(0, 0, r, a0, a1); c.lineWidth = w; c.strokeStyle = color; c.stroke(); };
   /** A stroke with a dark edge, so it reads on snow and on spruce. */
@@ -35,16 +35,16 @@ export function createReticle(G) {
   }
   return {
     node: cv,
-    size(e, short) { em = e; S = Math.min(short * 0.94, e * 27); dpr = Math.min(2, window.devicePixelRatio || 1); cv.style.width = cv.style.height = S + 'px'; cv.width = cv.height = Math.round(S * dpr); },
+    size(e, short) { em = e; S = Math.min(short * 0.94, e * 23.4); dpr = Math.min(2, window.devicePixelRatio || 1); cv.style.width = cv.style.height = S + 'px'; cv.width = cv.height = Math.round(S * dpr); },
     update(rdt, live) {
-      const H = G.hud, k = P.windup, t = G.real; ready = Math.max(0, ready - rdt * 3); tossT = Math.max(0, tossT - rdt * 2.6); const act = live && !P.locked && (P.charging || P.winding); shut = clamp(shut + rdt * (act ? 9 : -5)); if (act) wound = P.charging ? 1 : k; for (const h of hurts) h.t += rdt; while (hurts.length && hurts[0].t > 1.3) hurts.shift();
+      const H = G.hud, k = P.windup, t = G.real; ready = Math.max(0, ready - rdt * 3); tossT = Math.max(0, tossT - rdt * 2.6); const clear = G.real - struck > 1, act = live && clear && !P.locked && (P.charging || P.winding); shut = clamp(shut + rdt * (act ? 9 : -5)); if (act) wound = P.charging ? 1 : k; for (const h of hurts) h.t += rdt; while (hurts.length && hurts[0].t > 1.3) hurts.shift();
       for (const th of H.threats) if (!shown.has(th.id)) shown.set(th.id, { s: 0, a: th.angle, th, l: 0 }); for (const [id, v] of shown) { const th = H.threats.find((q) => q.id === id); v.s = clamp(v.s + rdt * (th && live ? 7 : -4)); if (th) { v.th = { ...v.th, ...th }; v.a += wrapPi(th.angle - v.a) * Math.min(1, rdt * 18); } if (v.s <= 0 && !th) shown.delete(id); }
-      aim = clamp(aim + rdt * (live && !act && !P.locked && !H.fight && !H.court && G.input.device !== 'touch' ? 4 : -6)); const busy = shut > 0 || shown.size || hurts.length || aim > 0 || tossT > 0 || H.toss > 0; if (!busy) { if (dirty) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); dirty = false; } return; }
+      aim = clamp(aim + rdt * (live && !act && clear && !P.locked && !H.fight && !H.court && G.input.device !== 'touch' ? 4 : -6)); const busy = shut > 0 || shown.size || hurts.length || aim > 0 || tossT > 0 || H.toss > 0; if (!busy) { if (dirty) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); dirty = false; } return; }
       dirty = true; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S); c.translate(S / 2, S / 2); c.lineCap = 'round'; const R = S / 2 - em * 2.9;
       if (aim > 0) { c.globalAlpha = aim * 0.5; c.fillStyle = '#0a100d'; c.beginPath(); c.arc(0, 0, em * 0.2, 0, 7); c.fill(); c.globalAlpha = aim * 0.9; c.fillStyle = COLOR.bone; c.beginPath(); c.arc(0, 0, em * 0.115, 0, 7); c.fill(); }
       if (shut > 0) brackets(wound, P.charging, contactIn());
-      if (H.toss > 0) { c.globalAlpha = 1; line(em * lerp(0.7, 2.6, H.toss), 0, 6.2832, em * 0.4, COLOR.blaze); }
-      if (tossT > 0) { const q = 1 - tossT; line(em * lerp(2, 9, q ** 0.6), 0, 6.2832, em * 0.3 * tossT, COLOR.brass, tossT); }
+      if (H.toss > 0) line(em * lerp(4.2, 8.4, H.toss), 0, 6.2832, em * 0.34, COLOR.blaze); // closes around him, not over his face
+      if (tossT > 0) { const q = 1 - tossT; line(em * lerp(4.2, 9, q ** 0.6), 0, 6.2832, em * 0.3 * tossT, COLOR.brass, tossT); }
       c.lineCap = 'butt'; for (const v of shown.values()) threat({ ...v.th, angle: v.a }, v.s, R, t);
       // where that came from: a gouge in the ring, sharp end pointing at you
       for (const h of hurts) { const q = h.t / 1.3, r = R * (0.9 + 0.08 * q); c.save(); c.rotate(-wrapPi(h.dir - P.yaw)); c.globalAlpha = (1 - q) ** 1.3; c.fillStyle = COLOR.blaze; c.strokeStyle = 'rgba(10,16,13,.6)'; c.lineWidth = em * 0.18; c.beginPath(); c.arc(0, 0, r, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); c.quadraticCurveTo(em * 0.9, -r + em * 1.5, 0, -r + em * 2.7); c.quadraticCurveTo(-em * 0.9, -r + em * 1.5, -Math.sin(0.42) * r, -Math.cos(0.42) * r); c.closePath(); c.stroke(); c.fill(); c.restore(); }
