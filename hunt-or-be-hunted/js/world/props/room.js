@@ -353,7 +353,7 @@ export function createRoom(G) {
     if (a) {
       const w = r.dc, s = t * 8; palm(a, hand); aim.set(0.2 * Math.sin(s), EYE[1] - 0.2 + 0.05 * Math.sin(s * 2), EYE[2] - 0.5).sub(hand).normalize();
       lay.set(-0.55 * Math.sin(a.yaw), 0.8, -0.55 * Math.cos(a.yaw)).normalize(); aim.lerpVectors(lay, aim, w).normalize();
-      f.group.quaternion.setFromUnitVectors(UP, aim); f.group.position.copy(hand).addScaledVector(aim, 0.3); f.group.updateMatrixWorld(true);
+      f.group.quaternion.setFromUnitVectors(UP, aim); f.group.position.copy(hand).addScaledVector(aim, 0.17); f.group.updateMatrixWorld(true);
     } else if (r.laid) {
       f.group.position.lerp(lay.set(TABLE[0] + 0.32, 0.5, TABLE[1] + 0.16), r.lk); f.group.quaternion.slerp(turn.copy(flat90), r.lk); f.group.updateMatrixWorld(true);
     }

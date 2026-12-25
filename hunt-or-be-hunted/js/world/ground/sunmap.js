@@ -31,12 +31,20 @@ vec2 sunReach(vec3 wp){ vec4 s = texture2D(tSun, MAP_UV(wp.xz)); float hill = mi
 float sunDisc(float hill){ return max(0.0, 1.0 - ${GLOW.toFixed(2)} / hill) / ${(1 - GLOW).toFixed(2)}; }`;
 
 /** three's own light loop, and the line this adds to it. */
-const LIGHT = 'getDirectionalLightInfo( directionalLight, directLight );', HILL = LIGHT + ' directLight.color *= hillLight( vFogWP );';
+const LIGHT = 'getDirectionalLightInfo( directionalLight, directLight );', HILL = LIGHT + ' hillNow = hillLight( vFogWP ); directLight.color *= hillNow;', HEMI = 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )';
 /** Put every lit material that uses fog in the same hill shadow as the ground, so trees, animals and people go dark together with it. Call before those materials compile. */
 function shareHillShade(handle) {
   const C = THREE.ShaderChunk; if (C.lights_fragment_begin.includes(HILL)) return;
-  C.lights_pars_begin = `#ifdef USE_FOG\nuniform sampler2D tHillShade; float hillLight( vec3 wp ) { vec4 s = texture2D( tHillShade, ( wp.xz + 521.0 ) / 1042.0 ); return mix( ${GLOW.toFixed(2)}, 1.0, smoothstep( -s.b, s.b, wp.y - s.r ) ) * s.a; }\n#endif\n` + C.lights_pars_begin;
-  C.lights_fragment_begin = C.lights_fragment_begin.replace(LIGHT, `${LIGHT}\n#ifdef USE_FOG\n${HILL.slice(LIGHT.length)}\n#endif`);
+  C.lights_pars_begin = `#ifdef USE_FOG\nuniform sampler2D tHillShade; float hillLight( vec3 wp ) { vec4 s = texture2D( tHillShade, ( wp.xz + 521.0 ) / 1042.0 ); return mix( ${GLOW.toFixed(2)}, 1.0, smoothstep( -s.b, s.b, wp.y - s.r ) ) * s.a; }
+float hillNow = 1.0;
+// Shade has a light side and a dark one: the sky round the sun is the brightest part of it, and whatever stands in the sun near by throws some of it back.
+vec3 shadeLight( vec3 sky, vec3 n ) {
+  n = ( vec4( n, 0.0 ) * viewMatrix ).xyz; float side = dot( n.xz, uSunDir.xz ) / max( length( uSunDir.xz ), 0.05 ) * uSunDir.w;
+  return sky * ( 1.0 + 0.35 * side ) + uSunCol.rgb * uSunCol.w * uSunDir.w * hillNow * 0.06 * ( 1.0 + 0.6 * side - 0.4 * n.y );
+}
+#endif\n` + C.lights_pars_begin;
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(LIGHT, `${LIGHT}\n#ifdef USE_FOG\n${HILL.slice(LIGHT.length)}\n#endif`)
+    .replace(`irradiance += ${HEMI};`, `#ifdef USE_FOG\nirradiance += shadeLight( ${HEMI}, geometryNormal );\n#else\nirradiance += ${HEMI};\n#endif`);
   for (const id in THREE.ShaderLib) { const u = THREE.ShaderLib[id].uniforms; if (u?.fogColor) u.tHillShade = { value: handle }; }
 }
 /** three's light loop with `expr` in place of the hill shadow, for the ground's own material. */
@@ -45,7 +53,7 @@ export const lightLoop = (expr) => THREE.ShaderChunk.lights_fragment_begin.repla
 export function createSunMap(G, maps, horizon, size) {
   const pass = createPass(G.renderer), make = () => new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   let a = make(), b = make(), next = make(); const out = make(), sun = new THREE.Vector4(), dir = new THREE.Vector3(0, -1, 0), leaf = { value: 1 }, drawn = new THREE.Vector3(0, -1, 0), now = new THREE.Vector3();
-  const march = pass.material(MARCH, { ...maps.uniforms, uSun: { value: sun }, uLeaf: leaf }, { defines: { STEPS: size > 300 ? 72 : 56 } }), clouds = G.sky?.clouds?.shade, blend = pass.material(blendFrag(clouds), { tA: { value: null }, tB: { value: null }, uK: { value: 1 }, ...clouds?.uniforms }); let slice = -1, k = 1, dirty = true;
+  const march = pass.material(MARCH, { ...maps.uniforms, uSun: { value: sun }, uLeaf: leaf }, { defines: { STEPS: size > 300 ? 72 : 56 } }), clouds = G.sky?.clouds?.shade, blend = pass.material(blendFrag(clouds), { tA: { value: null }, tB: { value: null }, uK: { value: 1 }, ...clouds?.uniforms }); let slice = -1, k = 1, frame = 0, dirty = true;
   if (clouds) clouds.used = true;
   // Built-in materials clone their uniforms, which render textures do not survive. A plain object that points at the same GPU texture does.
   const handle = {}, props = G.renderer.properties, share = () => { props.get(handle).__webglTexture = props.get(out.texture).__webglTexture; };
@@ -59,7 +67,7 @@ export function createSunMap(G, maps, horizon, size) {
       now.copy(G.env.sunDir); if (now.lengthSq() < 0.5) return; now.normalize(); share();
       if (now.dot(drawn) < 0.9990 || dirty === 'all') { aim(now); strip(b, 0, 1); drawn.copy(now); slice = -1; dirty = false; mix(1); return; }   // a jump in time: redraw at once
       if (k < 1) { mix(Math.min(1, k + dt / 0.7)); return; }
-      if (clouds) mix(k);   // the shadows of the clouds move every frame
+      if (clouds && ++frame % 3 === 0) mix(k);   // the shadows of the clouds drift less than a metre in three frames, and their edges are thirty metres wide
       if (slice < 0) { if (!dirty && now.dot(drawn) > 0.999998) return; aim(now); slice = 0; dirty = false; }
       strip(next, slice, SLICES); if (++slice === SLICES) { slice = -1; drawn.copy(dir); const old = a; a = b; b = next; next = old; k = 0; mix(0); }
     },

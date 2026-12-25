@@ -1,7 +1,8 @@
-// Subtitles -> mouth noises. Spelling is turned into rough phonemes, phonemes into formant tracks, so the babble has the same
-// syllables, stress and stretched vowels as the text on screen. Half understandable on purpose.
+// Subtitles -> mouth noises. Spelling is turned into phonemes and phonemes into formant tracks, so that people say what the bubble says,
+// with its stress and its stretched vowels.
 import { clamp, lerp, TAU, rng } from './dsp.js';
 import { tracks, glide, vox, BLOCK, NF } from './vox.js';
+import { WORDS } from './lexicon.js';
 
 // first three formants of an adult male, then where the mouth glides to for diphthongs
 const VOWEL = {
@@ -15,29 +16,45 @@ const CONS = {
   p: { stop: 1, F: [320, 780, 2200], b: [0.34, 900], h: 0.5, d: 0.05 }, b: { stop: 1, bar: 1, F: [300, 800, 2200], b: [0.16, 700], d: 0.042 }, t: { stop: 1, F: [330, 1780, 2650], b: [0.42, 4600], h: 0.5, d: 0.046 }, d: { stop: 1, bar: 1, F: [300, 1750, 2650], b: [0.22, 3900], d: 0.036 }, k: { stop: 1, F: [320, 1950, 2350], b: [0.4, 2000], h: 0.55, d: 0.05 }, g: { stop: 1, bar: 1, F: [300, 1900, 2350], b: [0.22, 1800], d: 0.04 },
   ch: { stop: 1, F: [320, 1850, 2550], b: [0.4, 3100], s: [0.36, 3000], d: 0.045 }, jh: { stop: 1, bar: 1, F: [300, 1850, 2550], b: [0.24, 2900], s: [0.2, 2800], v: 0.25, d: 0.04 },
 };
-const WORDS = { the: 'dh ax', of: 'ah v', to: 't uw', too: 't uw', you: 'y uw', your: 'y ao r', i: 'ay', is: 'ih z', his: 'hh ih z', was: 'w ah z', are: 'aa r', have: 'hh ae v', one: 'w ah n', two: 't uw', do: 'd uw', done: 'd ah n', gone: 'g ao n', said: 's eh d', they: 'dh ey', there: 'dh eh r', their: 'dh eh r', what: 'w ah t', who: 'hh uw', some: 's ah m', come: 'k ah m', love: 'l ah v', people: 'p iy p ax l', were: 'w er', where: 'w eh r', here: 'hh iy r', a: 'ax', an: 'ae n', and: 'ae n d', no: 'n ow', go: 'g ow', so: 's ow', oh: 'ow', give: 'g ih v', live: 'l ih v', does: 'd ah z', again: 'ax g eh n', always: 'ao l w ey z', sir: 's er', deer: 'd iy r', beer: 'b iy r', lady: 'l ey d iy', baby: 'b ey b iy', idea: 'ay d iy ax', move: 'm uw v', nothing: 'n ah th ih ng', something: 's ah m th ih ng', sorry: 's aa r iy', kyle: 'k ay l', buy: 'b ay', eye: 'ay', closed: 'k l ow z d', wife: 'w ay f', though: 'dh ow', this: 'dh ih s', that: 'dh ae t', them: 'dh eh m', then: 'dh eh n', than: 'dh ae n', with: 'w ih dh', big: 'b ih g', dude: 'd uw d', gun: 'g ah n', full: 'f uh l', put: 'p uh t', good: 'g uh d', look: 'l uh k', back: 'b ae k', hic: 'hh ih k', yo: 'y ow', video: 'v ih d iy ow', camera: 'k ae m r ax', animal: 'ae n ih m ax l' };
 const RULES = [
-  [/^kn/, 'n'], [/^wr/, 'r'], [/^wh/, 'w'], [/^y/, 'y'], [/tion/, 'sh ax n'], [/sion/, 'zh ax n'], [/ture/, 'ch er'], [/ought|aught/, 'ao t'], [/ough/, 'ow'], [/igh/, 'ay'], [/eigh/, 'ey'], [/tch/, 'ch'], [/dge?/, 'jh', /dge/], [/ck/, 'k'], [/ch/, 'ch'], [/sh/, 'sh'], [/th/, 'th'], [/ph/, 'f'], [/gh/, ''], [/ng/, 'ng'], [/qu/, 'k w'],
-  [/ear|eer/, 'iy r'], [/air|are$/, 'eh r'], [/oor|our$|ore?/, 'ao r'], [/ar/, 'aa r'], [/er|ir|ur/, 'er'], [/ee|ea/, 'iy'], [/oo/, 'uw'], [/oa|oe/, 'ow'], [/ou/, 'aw'], [/ow$/, 'ow'], [/ow/, 'aw'], [/oi|oy/, 'oy'], [/ai|ay|ei|ey/, 'ey'], [/au|aw|al(?=[lk])/, 'ao'], [/ie(?=[ds]?$)/, 'ay'], [/ie/, 'iy'], [/ue|ew|eu/, 'uw'],
-  [/a(?=[bcdfgklmnpstvz]e)/, 'ey'], [/i(?=[bcdfgklmnpstvz]e)/, 'ay'], [/o(?=[bcdfgklmnpstvz]e)/, 'ow'], [/u(?=[bcdfgklmnpstvz]e)/, 'uw'], [/[ae]l$|le$/, 'ax l'], [/e$/, ''], [/es$/, 'z'], [/ed$/, 'd'], [/y$/, 'iy'], [/y/, 'ih'], [/o$/, 'ow'], [/a$/, 'ax'], [/i$/, 'iy'],
-  [/a/, 'ae'], [/e/, 'eh'], [/i/, 'ih'], [/o/, 'aa'], [/u/, 'ah'], [/x/, 'k s'], [/c(?=[eiy])/, 's'], [/c/, 'k'], [/g(?=[ei])/, 'jh'], [/j/, 'jh'], [/bb?/, 'b'], [/dd?/, 'd'], [/ff?/, 'f'], [/gg?/, 'g'], [/h/, 'hh'], [/kk?/, 'k'], [/ll?/, 'l'], [/mm?/, 'm'], [/nn?/, 'n'], [/pp?/, 'p'], [/rr?/, 'r'], [/ss?/, 's'], [/tt?/, 't'], [/vv?/, 'v'], [/w/, 'w'], [/zz?/, 'z'],
-].map(([re, p]) => [new RegExp(re.source, 'y'), p ? p.split(' ') : []]);
+  [/^kn|^gn/, 'n'], [/^g(?=[ei])/, 'g'], [/^some/, 's ah m'], [/other/, 'ah dh er'], [/^every/, 'eh v r iy'], [/^any/, 'eh n iy'], [/where/, 'w eh r'], [/there/, 'dh eh r'], [/^th(?=[aeo][mny s]|at|ey|is|us)/, 'dh'], [/^wr/, 'r'], [/^who/, 'hh uw'], [/^wh/, 'w'], [/^y/, 'y'], [/tion|ssion|cian/, 'sh ax n'], [/sion/, 'zh ax n'], [/ture/, 'ch er'], [/sure$/, 'zh er'], [/ought|aught/, 'ao t'], [/ould/, 'uh d'], [/ough/, 'ah f'], [/igh/, 'ay'], [/eigh/, 'ey'], [/ign$/, 'ay n'], [/tch/, 'ch'], [/dge/, 'jh'], [/ck/, 'k'], [/ch/, 'ch'], [/sch/, 's k'], [/sh/, 'sh'],
+  [/th(?=er|e$)/, 'dh'], [/th/, 'th'], [/ph/, 'f'], [/gh/, ''], [/ng(?=[lr]|er)/, 'ng g'], [/ng/, 'ng'], [/n(?=k|x|qu|ch?t)/, 'ng'], [/mb$|mn$/, 'm'], [/qua/, 'k w aa'], [/qu/, 'k w'], [/wor/, 'w er'], [/war/, 'w ao r'], [/wa(?=tch|nt|nd|ter|sh|ll|s$|sp|mp|ff)/, 'w aa'], [/ous$/, 'ax s'], [/ful$/, 'f ax l'], [/ment$/, 'm ax n t'], [/ness$/, 'n ax s'], [/less$/, 'l ax s'], [/[ai]ble$/, 'ax b ax l'], [/ary$/, 'eh r iy'], [/ity$/, 'ax t iy'], [/ance$|ence$/, 'ax n s'], [/ant$|ent$/, 'ax n t', 2],
+  [/oor/, 'ao r'], [/ear(?=[lnt]|ch)/, 'er'], [/ear|eer|ier(?=[cs])/, 'iy r'], [/air|are$/, 'eh r'], [/our$|ore?/, 'ao r'], [/ar$/, 'er', 2], [/arr/, 'eh r'], [/ar/, 'aa r'], [/err/, 'eh r'], [/ire$/, 'ay er'], [/er|ir|ur/, 'er'], [/ead(?!e)/, 'eh d'], [/ee|ea/, 'iy'], [/ook/, 'uh k'], [/ood$/, 'uh d'], [/oo/, 'uw'], [/oa|oe/, 'ow'], [/own$/, 'ow n'], [/ou/, 'aw'], [/ow$/, 'ow'], [/ow/, 'aw'], [/oi|oy/, 'oy'], [/ai|ay|ei|ey/, 'ey'], [/alf$/, 'ae f'], [/alm/, 'aa m'], [/all/, 'ao l'], [/alk/, 'ao k'], [/alt/, 'ao l t'], [/au|aw/, 'ao'], [/ie(?=[ds]?$)/, 'ay'], [/ie/, 'iy'], [/ue|ew|eu/, 'uw'],
+  [/ol[dt]/, 'ow l d'], [/ost$/, 'ow s t'], [/ind$/, 'ay n d'], [/ild$/, 'ay l d'], [/a(?=[bcdfgklmnpstvz]e|nge|ste)/, 'ey'], [/i(?=[bcdfgklmnpstvz]e)/, 'ay'], [/o(?=[bcdfgklmnpstvz]e)/, 'ow'], [/u(?=[bcdfgklmnpstvz]e)/, 'uw'], [/e(?=[bcdfgklmnpstvz]e$)/, 'iy'], [/[ae]l$|le$/, 'ax l'], [/[aeo]n$/, 'ax n', 2], [/et$/, 'ax t', 2], [/e$/, ''], [/y$/, 'iy'], [/y/, 'ih'], [/o$/, 'ow'], [/a$/, 'ax'], [/i$/, 'iy'],
+  [/a/, 'ae'], [/e/, 'eh'], [/i/, 'ih'], [/o/, 'aa'], [/u/, 'ah'], [/x/, 'k s'], [/cc(?=[ei])/, 'k s'], [/c(?=[eiy])/, 's'], [/cc?/, 'k'], [/g(?=[ei])/, 'jh'], [/j/, 'jh'], [/bb?/, 'b'], [/dd?/, 'd'], [/ff?/, 'f'], [/gg?/, 'g'], [/h/, 'hh'], [/kk?/, 'k'], [/ll?/, 'l'], [/mm?/, 'm'], [/nn?/, 'n'], [/pp?/, 'p'], [/rr?/, 'r'], [/ss?/, 's'], [/tt?/, 't'], [/vv?/, 'v'], [/w/, 'w'], [/zz?/, 'z'],
+].map(([re, p, from = 0]) => [new RegExp(re.source, 'y'), p ? p.split(' ') : [], from]);      // from = only this many letters into the word or later, so that "man" and "pet" keep their vowels
+const MUTE = new Set('p t k f th s sh ch'.split(' ')), HISS = new Set('s z sh zh ch jh'.split(' ')), HUM = { m: ['m'], b: ['b', 'iy'], n: ['eh', 'n'], s: ['eh', 's'], z: ['z'] };
 
-/** Word -> [{p, long}]. Letters repeated three times or more ("NOOOO") mark that sound as stretched. */
+/** By the letters. */
+function spell(w) {
+  const out = [], mono = (w.match(/[aeiouy]+/g) || []).length === 1; if (mono && /^[^aeiouy]+[ey]$/.test(w)) return [...spell(w.slice(0, -1) + 'x').slice(0, -2), w.endsWith('y') ? 'ay' : 'iy'];
+  for (let i = 0; i < w.length;) { let n = 1; for (const [re, p, from] of RULES) { re.lastIndex = i; const m = i >= from && (!from || /[aeiouy]/.test(w.slice(0, i))) && re.exec(w); if (m) { out.push(...p); n = m[0].length; break; } } i += n; } return out;
+}
+/** By heart, else by its stem and ending ("moved" is "move" and a d), else by the letters. */
+function sounds(w) {
+  if (WORDS.has(w)) return WORDS.get(w); const m = /^(.*[aeiouy].*)(ed|ing|s)$/.exec(w); if (!m || /(ss|us|is|eed)$/.test(w)) return spell(w); let b = m[1]; const end = m[2];
+  if (end === 's') { if (/(ss|sh|ch|x|zz)e$/.test(b)) b = b.slice(0, -1); else if (/[^aeiou]ie$/.test(b)) b = b.slice(0, -2) + 'y'; }
+  else if (!WORDS.has(b)) { if (WORDS.has(b + 'e')) b += 'e'; else if (/([^lszf])\1$/.test(b)) b = b.slice(0, -1); else if (/[^aeiou]i$/.test(b) && end === 'ed') b = b.slice(0, -1) + 'y'; else if (/^[^aeiouy]*[aeiouy][^aeiouywx]$/.test(b) || (/[cgsvzu]$/.test(b) && !/(ng|ss)$/.test(b))) b += 'e'; }
+  const p = sounds(b), z = p[p.length - 1]; return [...p, ...(end === 'ing' ? ['ih', 'ng'] : end === 's' ? (HISS.has(z) ? ['ax', 'z'] : MUTE.has(z) ? ['s'] : ['z']) : z === 't' || z === 'd' ? ['ax', 'd'] : MUTE.has(z) ? ['t'] : ['d'])];
+}
+/** Words whose stretched letter was a double one to begin with: TREEEE, SHOOOOT, SPEEEECH, WELLLL. */
+const DOUBLE = /^[^aeiouy]*(ee|(ee|oo)(ch|th|sh|[^aeiouy])|[aeiu]ll)$/, RUN = /([a-z])\1{2,}/g;
+
+/** Word -> [{p, long, stress}]. Letters repeated three times or more ("NOOOO") mark that sound as stretched. */
 export function phones(word) {
-  let w = '', runs = []; const s = word.toLowerCase().replace(/[^a-z]/g, ''); for (let i = 0; i < s.length;) { let j = i; while (s[j] === s[i]) j++; const n = j - i; if (n >= 3) runs.push([w.length, n]); w += n >= 3 ? s[i] : s.slice(i, j); i = j; }
-  if (!w) return []; const known = WORDS[w]; let out = [];
-  if (known) out = known.split(' ').map((p) => ({ p, long: 1 })); else if (!/[aeiouy]/.test(w)) out = (w.length === 1 ? { m: ['m'], b: ['b', 'iy'], n: ['eh', 'n'], s: ['eh', 's'] }[w] || ['ah'] : [...w].flatMap((c) => (CONS[c] ? [c] : []))).map((p) => ({ p, long: 1 }));
-  else { const mono = (w.match(/[aeiouy]+/g) || []).length === 1; for (let i = 0; i < w.length;) { let hit = false; if (mono && /^[^aeiouy]+[ey]$/.test(w) && i === w.length - 1) { out.push({ p: w[i] === 'y' ? 'ay' : 'iy', long: 1, at: i }); break; } for (const [re, p] of RULES) { re.lastIndex = i; const m = re.exec(w); if (m) { p.forEach((q) => out.push({ p: q, long: 1, at: i, end: i + m[0].length })); i += m[0].length; hit = true; break; } } if (!hit) i++; } }
-  for (const [at, n] of runs) { let k = out.findIndex((q) => q.at !== undefined && q.at <= at && at < (q.end ?? 99)); if (k < 0) k = out.length - 1; while (k > 0 && !VOWEL[out[k].p]) k--; if (!VOWEL[out[k]?.p]) k = out.findIndex((q) => VOWEL[q.p]); if (k < 0) k = out.length - 1; if (out[k]) out[k].long = Math.max(out[k].long, 1 + n * 0.55); }
+  const s = word.toLowerCase().replace(/[^a-z]/g, ''), twice = s.replace(RUN, '$1$1'), keep = twice !== s.replace(RUN, '$1') && (WORDS.has(twice) || DOUBLE.test(twice)) ? '$1$1' : '$1', w = s.replace(RUN, keep); if (!w) return [];
+  const p = /[aeiouy]/.test(w) || WORDS.has(w) ? sounds(w) : w.length === 1 ? HUM[w] || ['ah'] : [...w].flatMap((c) => (CONS[c] ? [c] : [])), main = Math.max(0, p.filter((q) => VOWEL[q.replace('1', '')]).findIndex((q) => q.endsWith('1'))); let n = -1; const out = p.map((q) => { q = q.replace('1', ''); return VOWEL[q] ? { p: q, long: 1, stress: ++n === main ? 1 : q === 'ax' || q === 'ih' ? 0.25 : 0.45 } : { p: q, long: 1, stress: 0 }; });
+  const full = out.filter((q) => q.stress); for (const m of s.matchAll(RUN)) { const at = s.slice(0, m.index).replace(RUN, keep).length, late = !/[aeiouy]/.test(w.slice(at + 1).replace(/^[aeiouy]+/, '').replace(/e[ds]?$/, '')), i = late ? full.length - 1 : Math.min(full.length - 1, (w.slice(0, at + 1).match(/[aeiouy]+/g) || ['']).length - 1), q = full[i] || out[out.length - 1]; q.long = Math.max(q.long, 1 + m[0].length * 0.55); }
   return out;
 }
 
 /** Everything that makes one person sound like themselves. pitch and wob come from content/hunters.js. tract = size of the head: 1 = a man, 0.62 = a bull moose. */
 export function person({ pitch = 140, wob = 0.2, seed = 1, female = false, tract = 0 } = {}) { const r = rng(seed), vary = 1 + (r() - 0.5) * 0.16; const p = pitch * vary * (female && pitch < 170 ? 1.45 : 1); return { pitch: p, wob, k: tract || clamp(0.86 + (p - 50) * 0.0014, 0.86, 1.12) * (female ? 1.08 : 1) * (1 + (r() - 0.5) * 0.06), gravel: clamp((125 - p) / 90, 0, 0.35) + r() * 0.12, nose: r() }; }
 
+/** Little words that nobody stresses. */
+const WEAK = new Set('a an the of to in on at is it its and or but if as am are was were be been he she we they you i me my his him her our your them us that this there for from with by has have had do does did will would can could should than so'.split(' '));
 const STYLE = {
-  talk: { up: 1.12, range: 0.2, rate: 1, effort: 0.45 }, mumble: { up: 1, range: 0.13, rate: 0.95, effort: 0.25 }, shout: { up: 1.62, range: 0.34, rate: 0.95, effort: 0.95 }, whisper: { up: 1, range: 0.1, rate: 1.1, effort: 0.2, air: 1 }, scream: { up: 2.1, range: 0.3, rate: 0.62, effort: 1 }, groan: { up: 0.92, range: 0.22, rate: 1.5, effort: 0.3 }, falsetto: { up: 2.7, range: 0.3, rate: 1.25, effort: 0.35 },
+  talk: { up: 1.12, range: 0.2, rate: 1, effort: 0.45 }, mumble: { up: 1, range: 0.13, rate: 0.95, effort: 0.25 }, shout: { up: 1.62, range: 0.34, rate: 0.95, effort: 0.95 }, whisper: { up: 1, range: 0.1, rate: 1.1, effort: 0.2, air: 1 }, scream: { up: 1.5, range: 0.3, rate: 0.92, effort: 1 }, groan: { up: 0.92, range: 0.22, rate: 1.5, effort: 0.3 }, falsetto: { up: 2.7, range: 0.3, rate: 1.25, effort: 0.35 },
 };
 /** Guess how a line is said from how it is written. */
 export const styleOf = (text, kind) => (STYLE[kind] ? kind : /[A-Z]{3}/.test(text) || text.includes('!') ? 'shout' : /^\W*\.\.\./.test(text) ? 'mumble' : 'talk');
@@ -50,17 +67,18 @@ export function* speech(K, { text = '', phones: raw, who = person(), style = 'ta
   const S = STYLE[style] || STYLE.talk, r = K.r, seg = [], scream = style === 'scream'; const add = (o) => seg.push(o);
   if (raw) for (const q of raw.split(' ')) { const [p, d, up] = q.split(':'); add({ p, long: 1, d: d ? +d : undefined, stress: 1, up: up ? +up : 0 }); }
   else {
+    const calm = /[a-z]/.test(text), end = () => { const q = seg.filter((s) => VOWEL[s.p]).pop(); if (q) q.fin = 1; };
     for (const w of text.replace(/[-–]/g, ' ').split(/\s+/)) {
-      const ph = phones(w); if (ph.length) { let first = true; const loud = /[A-Z]{2}/.test(w); for (const q of ph) { const v = VOWEL[q.p]; add({ ...q, stress: v ? (first ? (ph.length < 3 && !loud ? 0.45 : 1) : 0.3) : 0, loud }); if (v) first = false; } }
-      const e = w.match(/([.,!?…]+)["')]*$/); if (e) add({ rest: e[1].startsWith('..') || e[1] === '…' ? 0.34 : e[1][0] === ',' ? 0.1 : 0.2, end: e[1][0], ask: e[1].includes('?') });
+      const loud = calm && /[A-Z]{2}/.test(w), k = !loud && WEAK.has(w.toLowerCase().replace(/[^a-z]/g, '')) ? 0.45 : 1; for (const q of phones(w)) add({ ...q, stress: q.stress * k, loud });
+      const e = w.match(/([.,!?…]+)["')]*$/); if (e) end(), add({ rest: e[1].startsWith('..') || e[1] === '…' ? 0.34 : e[1][0] === ',' ? 0.1 : 0.2, end: e[1][0], ask: e[1].includes('?') });
     }
-    while (seg.length && seg[seg.length - 1].rest !== undefined) { const e = seg.pop(); if (seg.length) seg[seg.length - 1].tail = e; }
+    end(); while (seg.length && seg[seg.length - 1].rest !== undefined) { const e = seg.pop(); if (seg.length) seg[seg.length - 1].tail = e; }
   }
   if (!seg.length) add({ p: 'ah', long: 1, stress: 1 });
-  let held = null; if (scream) { held = seg.filter((q) => VOWEL[q.p] && q.long > 1).pop() || seg.filter((q) => VOWEL[q.p]).pop(); if (held) { const i = seg.indexOf(held); if (i < seg.length - 1) seg.length = i + 1; } }
+  let held = null; if (scream) { const vs = seg.filter((q) => VOWEL[q.p]); held = vs.slice(-3).filter((q) => q.long > 1).pop() || vs.pop(); if (held) seg.length = seg.indexOf(held) + 1; }      // a stretched word followed by half a sentence is not the end of it
   // --- when does each sound happen ---
-  let t = 0.012; for (const q of seg) { q.t = t; if (q.rest !== undefined) { q.len = q.rest * S.rate; t += q.len; continue; } const c = CONS[q.p]; if (c) { q.len = (q.d ?? c.d * (0.9 + r() * 0.25)) * (0.55 + 0.45 * S.rate); if (c.stop) q.len += c.s ? 0.075 : c.h ? 0.042 : 0.014; } else { const long = q === held ? 1 : q.long; q.len = q.d ?? (0.062 + 0.062 * q.stress) * long * S.rate * (0.9 + r() * 0.25) * (VOWEL[q.p].length > 3 ? 1.25 : 1); if (q === held) q.len = 0.34 + hold; } t += q.len; }
-  if (held && fit && held.t > fit) { const s = Math.max(0.6, fit / held.t); for (const q of seg) { q.t *= s; if (q !== held) q.len *= s; } t = held.t + held.len; }
+  let t = 0.012; for (const q of seg) { q.t = t; if (q.rest !== undefined) { q.len = q.rest * S.rate; t += q.len; continue; } const c = CONS[q.p]; if (c) { q.len = (q.d ?? c.d * (0.9 + r() * 0.25)) * (0.55 + 0.45 * S.rate); if (c.stop) q.len += c.s ? 0.075 : c.h ? 0.042 : 0.014; } else { const long = q === held ? 1 : q.long; q.len = q.d ?? (0.05 + 0.085 * q.stress) * long * S.rate * (0.9 + r() * 0.25) * (VOWEL[q.p].length > 3 ? 1.25 : 1) * (q.fin ? 1.35 : 1); if (q === held) q.len = 0.34 + hold; } t += q.len; }
+  if (held && fit && held.t > fit) { const s = Math.max(0.7, fit / held.t); for (const q of seg) { q.t *= s; if (q !== held) q.len *= s; } t = held.t + held.len; }
   const sec = t + (scream ? 0.02 : 0.09), T = tracks(K, sec), dt = T.dt, at = (s) => clamp(Math.round(s / dt), 0, T.n - 1), k = who.k, eff = S.effort;
   T.tilt = lerp(1500, 5200, eff); T.open = lerp(0.72, 0.46, eff); T.jitter = 0.008 + who.gravel * 0.02; T.shimmer = 0.06 + who.gravel * 0.2;
   // --- formants: hold each target over its segment, then let the mouth be lazy ---
@@ -86,10 +104,10 @@ export function* speech(K, { text = '', phones: raw, who = person(), style = 'ta
   for (const q of seg) if (VOWEL[q.p] && q !== held) { const a = at(q.t - 0.03), b = at(q.t + q.len + 0.04), h = S.range * (q.stress * 0.85 + (q.loud ? 0.35 : 0)) * (0.7 + r() * 0.6) + (q.long > 1 ? 0.35 : 0) + (q.up || 0); for (let j = a; j <= b; j++) T.f0[j] *= 1 + h * Math.sin((Math.PI * (j - a)) / (b - a)); if (q.tail?.ask || (ask && q === seg[seg.length - 1])) for (let j = a; j <= b; j++) T.f0[j] *= 1 + 0.55 * ((j - a) / (b - a)) ** 2; else if (q.tail) for (let j = a; j <= b; j++) T.f0[j] *= 1 - 0.16 * ((j - a) / (b - a)); }
   if (held) {     // the held note: swoop up, then flail. Everything in the loop repeats a whole number of times so it can go round for ever.
     const vib = Math.round(fl * LP), slow = Math.max(1, Math.round(LP / 1.1)); const from = T.f0[Math.max(0, at(held.t) - 1)];
-    for (let j = at(held.t); j < T.n; j++) { const s = j * dt - held.t, z = (j * dt - L0) / LP, rise = 1 - Math.exp(-s * 9); let f = from + (top - from) * rise; f *= 1 + (0.05 + 0.05 * who.wob) * Math.sin(TAU * vib * z) * clamp(s * 4) + (0.07 + 0.1 * who.wob) * Math.sin(TAU * slow * z + 1.2) * clamp(s * 3); const y = (z * slow) % 1; if (who.wob > 0.22 && z > 0 && y > 0.62 && y < 0.7) f *= 1.42; T.f0[j] = f; T.amp[j] = 1; T.rough[j] = 0.1 + 0.25 * Math.max(0, Math.sin(TAU * slow * z)); }
+    for (let j = at(held.t); j < T.n; j++) { const s = j * dt - held.t, z = (j * dt - L0) / LP, rise = 1 - Math.exp(-Math.max(0, s - 0.1) * 7); let f = from + (top - from) * rise; f *= 1 + (0.05 + 0.05 * who.wob) * Math.sin(TAU * vib * z) * clamp(s * 4) + (0.07 + 0.1 * who.wob) * Math.sin(TAU * slow * z + 1.2) * clamp(s * 3); const y = (z * slow) % 1; if (who.wob > 0.22 && z > 0 && y > 0.62 && y < 0.7) f *= 1.42; T.f0[j] = f; T.amp[j] = 1; T.rough[j] = 0.1 + 0.25 * Math.max(0, Math.sin(TAU * slow * z)); }
   } else { const e = at(sec - 0.09); for (let j = e; j < T.n; j++) { const g = 1 - (j - e) / (T.n - e); T.amp[j] *= g; T.air[j] *= g; } }
   if (style === 'groan') for (let j = 0; j < T.n; j++) T.sub[j] = 0.25;
-  const x = yield* vox(K, T); K.filt(x, 'hp', 95); K.filt(x, 'pk', 2700, 0.9, 2 + 4 * eff); K.filt(x, 'hs', 4600, 0.7, 8 + 6 * eff); level(K, x, scream ? 0.75 : 0.55); K.norm(x, 0.85);
+  const x = yield* vox(K, T); K.filt(x, 'hp', 95); K.filt(x, 'pk', 2700, 0.9, 2 + 4 * eff); K.filt(x, 'hs', 4600, 0.7, 8); level(K, x, scream ? 0.75 : 0.55); K.norm(x, 0.85);
   if (held) { const a = Math.round(L0 * K.sr), b = Math.round(L1 * K.sr), n = Math.round(0.055 * K.sr); for (let i = 0; i < n; i++) { const m = i / n; x[b - n + i] = x[b - n + i] * Math.sqrt(1 - m) + x[a - n + i] * Math.sqrt(m); } return { x: x.slice(0, b + 8), loop: [L0, L1] }; }
   K.fin(x, { hp: 0, peak: 0.85, a: 0.003, r: 0.03 }); return { x, loop: null };
 }

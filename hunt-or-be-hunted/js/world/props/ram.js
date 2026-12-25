@@ -213,7 +213,7 @@ export function createRam(W) {
     award(t);
     const c = Math.cos(t.yaw), s = Math.sin(t.yaw), lx = ax ? 0 : sg, lz = ax ? sg : 0, dx = lx * c + lz * s, dz = -lx * s + lz * c, x = t.x + dx * H * 0.62,
       z = t.z + dz * H * 0.62, y = G.terrain.heightAt(x, z), d = Math.hypot(P().pos.x - x, P().pos.z - z);
-    P().addShake(0.6 * clamp(1.4 - d / 14), 0.3); t.kick = { x: dx * 3, z: dz * 3 };
+    P().addShake(0.6 * clamp(1.4 - d / 14), 0.3); t.kick = { x: dx * 3, z: dz * 3 }; for (const k of t.kids) if (!k.door && k.on && !k.off) knock(k, dx, dz, 5, { by: 'kid' });
     G.fx?.burst({ x, y: y + 0.2, z, n: 16, kind: 'puff', color: [0.4, 0.35, 0.28], alpha: 0.35, size: 0.9, grow: 1.6, speed: 2.4, up: 0.5, life: 1.2, jitter: 1.4 });
     if (t.blue) {
       for (let i = 0; i < 3; i++)

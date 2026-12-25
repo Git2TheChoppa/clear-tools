@@ -9,7 +9,8 @@ import { landingKind } from '../content/landings.js';
 import { PLACES } from '../world/layout.js';
 import { RNG, clamp, lerp, dist2 } from '../core/math.js';
 
-const SEASON = ['autumn', 'winter', 'spring', 'summer'], GAP = 9, REST = 4;      // GAP: seconds from one remark to the next in normal play. REST: how much longer the ones wait that could also go unsaid
+const SEASON = ['autumn', 'winter', 'spring', 'summer'], GAP = 10, DEBUT = 16, REST = 4, AGAIN = 600;      // seconds. GAP: from one remark to the next in normal play. DEBUT: the same on the first day ever, when there is enough to take in. REST: how much longer the ones wait that could also go unsaid. AGAIN: no sentence is heard twice within this time
+const BEST = 3;                                                          // the best lines of every pool come first in lines.js, and somebody who is new hears those
 const LINES = { ...N, fact: FACTS };                                   // N[season] and N.wallow get reordered below; these stay as written
 const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], NOUN = Object.fromEntries(LOOT.map((l) => [l.id, l.noun]));
 const holdOf = (t) => clamp(1.7 + t.length * 0.055, 3, 7), tenths = (x) => x.toFixed(1), whole = (x) => String(Math.round(x));
@@ -19,7 +20,7 @@ const SHE = { he: 'she', him: 'her', his: 'her', himself: 'herself', man: 'woman
 export function createNarrator(G) {
   const E = G.events, P = G.player, D = G.director, pr = G.progression, S = { cool: GAP, last: null };
   let R = new RNG(7), queue = [], free = 0, ends = 0, own = 0, guest = 0, busy = 0, still = 0, talk = 0, heard = 0, chat = 0, mine = false, frame = -1, tick = 0, call = null, was = {};
-  let today = { not: {}, launches: 0, eats: 0, sky: {}, flew: {}, back: [] };
+  let today = { not: {}, launches: 0, eats: 0, sky: {}, flew: {}, back: [] }; const spoken = {};
 
   // ---------- memory. Saved with the run, handed from father to calf ----------
   const memo = () => (G.run ? (G.run.memo ??= {}) : (S.lost ??= {})), book = (k) => (memo()[k] ??= {});
@@ -32,15 +33,15 @@ export function createNarrator(G) {
 
   // ---------- choosing words ----------
   /** Put values into {braces}, small counts as words. null when one is missing: then the line cannot be used. */
-  function fill(t, vars) { let ok = true; const s = t.replace(/\{(\w+)\}/g, (_, k) => { const v = vars?.[k]; if (v === undefined || v === null || v === '') ok = false; return COUNT[v] && typeof v === 'number' ? COUNT[v] : v; }); return ok ? inSentence(s).replace(/(^|[.?] )([a-z])/g, (_, a, b) => a + b.toUpperCase()) : null; }
-  /** An unused line. When a pool runs dry it starts again, but not with the one said last. */
+  function fill(t, vars) { let ok = true; const s = t.replace(/\{(\w+)\}/g, (_, k) => { const v = vars?.[k]; if (v === undefined || v === null || v === '') ok = false; return COUNT[v] && typeof v === 'number' ? COUNT[v] : v; }); return ok ? inSentence(s).replace(/\b(1|one) metres/g, '$1 metre').replace(/(^|[.?] )([a-z])/g, (_, a, b) => a + b.toUpperCase()) : null; }
+  /** An unused line. When a pool runs dry it starts again, but not with the one said last, and nothing at all is said if every line is still too fresh. */
   function pick(key, vars) {
-    const list = LINES[key]; if (!list?.length) return null; const said = (book('said')[key] ??= []), fits = list.map((_, i) => i).filter((i) => fill(list[i], vars)); if (!fits.length) return null;
-    let left = fits.filter((i) => !said.includes(i)); if (!left.length) { const last = said[said.length - 1]; said.length = 0; left = fits.length > 1 ? fits.filter((i) => i !== last) : fits; } const i = R.pick(left); said.push(i); return fill(list[i], vars);
+    const list = LINES[key]; if (!list?.length) return null; const said = (book('said')[key] ??= []), fits = list.map((_, i) => i).filter((i) => fill(list[i], vars) && !(G.real - spoken[list[i]] < AGAIN)); if (!fits.length) return null;
+    let left = fits.filter((i) => !said.includes(i)); if (!left.length) { const last = said[said.length - 1]; said.length = 0; left = fits.length > 1 ? fits.filter((i) => i !== last) : fits; } const i = R.pick(today.debut ? left.slice(0, BEST) : left); said.push(i); spoken[list[i]] = G.real; return fill(list[i], vars);
   }
   const fresh = (key) => { const said = memo().said?.[key]; return !!LINES[key]?.length && (!said || said.length < LINES[key].length); };
   /** Other modules read the first line of a few pools. Put an unused one there. */
-  const lead = (key, from = key) => { const t = pick(from); N[key] = [t, ...LINES[key].filter((q) => q !== t)]; };
+  const lead = (key, from = key) => { const t = pick(from) || R.pick(LINES[from]); N[key] = [t, ...LINES[key].filter((q) => q !== t)]; };
   /** How far gone he is: 0 composed, 1 frayed, 2 unwell. Grows with every launch and every year. A night's sleep helps, a little. */
   S.strain = () => clamp([0, 0.1, 0.2, 0.35][Math.min(3, (G.run?.year || 1) - 1)] + today.launches * 0.09, 0, 2);
   const mood = (key) => { const v = S.strain() + R.range(-0.3, 0.3); return v > 1.35 && LINES[key + '_gone'] ? key + '_gone' : v > 0.65 && LINES[key + '_frayed'] ? key + '_frayed' : key; };
@@ -112,7 +113,9 @@ export function createNarrator(G) {
   // ---------- a new day ----------
   E.on('day:start', ({ season: s, year: y, list, coldOpen }) => {
     const run = G.run, m = memo(), key = SEASON[s], later = key + Math.min(y, s ? 3 : 4); R = new RNG((run.seed ^ Math.imul(run.stats.days * 7 + run.gen * 131 + 5, 0x9e3779b1)) >>> 0);
-    queue = []; call = null; was = {}; free = G.real + 5; ends = own = G.real; guest = busy = still = talk = heard = 0; chat = G.real + 26; today = { not: {}, launches: 0, eats: 0, sky: {}, flew: {}, back: [] }; cast(list, run, R.fork('cast'), (m.cast ??= {})); if (!coldOpen) lead(key, y > 1 && LINES[later] ? later : key); lead('wallow');
+    // What was said and printed goes on from one run to the next, daily hunts included: a second first day is not the first one again. In a daily hunt everybody meets the same people.
+    const last = G.save.data.told; if (last && last !== m) { m.said = last.said; if (last.paper) m.paper = { ...last.paper, no: '', now: { ...last.paper.now, gen: m.paper?.now?.gen || 0 } }; if (!run.stats.days) { m.phone ??= last.phone; if (!run.daily) m.cast ??= last.cast; } } G.save.data.told = m;
+    queue = []; call = null; was = {}; free = G.real + 5; ends = own = G.real; guest = busy = still = talk = heard = 0; chat = G.real + 26; today = { not: {}, launches: 0, eats: 0, sky: {}, flew: {}, back: [], debut: coldOpen }; S.cool = coldOpen ? DEBUT : GAP; cast(list, run, R.fork('cast'), (m.cast ??= {})); if (!coldOpen) lead(key, y > 1 && LINES[later] ? later : key); lead('wallow');
     if (run.daily) return; const early = { planned: true, delay: 9.5, ttl: 14, prio: 8, tag: 'opening' };       // the twist of the day has its own opening
     if (run.gen > 1 && m.heir !== run.gen) { m.heir = run.gen; offer('heir', { ...early, vars: { gen: run.gen, moose: run.name } }); } else if (run.gen === 1 && y === 1 && s === 0) offer('bull_' + run.bull, early); else if (m.grown) offer('calf_grown', early); m.grown = false;
   });
@@ -142,7 +145,7 @@ export function createNarrator(G) {
     if (d >= 200) add('m200', 175); else if (d >= 100) add('m100', 160); else if (d >= 75) add('m75', 120); else if (d >= 50) add('m50', 80); else if (d > 33) add(mood('far'), 26); else if (d < 6.5 && where === 'ground') add('short', 45); if (r.maxH > 9.5) add('high', 34);
     if (r.landing === 'outhouse') add('on_outhouse', 200); else if (where === 'potty') add('potty', 200); else { if (LINES['on_' + r.landing]) add('on_' + r.landing, 125); if (where === 'tent' || where === 'vehicle') add(where, 80); else if (where === 'roof') add('roof', 85); else if (where === 'water') { add('water', 42); if (today.water > 2) add('water_n', 34, { n: today.water }); } else if (where === 'tree') { add('tree', 55); if (today.tree > 2) add('tree_n', 40, { n: today.tree }); } }
     if (r.kind === 'kick') add('kick', 60); else if (r.kind === 'swipe') add('swipe', 40); else if (r.kind === 'trample') add('trample', 60); else if (r.kind === 'bullet') add('ownbullet', 150);
-    if (bowled(r)) add('bowl', 95, { target: today.bowled }); if (r.combo > 1) add('combo' + Math.min(5, r.combo), 22 + r.combo * 16, { n: r.combo }); if (r.perfect) add('perfect', 26); if (today.flew[r.name] > 1) add('again', 75); if (r.sneaky) add('sneaky', 30); if (P.effects.drunk > 0) add('drunk', 70); if (family('calf', 22)) add('calf_saw', 34);
+    if (bowled(r)) add('bowl', 95, { target: today.bowled }); if (r.combo > 1) add('combo' + Math.min(5, r.combo), 22 + r.combo * 16, { n: r.combo }); if (r.perfect) add('perfect', 26); const k = today.flew[r.name]; if (k > 1) add('again', 75, { k, two: k === 2 ? 'Twice' : null, many: k > 2 ? k : null }); if (r.sneaky) add('sneaky', 30); if (P.effects.drunk > 0) add('drunk', 70); if (family('calf', 22)) add('calf_saw', 34);
     const at = r.actor.pos, dent = where === 'ground' && memo().dents?.find((q) => dist2(q.x, q.z, at.x, at.z) < 3.5 && q.who !== r.name); if (dent) add('samespot', 80, { prev: dent.who });
     const tw = twist(); if (tw) add('up_' + tw, 90, { who: r.name }); if (tw === 'league' && (bowled(r) > 2 || r.combo > 3)) add('strike', 400);
     if (id === 'gary') { if (n > 1 && tw !== 'gary') add('gary' + Math.min(7, n), 95, { n }); } else if (!disguised(r.actor)) { add('down_' + id, def.generic ? 16 : 62, { closed: D.day.season ? 'closed' : null }); if (kin(r.actor)) add('down_kin', 75, { m: whole(d), who: r.name, elder: HUNTERS[id].name }); } if (today.launches === 1 && G.run.stats.days) add('firstToday', 60); add(mood('launch'), 24); return L;
@@ -173,9 +176,9 @@ export function createNarrator(G) {
   on('cow:call', ({ real }) => real && every('cow', 90) && offer('cow', { prio: 5, delay: 1.4, ttl: 8 })); on('cow:snub', ({ reason }) => every('snub', 100) && offer(reason === 'fast' ? 'snub_fast' : 'snub_soap', { prio: 6, delay: 2.6, ttl: 6 }));
   on('smell', ({ n, total, kind }) => { if (kind === 'fake') { if (every('fake', 60)) offer('fakecow', { prio: 7, delay: 0.5, ttl: 6 }); } else if (kind === 'human' && n === total && (unsaid('sniffed') || (every('sniff', 80) && R.chance(0.35)))) offer('sniff', { prio: 4, delay: 1, once: 'sniffed' }); });
   on('court:start', () => offer('court_start', { prio: 9, planned: true, ttl: 2.5 })); on('court:draw', () => offer('court_draw', { prio: 8, delay: 0.6 })); on('court:lose', () => offer('courtLose', { prio: 9, planned: true, delay: 1.4, ttl: 8 })); on('family:join', ({ love = 0.6 }) => offer(love > 0.88 ? 'courtGreat' : love < 0.5 ? 'courtBarely' : 'courtWin', { prio: 9, planned: true, delay: 1.6, ttl: 8 }));
-  const about = (a, tail, other) => { const k = `rival${a?.rival?.t}${tail}`; return fresh(k) ? k : other; };
-  on('fight:challenge', ({ rival: a }) => every('stare', 20) && offer(first('faced ' + a?.rival?.t) ? about(a, '', 'rival') : 'rival', { prio: 8, planned: true, delay: 0.5, ttl: 3 })); on('fight:win', ({ rival: a }) => offer(about(a, '_won', 'fightWin'), { prio: 9, planned: true, delay: 1.6, ttl: 7 })); on('fight:lose', ({ rival: a, fled }) => !fled && offer(about(a, '_lost', 'fightLose'), { prio: 9, planned: true, delay: 1.4, ttl: 7 }));
-  on('fight:truce', () => offer('truce', { prio: 9, planned: true, delay: 0.4, ttl: 5 })); on('rival:crash', () => every('crash', 25) && offer('rival_crash', { prio: 7, planned: true, delay: 0.7, ttl: 3 })); on('territory:claim', ({ t }) => offer(G.run.owned.length < 8 ? 'claim' + t : G.run.mayor ? 'claimAll' : '', { prio: 8, delay: 9, ttl: 12 }));
+  let lostTo = null; const about = (a, tail, other) => { const k = `rival${a?.rival?.t}${tail}`; return fresh(k) ? k : other; };
+  on('fight:win', ({ rival: a }) => offer(about(a, '_won', 'fightWin'), { prio: 9, planned: true, delay: 4.4, ttl: 10 })); on('fight:over', ({ rival: a }) => { if (lostTo === a) offer(about(a, '_lost', 'fightLose'), { prio: 9, planned: true, delay: 0.8, ttl: 8 }); lostTo = null; }); on('fight:lose', ({ rival: a, fled }) => { lostTo = fled ? null : a; }); on('fight:start', () => { lostTo = null; });
+  on('fight:truce', () => offer('truce', { prio: 9, planned: true, delay: 2.4, ttl: 5 })); on('rival:crash', () => every('crash', 25) && offer('rival_crash', { prio: 7, planned: true, delay: 0.7, ttl: 3 })); on('territory:claim', ({ t }) => { const n = G.run.owned.length; if (n !== 4 && (n !== 2 || G.run.gen > 1)) offer(n < 8 ? 'claim' + t : G.run.mayor ? 'claimAll' : '', { prio: 8, delay: 9, ttl: 12 }); });      // game/mayor.js speaks at two and at four
   on('family:born', () => { const two = G.real - (today.born ?? -9) < 4; today.born = G.real; offer(two ? 'twins' : 'calf', { prio: 9, planned: true, delay: 1.6, ttl: 9, tag: 'born' }); }); on('family:lost', () => offer('calfLost', { prio: 9, planned: true, delay: 1.2, ttl: 9 })); on('family:danger', () => every('danger', 25) && offer('calfDanger', { prio: 8, ttl: 3 }));
   on('calf:launch', ({ calf }) => offer('calf_launch', { prio: 9, delay: 1.6, ttl: 7, tag: 'launch', vars: { calf: calf?.name } })); on('calf:frog', ({ actor: a }) => near(a, 25) && every('frog', 90) && offer('calf_frog', { prio: 3, delay: 0.6 })); on('calf:bonk', ({ actor: a }) => near(a, 25) && every('calf bonk', 60) && offer('calf_bonk', { prio: 4, delay: 0.6 }));
 
@@ -217,7 +220,7 @@ export function createNarrator(G) {
   /** Something to fill the silence with. Prefers things that really happened. */
   function chatter(d) {
     const run = G.run, st = d.stats, dent = memo().dents?.find((q) => dist2(q.x, q.z, P.pos.x, P.pos.z) < 9), L = [[mood('quiet'), 10], ['quiet_' + SEASON[d.season], 7], ['fact', 8]], add = (k, w, vars) => fresh(k) && L.push([k, w, vars]);
-    if (d.twist) add('day_' + d.twist.id, 26); if (run.daily) add('daily', 5); if (d.t < 70 && G.env.tod < 11) add('morning', 6); if (pr.loot.length) add('quiet_loot', 5, { item: NOUN[R.pick(pr.loot)] }); if (family('calf', 30)) { add('quiet_calf', 5); add('calf_play', 6); } if (family('cow', 30)) add('family_walk', 6); if (dent) add('quiet_landing', 40, { who: dent.who, m: dent.day === run.stats.days ? dent.m : null });
+    if (d.twist) add('day_' + d.twist.id, 26); if (run.daily) add('daily', 5); if (d.t < 70 && G.env.tod < 11) add('morning', 6, { water: d.season === 1 ? null : 'water', web: d.season === 1 || d.season === 2 ? null : 'web' }); if (pr.loot.length) add('quiet_loot', 5, { item: NOUN[R.pick(pr.loot)] }); if (family('calf', 30)) { add('quiet_calf', 5); add('calf_play', 6); } if (family('cow', 30)) add('family_walk', 6); if (dent) add('quiet_landing', 40, { who: dent.who, m: dent.day === run.stats.days ? dent.m : null });
     if (run.roster.gary && !G.ai.hunters.list.some((h) => h.def?.id === 'gary')) add('quiet_gary', 4); if (run.stats.best > 30) add('quiet_record', 4, { m: whole(run.stats.best), who: run.stats.bestName }); if (run.killer && !run.avenged) add('quiet_killer', 8, { who: run.killer.name }); if (father()) add('quiet_heir', 5, { father: father() }); if (run.owned.length > 7) add('claimAll', 14);
     if (!st.hunters && d.t / d.len > 0.45) add('quiet_none', 14); if (st.hunters > 2) add('quiet_count', 6, { n: st.hunters }); if (st.shots > 4 && !st.hitsTaken) add('quiet_shots', 12, { n: st.shots }); const [key, , vars] = R.weighted(L, (q) => q[1]); offer(key, { prio: 2, vars, ttl: 3 });
   }

@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { quads } from './material.js';
 
 const FLOATS = 16;
-/** Detail slots: 0-2 trees, BAND = the instance brings its own range, 7 = close shadows, ALWAYS = no fading. */
-export const BAND = 3, ALWAYS = 5;
+/** Detail slots: 0-2 trees, BAND = the instance brings its own range, FELLED = trees that lie down (no pictures of those), 7 = close shadows, ALWAYS = no fading. */
+export const BAND = 3, FELLED = 4, ALWAYS = 5;
 /** A range of distances for slot BAND: fades in at a metres (0 = there from the start) and out at b. */
 export const band = (a, b) => Math.round(a * 4) * 4096 + Math.min(4095, Math.round(b * 4));
 /** An object that exists only for the shadow map: three skips instanced draws of zero, so it shows its instances to the shadow pass alone. */

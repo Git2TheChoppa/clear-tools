@@ -1,17 +1,19 @@
 // Small DOM kit for the interface: build elements, write only what changed, and drive every screen by mouse, touch, keys or gamepad.
 
+/** Typewriter quotes into printer's quotes, and a number keeps its unit on the same line. */
+export const curl = (s) => (typeof s !== 'string' ? s : s.replace(/(\d) (m|kg|km\/h)\b/g, '$1\u00a0$2').replace(/(^|[\s(\u201c])"/g, '$1\u201c').replace(/"/g, '\u201d').replace(/(^|[\s(\u201c])'/g, '$1\u2018').replace(/'/g, '\u2019'));
 /** el('button.big.main', {onclick, title}, 'Play', otherNode). Strings become text nodes, never markup. */
 export function el(spec, ...kids) {
   const [tag, ...cls] = spec.split('.'); const n = document.createElement(tag || 'div'); if (cls.length) n.className = cls.join(' ');
   for (const k of kids.flat()) {
     if (k === null || k === undefined || k === false) continue;
-    if (typeof k !== 'object' || k instanceof Node) { n.append(k); continue; }
+    if (typeof k !== 'object' || k instanceof Node) { n.append(curl(k)); continue; }
     for (const p in k) { const v = k[p]; if (p.startsWith('on')) n.addEventListener(p.slice(2), v); else if (typeof v === 'string' || typeof v === 'number') n.setAttribute(p, v); else if (v === true) n.setAttribute(p, ''); }
   }
   return n;
 }
 /** Cached writers. Reading them back never touches layout. */
-export function text(n, s) { if (n._t !== s) { n._t = s; n.textContent = s; } }
+export function text(n, s) { if (n._t !== s) { n._t = s; n.textContent = curl(s); } }
 export function cls(n, name, on) { const m = (n._c ??= {}); on = !!on; if (m[name] !== on) { m[name] = on; n.classList.toggle(name, on); } }
 export function sty(n, prop, v) { const m = (n._s ??= {}); if (m[prop] !== v) { m[prop] = v; n.style.setProperty(prop, v); } }
 

@@ -9,18 +9,18 @@ function roll(K, x, at, sec, f0, gain, taps = 7) { let t = at; for (let k = 0; k
 function blast(K, x, at, ms, g) { const n = Math.round(ms * 0.001 * K.sr), o = Math.round(at * K.sr); for (let i = 0; i < n * 3 && o + i < x.length; i++) { const u = i / n; x[o + i] += g * (1 - u) * Math.exp(-u * 1.3); } }
 const bolt = (K, x, at, f, g) => { K.ring(x, at, [[f, 0.03, 1], [f * 2.13, 0.022, 0.7], [f * 3.7, 0.014, 0.5]], g, 0.0001); K.puff(x, at, 0.012, 'bp', 3800, 0.8, g, 0.0002); };
 
-function rifle(K, i) {
+function* rifle(K, i) {
   const s = 2.4, x = K.buf(s), t = [1, 0.93, 1.06][i]; blast(K, x, 0.0002, 1.3 / t, 2.6); K.puff(x, 0, 0.035, 'hp', 2200, 0.7, 2, 0.0001);
   const b = K.noise(0.7); K.sweep(b, 'lp', [[0, 9000], [0.03, 3600], [0.12, 1100], [0.7, 300]], 0.7); K.hit(b, 0.0004, 0.42); K.add(x, b, 0, 2.6); K.sine(x, 0, 0.7, pitchCurve([[0, 165 * t], [0.05, 82 * t], [0.7, 44]]), decay(0.4, 1.4, 0.0008)); K.puff(x, 0.002, 0.16, 'bp', 420 * t, 0.8, 2.4, 0.001); K.drive(K.norm(x, 1), 3.2);
-  roll(K, x, 0.05, s, 1900, 0.9); for (let k = 0; k < 10; k++) K.puff(x, 0.03 + 0.25 * K.r(), 0.05, 'bp', K.rand(700, 2600), 0.8, 0.16 * K.r(), 0.002);      // trunks nearby answer first
+  yield; roll(K, x, 0.05, s, 1900, 0.9); yield; for (let k = 0; k < 10; k++) K.puff(x, 0.03 + 0.25 * K.r(), 0.05, 'bp', K.rand(700, 2600), 0.8, 0.16 * K.r(), 0.002);      // trunks nearby answer first
   return K.fin(x, { hp: 32, peak: 0.98, a: 0, r: 0.4 });
 }
-function rifleFar(K, i) { const s = 3.6, x = K.buf(s), t = [1, 0.9, 1.08][i]; K.puff(x, 0, 0.035, 'bp', 1700 * t, 0.7, 0.9, 0.0015); K.puff(x, 0.003, 0.15, 'bp', 620 * t, 0.6, 2.4, 0.003); K.sine(x, 0.004, 0.5, pitchCurve([[0, 135 * t], [0.06, 82], [0.5, 52]]), decay(0.3, 0.45, 0.006)); roll(K, x, 0.09, s, 1500, 1.1, 11); return K.fin(x, { hp: 36, peak: 0.9, a: 0.0003, r: 0.8 }); }
-function shotgun(K, i) {
+function* rifleFar(K, i) { const s = 3.6, x = K.buf(s), t = [1, 0.9, 1.08][i]; K.puff(x, 0, 0.035, 'bp', 1700 * t, 0.7, 0.9, 0.0015); K.puff(x, 0.003, 0.15, 'bp', 620 * t, 0.6, 2.4, 0.003); K.sine(x, 0.004, 0.5, pitchCurve([[0, 135 * t], [0.06, 82], [0.5, 52]]), decay(0.3, 0.45, 0.006)); yield; roll(K, x, 0.09, s, 1500, 1.1, 11); yield; return K.fin(x, { hp: 36, peak: 0.9, a: 0.0003, r: 0.8 }); }
+function* shotgun(K, i) {
   const s = 2.3, x = K.buf(s), t = [1, 0.92][i]; blast(K, x, 0.0002, 2.4 / t, 2.4); const b = K.noise(0.8); K.sweep(b, 'lp', [[0, 6000], [0.05, 2300], [0.2, 700], [0.8, 220]], 0.8); K.hit(b, 0.0006, 0.55); K.add(x, b, 0, 3); K.sine(x, 0, 0.8, pitchCurve([[0, 130 * t], [0.06, 64 * t], [0.8, 38]]), decay(0.5, 1.7, 0.001)); K.puff(x, 0.002, 0.22, 'bp', 290 * t, 0.8, 3, 0.001); K.puff(x, 0, 0.03, 'hp', 1800, 0.7, 1.3, 0.0002); K.drive(K.norm(x, 1), 3.4);
-  roll(K, x, 0.06, s, 1300, 1); return K.fin(x, { hp: 30, peak: 0.98, a: 0, r: 0.4 });
+  yield; roll(K, x, 0.06, s, 1300, 1); yield; return K.fin(x, { hp: 30, peak: 0.98, a: 0, r: 0.4 });
 }
-const shotgunFar = (K, i) => { const s = 3.2, x = K.buf(s), t = [1, 0.9][i]; K.puff(x, 0, 0.2, 'bp', 400 * t, 0.6, 3, 0.005); K.sine(x, 0, 0.6, pitchCurve([[0, 115 * t], [0.08, 66], [0.6, 44]]), decay(0.36, 0.6, 0.006)); roll(K, x, 0.1, s, 1000, 1.05, 10); return K.fin(x, { hp: 32, peak: 0.9, a: 0.0004, r: 0.7 }); };
+const shotgunFar = function* (K, i) { const s = 3.2, x = K.buf(s), t = [1, 0.9][i]; K.puff(x, 0, 0.2, 'bp', 400 * t, 0.6, 3, 0.005); K.sine(x, 0, 0.6, pitchCurve([[0, 115 * t], [0.08, 66], [0.6, 44]]), decay(0.36, 0.6, 0.006)); yield; roll(K, x, 0.1, s, 1000, 1.05, 10); yield; return K.fin(x, { hp: 32, peak: 0.9, a: 0.0004, r: 0.7 }); };
 /** String, limbs, regret. */
 const crossbow = (K, i) => { const x = K.buf(0.7), t = 1 + 0.05 * (i - 1); K.puff(x, 0, 0.03, 'bp', 1500, 0.7, 1.7, 0.0002); K.ring(x, 0, wood(260 * t, 1.1), 0.9); K.add(x, K.pluck({ f: 92 * t, sec: 0.45, t60: 0.28, damp: 0.7, bright: 0.9, pos: 0.4 }), 0.001, 1.5); K.sine(x, 0, 0.3, pitchCurve([[0, 190], [0.3, 88]]), decay(0.16, 0.9, 0.001)); K.drive(K.norm(x, 1), 1.9); K.whoosh(x, 0.012, 0.3, [[0, 2600], [0.3, 700]], [[0, 0], [0.02, 1], [0.3, 0]], 1.4, 0.35); bolt(K, x, 0.06, 1400, 0.12); return K.fin(x, { hp: 60, peak: 0.92, a: 0.0001, r: 0.06 }); };
 const dart = (K, i) => { const x = K.buf(0.45), t = 1 + 0.06 * (i - 1); K.puff(x, 0, 0.022, 'bp', 1050 * t, 0.9, 2, 0.0003); const n = K.noise(0.3); K.sweep(n, 'bp', [[0, 5200], [0.05, 3200], [0.3, 1500]], 0.9); K.env(n, [[0, 0], [0.004, 1], [0.05, 0.45], [0.3, 0]]); K.add(x, n, 0, 1.6); K.sine(x, 0, 0.12, pitchCurve([[0, 420 * t], [0.12, 160]]), decay(0.07, 0.8, 0.0005)); bolt(K, x, 0.09, 2300, 0.1); return K.fin(x, { hp: 120, peak: 0.88, a: 0.0002 }); };

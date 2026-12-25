@@ -150,7 +150,7 @@ export function createWolves(G, legs) {
 
   function bite(a) {
     const p = a.pack, q = a.prey; shout('wolf:bite', a);
-    if (q === P) P.hurt(lerp(10, 14, p.hard) * rnd(0.92, 1.08), { from: a.pos, by: a, kind: 'bite' });
+    if (q === P) P.hurt(lerp(14, 19, p.hard) * rnd(0.92, 1.08), { from: a.pos, by: a, kind: 'bite' });
     else if (typeof q.peril === 'number') q.peril = Math.min(1, q.peril + 0.17);
     else if (++p.misses > 1) p.quarry = P;                       // this calf cannot be hurt, so they stop pretending
   }

@@ -48,7 +48,9 @@ export const G = {
   fault(part, e) { this.errors[part] = (this.errors[part] || 0) + 1; const s = `[${part}] ${e?.message || e}`; if (told.has(s) || told.size > 60) return; told.add(s); console.error(`[${part}]`, e); },
 
   /** Slow motion: drop to `scale` for `hold` real seconds, then ease back over `ease` real seconds. */
-  slowmo(scale = 0.25, hold = 0.35, ease = 0.6) { this._slow = { scale, hold, ease, t: 0 }; },
+  slowmo(scale = 0.25, hold = 0.35, ease = 0.6) { const s = this._slow; if (s && s.t < s.hold && s.scale < scale) return; this._slow = { scale, hold, ease, t: 0 }; },
+  /** Time held back by a state instead of a clock: ask again in every step for as long as it should last. It picks up speed by itself once nobody asks. */
+  tempo(scale) { this._tempo = Math.min(this._tempo ?? 1, scale); },
   /** Freeze the simulation for a few real milliseconds. Sells impacts. */
   hitstop(ms = 70) { this._stop = Math.max(this._stop || 0, ms / 1000); },
   shake(amount = 0.5, dur = 0.4) { this.player?.addShake?.(amount, dur); },

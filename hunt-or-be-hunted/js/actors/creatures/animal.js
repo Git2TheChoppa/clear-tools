@@ -1,6 +1,6 @@
 // One animal on stage: decides what the body does this frame, hangs antlers and loot on it, and swaps detail with distance.
 import * as THREE from 'three';
-import { RNG, clamp, damp, lerp, noise2, smooth } from '../../core/math.js';
+import { RNG, clamp, damp, lerp, noise2, smooth, wrapPi } from '../../core/math.js';
 import { furGeometry } from '../../render/fur.js';
 import { antlerMaterial, buildAntler, snagPoints } from '../antlers.js';
 import { buildLoot } from '../loot.js';
@@ -23,7 +23,7 @@ export class Animal {
     const head = new THREE.Object3D(), back = new THREE.Object3D(), [aL, aR] = [new THREE.Object3D(), new THREE.Object3D()], h = S.layout.rest, hi = S.layout.at.head * 3, at = S.meta.antler; head.add(aL, aR); if (at) { aL.position.set(-at[0] - h[hi], at[1] - h[hi + 1], at[2] - h[hi + 2]); aR.position.set(at[0] - h[hi], at[1] - h[hi + 1], at[2] - h[hi + 2]); aL.rotation.copy(aR.rotation.set(K.rack || 0, 0, 0)); }
     this.group.add(head, back); this.sockets = { head, antlerL: aL, antlerR: aR, back }; this.loot = [];
     const tone = (o.alpha ? 0.74 : 0.9) + 0.2 * r.next(), warm = 0.96 + 0.08 * r.next(), c = COATS[o.coat] || [[1, 1, 1], 0, 0, 0], fx = rig.fx; fx.fill(0); fx.set([c[0][0] * tone * warm, c[0][1] * tone, c[0][2] * tone / warm, c[1], -9, 0, c[2], 0, 1, o.alpha ? 1.25 : 1, 0, c[3], r.next(), 0]);
-    this.a = { t: 0, T: r.range(0, 60), rig, st: REST, action: 'idle', kind, family: K.family, g: K.g, rnd: r.next(), alert: 0, yaw: 0, pitch: 0, stroke: 0, proud: K.proud, supple: K.supple, earL: 0, earR: 0, blink: 0, lookX: 0, lookY: 0, side: 1, water: 0, surface: -9, ground: 0, meta: { ...S.meta, ...K.body } };
+    this.a = { seenFrom: 0, t: 0, T: r.range(0, 60), rig, st: REST, action: 'idle', kind, family: K.family, g: K.g, rnd: r.next(), alert: 0, yaw: 0, pitch: 0, stroke: 0, proud: K.proud, supple: K.supple, earL: 0, earR: 0, blink: 0, lookX: 0, lookY: 0, side: 1, water: 0, surface: -9, ground: 0, meta: { ...S.meta, ...K.body } };
     this.soft = { bellX: 0, bellZ: 0, tailZ: 0, breath: 0 }; this.vel = { bx: 0, bz: 0 }; this.head0 = new THREE.Vector3(); this.pant = 0; this.wetLine = -9; this.damp = 0; this.nose = 0; this.blinkT = r.range(0.5, 4); this.flickT = r.range(0.3, 3); this.flick = [0, 0]; this.gazeT = this.gx = this.gy = this.breathT = this.puffT = this.dripT = 0;
     this.setAntlers(o.antlers); G.scene.add(this.group); this.update(0, REST);
   }
@@ -53,6 +53,7 @@ export class Animal {
   update(dt, st = REST) {
     const { a, rig, G } = this; dt = clamp(dt || 0, 0, 0.3); a.T += dt; a.st = st; const speed = Math.abs(st.speed || 0), act = knows(st.action) ? st.action : 'go', how = TIMING[act] || REST; rig.place(this.group, dt, !this.self && !this.indoors);
     let root = this.group; while (root.parent) root = root.parent; this.indoors = root !== G.scene; if (rig.fresh || this.indoors) this.stage(G.camera.position, G.quality, this.mirror); this.near = this.dist < REACH && !this.indoors;
+    if (act === 'lock') { const c = G.camera.position; a.seenFrom = damp(a.seenFrom, wrapPi(Math.atan2(rig.gx - c.x, rig.gz - c.z) - rig.gyaw), 5, dt); }
     const again = how.len && act === a.action && st.t !== undefined && st.t < this.lastT - 0.25 && st.t < 0.2, change = act !== a.action || again, beat = how.beat && this.lastK - (st.k ?? 1) > 0.4; if (change) { a.t = st.t > 0 && st.t < (how.len ?? 1e9) ? st.t : 0; a.side = this.rng.sign(); } else a.t += dt; if (act === 'call') a.t %= how.len; a.action = act; this.lastT = st.t; this.lastK = st.k ?? 1; a.stroke += dt * (1.05 + 0.12 * rig.v) * 2 * PI / Math.sqrt(this.K.legLen);
     this.senses(dt, st, speed); const gallop = how.gallop && speed > 2.5; rig.walk(dt, speed, st.turn || 0, this.near, gallop); perform(rig.want, a);
     if (rig.fresh) { rig.fade = rig.fadeLegs = 0; rig.out.v.set(rig.want.v); rig.walk(0, speed, st.turn || 0, this.near, gallop); } else { if (change || beat) rig.cut(how.in ?? 0.3); rig.blend(dt); }

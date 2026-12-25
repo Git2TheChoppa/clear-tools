@@ -13,14 +13,14 @@ function suit(a) {
 }
 export const type = {
   nerve: 9, stoic: true, hidden: true, aloof: true, dark: true, busy: true, range: [0, 26], model: suit, react: { gasp: 1 },
-  setup(a) { a.realName = a.name; a.name = 'Cow?'; a.scent = { kind: 'cow', truth: 'fake', reveal: 2, lines: a.def.scent }; a.radius = 0.75; a.scentY = 1.2; a.eyeH = 1.3; },
+  setup(a) { a.realName = a.name; const who = /(\w+)s$/.exec(a.name)?.[1] || 'Kyle'; a.who = who; if (who !== 'Kyle') a.wording = (t) => t.replace(/KY+LE/g, who.toUpperCase()).replace(/Kyle/g, who); a.name = 'Cow?'; a.scent = { kind: 'cow', truth: 'fake', reveal: 2, lines: a.def.scent }; a.radius = 0.75; a.scentY = 1.2; a.eyeH = 1.3; },
   tick(a) { if (a.name === 'Cow?' && (a.smell?.n || 0) >= 2) a.name = a.realName; if (a.barrel) a.barrel.visible = a.model.group.visible; },
   gone(a) { a.barrel?.parent?.remove(a.barrel); },
   /** Shuffle, graze unconvincingly, moo, argue about left and right. */
   *calm(a) {
     const { H } = a, G = H.G, P = G.player, R = G.rng; let moo = 2;
     for (;;) {
-      a.detect = 0; const far = a.dist > 60; a.act = null; const y = yawTo(a.pos.x, a.pos.z, P.pos.x, P.pos.z) + R.range(-0.5, 0.5), d = Math.min(a.dist - 3, far ? 26 : 9), p = H.nav.spot(a.pos.x + fwdX(y) * d, a.pos.z + fwdZ(y) * d, 3), ready = () => a.dist < REACH && P.alive && !P.locked && a.sight > 0.1;
+      a.detect = 0; const far = a.dist > 60; a.act = null; const y = yawTo(a.pos.x, a.pos.z, P.pos.x, P.pos.z) + R.range(-0.5, 0.5), d = Math.min(a.dist - 3, far ? 26 : 9), p = H.nav.spot(a.pos.x + fwdX(y) * d, a.pos.z + fwdZ(y) * d, 3), ready = () => a.dist < REACH && P.alive && !H.engaged() && a.sight > 0.1;
       yield* walkTo(a, p.x, p.z, far ? 2.3 : 0.95, { near: 1.5, max: 12, stop: () => { a.detect = 0; return ready() || (moo -= G.dt) < 0; } });
       if (moo < 0) { moo = R.range(5, 9); a.act = R.chance(0.5) ? 'graze' : 'moo'; const inside = a.dist < 20 && R.chance(0.45); H.speech.line(a, inside ? 'inside' : 'moo', inside ? 'whisper' : 'talk', { prio: 42 }); yield* hold(R.range(1.8, 3), ready); }
       if (ready()) { yield* unzip(a); return; }
@@ -29,8 +29,8 @@ export const type = {
   *alarm(a) { yield* alarm(a); },
   /** Two men do not fit through one flight path. */
   hit(a, h) {
-    const { H } = a, G = H.G; a.alive = false; H.speech.hush(a); G.events.emit('hunter:down', { hunter: a, hit: h }); H.offDuty(a); const l = Math.hypot(h.dirX, h.dirZ) || 1; const recs = ['Front Kyle', 'Back Kyle'].map((name, i) => {
-      const k = i ? -HALF : HALF, q = H.extra({ ...a.def, name, id: 'kyles', type: 'stroller', weapon: 'none', xp: 35, hp: 1, scale: i ? 0.97 : 1.02 }, { x: a.pos.x + fwdX(a.yaw) * k, z: a.pos.z + fwdZ(a.yaw) * k, yaw: a.yaw, name }); q.retired = true; q.settle(); q.takeDown(h); const s = (i ? -1 : 1) * 0.22;
+    const { H } = a, G = H.G; a.alive = false; H.speech.hush(a); G.events.emit('hunter:down', { hunter: a, hit: h }); H.offDuty(a); const l = Math.hypot(h.dirX, h.dirZ) || 1; const recs = [`Front ${a.who}`, `Back ${a.who}`].map((name, i) => {
+      const k = i ? -HALF : HALF, q = H.extra({ ...a.def, name, id: 'kyles', type: 'stroller', weapon: 'none', xp: 35, hp: 1, scale: i ? 0.97 : 1.02 }, { x: a.pos.x + fwdX(a.yaw) * k, z: a.pos.z + fwdZ(a.yaw) * k, yaw: a.yaw, name }); q.retired = true; q.wording = a.wording; q.settle(); q.takeDown(h); const s = (i ? -1 : 1) * 0.22;
       return G.combat.launch(q, { ...h, power: h.power * (i ? 0.86 : 1) + 0.08, dirX: h.dirX / l - (h.dirZ / l) * s, dirZ: h.dirZ / l + (h.dirX / l) * s });
     });
     G.fx.burst({ x: a.pos.x, y: a.pos.y + 1.3, z: a.pos.z, n: 26, kind: 'feather', color: [0.2, 0.13, 0.08], size: 0.12, speed: 4.5, up: 1.2, spread: 1.2, life: 2.6, drag: 1.5, gravity: 0.25, flutter: 1 }); a.folded = 0.001; a.next = 'down'; a.pair = recs; return Object.assign(recs[0], { launch: false });

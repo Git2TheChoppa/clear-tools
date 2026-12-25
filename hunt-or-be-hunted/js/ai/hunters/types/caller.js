@@ -32,11 +32,11 @@ export const type = {
     for (;;) {
       const dt = yield, near = dist2(P.pos.x, P.pos.z, c.x, c.z); a.detect = 0;
       // Nobody has come by for ages. Pack her up and try somewhere closer.
-      if ((bored = a.dist > 110 && !P.locked ? bored + dt : 0) > 20) { bored = 0; const p = G.director.around(60, 95, 0.4); if (pitch(a, p.x, p.z)) { c = a.cow; a.face = a.post; next = 2; } continue; }
+      if ((bored = a.dist > 110 && !H.engaged() ? bored + dt : 0) > 20) { bored = 0; const p = G.director.around(60, 95, 0.4); if (pitch(a, p.x, p.z)) { c = a.cow; a.face = a.post; next = 2; } continue; }
       if ((next -= dt) <= 0 && near > 9) { next = EVERY - 3; a.act = 'call'; H.speech.line(a, 'idle', 'call', { secs: 3 }); G.events.emit('call:fake', { x: c.x, z: c.z, hunter: a }); yield* hold(3, () => near < 9); a.act = 'kneel'; continue; }
       // Something large is behind him.
       const behind = a.dist < 5 && Math.abs(wrapPi(yawTo(a.pos.x, a.pos.z, P.pos.x, P.pos.z) - a.yaw)) > 1.3; felt = behind && !P.charging ? felt + dt : Math.max(0, felt - dt); if (felt > 1.6) { a.act = 'freeze'; H.speech.line(a, 'behind', 'whisper', { prio: 60 }); yield* hold(1.9); a.type.aloof = false; a.alarm(); return; }
-      if (near < COURT && P.alive && !P.locked && G.sight({ x: a.pos.x, y: a.pos.y + 1.1, z: a.pos.z }, P.eye) > 0.2) { if (!wary) H.speech.line(a, 'peek', 'whisper'); wary += dt; } else wary = Math.max(0, wary - dt * 0.5);
+      if (near < COURT && P.alive && !H.engaged() && G.sight({ x: a.pos.x, y: a.pos.y + 1.1, z: a.pos.z }, P.eye) > 0.2) { if (!wary) H.speech.line(a, 'peek', 'whisper'); wary += dt; } else wary = Math.max(0, wary - dt * 0.5);
       if (wary > (a.met ? 0.2 : 1.7)) { a.type.aloof = false; a.alarm(); return; }
     }
   },

@@ -11,7 +11,7 @@ function flash(a) {
 function* selfie(a, manner) { a.act = 'selfie'; a.focus = 0.3; a.H.speech.line(a, 'pose', manner); yield* hold(0.9); flash(a); yield* hold(0.7); a.act = null; a.focus = 1; }
 
 export const type = {
-  nerve: 0.7, startle: 'freeze', busy: true, range: [7, 58], react: { selfie: 4, freeze: 2, run: 2, snap: 0 }, snap: 1.5,
+  nerve: 0.7, aim: 0.65, bite: 1.3, startle: 'freeze', busy: true, range: [7, 58], react: { selfie: 4, freeze: 2, run: 2, snap: 0 }, snap: 1.5,
   setup(a) { a.drone = a.H.gear.drone(a); },
   /** The drone keeps an eye on you, and everybody else keeps an eye on the drone. */
   tick(a, dt) { const { H } = a, P = H.G.player; a.drone.at = !a.unaware && a.alive && !a.retired && a.dist < 70 ? P : null; if (a.drone.at && (a.pingT = (a.pingT || 6) - dt) < 0) { a.pingT = 7; for (const q of H.list) if (q !== a && q.dist < 160) { q.hunch ??= { x: 0, z: 0 }; q.hunch.x = P.pos.x; q.hunch.z = P.pos.z; } } },

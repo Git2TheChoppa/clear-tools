@@ -1,6 +1,7 @@
 // Prints the front page. Real type set on one canvas, so a saved picture is exactly what the player saw. Two plates: black, and blaze orange.
 import { RNG, clamp, smooth } from '../core/math.js';
 import { canvas, paper as sheet } from './textures.js';
+import { curl } from './dom.js';
 import { SIGN, SERIF, GAME } from './logo.js';
 
 export const W = 1200, H = 1500; const M = 50, IN = W - M * 2, BLACK = '"Manufacturing Consent","UnifrakturCook","Old English Text MT","Goudy Text MT",Georgia,serif', HEAD = '"Noto Serif Display","Bodoni 72","Playfair Display",Didot,"Times New Roman",Georgia,serif';
@@ -59,14 +60,12 @@ function story(x, paras, boxes) {
 
 // ---------- the page ----------
 let stock = null; const newsprint = () => (stock ??= sheet(W, H, { seed: 5, base: '#efe6d3', edge: 'rgba(122,88,42,.24)' }));
-/** Typewriter quotes into printer's quotes. */
-const curl = (s) => (typeof s !== 'string' ? s : s.replace(/(^|[\s(\u201c])"/g, '$1\u201c').replace(/"/g, '\u201d').replace(/(^|[\s(\u201c])'/g, '$1\u2018').replace(/'/g, '\u2019'));
 const typeset = (v) => (Array.isArray(v) ? v.map(typeset) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, typeset(q)])) : curl(v));
 /**
- * page: what frontPage() returned. o = {photo: canvas | null, drawing: engraving to use when there is no photo, reward, next, special: a line over the headline, black: in mourning}
+ * page: what frontPage() returned. o = {photo: canvas | null, drawing: engraving to use when there is no photo, reward, claim: the words over the reward, next, special: a line over the headline, black: in mourning}
  * -> {canvas, photo: {x, y, w, h}} (the picture box, in canvas pixels)
  */
-export function printPage(page, { photo = null, drawing = null, reward = '', next = null, special = '', black = false } = {}) {
+export function printPage(page, { photo = null, drawing = null, reward = '', claim = 'Reward', next = null, special = '', black = false } = {}) {
   page = typeset(page); next = typeset(next); const plate = canvas(W, H), x = plate.getContext('2d'); x.fillStyle = INK; x.textBaseline = 'alphabetic'; let y = 34; const thin = black ? 6 : 1.3; if (black) { x.strokeStyle = INK; x.lineWidth = 13; x.strokeRect(24, 18, W - 48, H - 60); } // turned column rules and a frame: how a paper wears black
   // masthead
   x.textAlign = 'center'; x.font = `100px ${BLACK}`; const ms = Math.min(136, (100 * (IN - 24)) / x.measureText(page.paper || 'The Gazette').width); x.font = `${ms}px ${BLACK}`; y += ms * 0.8; x.fillText(page.paper || 'The Gazette', W / 2, y); y += ms * 0.2 + 8; rule(x, M, y, IN, 5); rule(x, M, y + 8, IN, 1.6); y += 36;
@@ -91,7 +90,7 @@ export function printPage(page, { photo = null, drawing = null, reward = '', nex
   // the foot: what you are worth, and what is coming
   if (reward || next) {
     const fy = foot, fh = H - 40 - fy, half = reward && next ? IN / 2 : IN; rule(x, M, fy, IN, 4); rule(x, M, fy + 7, IN, 1.4); if (reward && next) rule(x, M + half, fy + 16, 1.4, fh - 22);
-    if (reward) { x.textAlign = 'left'; x.font = sign(25, 700); x.fillText('Reward', M + 4, fy + 39); let s = 38; x.font = sign(s); const w = x.measureText(reward).width; if (w > half - 26) { s *= (half - 26) / w; x.font = sign(s); } x.fillText(reward, M + 3, fy + 78); }
+    if (reward) { x.textAlign = 'left'; for (const [line, size, weight, at] of [[claim, 25, 700, 39], [reward, 38, 800, 78]]) { x.font = sign(size, weight); x.font = sign(size * Math.min(1, (half - 26) / x.measureText(line).width), weight); x.fillText(line, M + 4, fy + at); } }
     if (next) { const nx = reward ? M + half + 20 : M + 4, nw = (reward ? half : IN) - 24; x.textAlign = 'left'; x.font = head(33); inked(x, next.title || 'Tomorrow', nx, fy + 40); const line = [next.text, next.arriving].filter(Boolean).join(' '); let s = 22; x.font = body(s, 'italic 400'); let ls = wrap(x, line, nw); while (ls.length > 2 && s > 17) { x.font = body(--s, 'italic 400'); ls = wrap(x, line, nw); } ls.slice(0, 2).forEach((l, i) => x.fillText(l, nx, fy + 64 + i * (s + 2))); }
   }
   rule(x, M, H - 38, IN, 1.4); x.textAlign = 'center'; x.font = body(20, 'italic 400'); x.fillText(`${GAME}. In this one, you are the moose`, W / 2, H - 15); x.textAlign = 'left';

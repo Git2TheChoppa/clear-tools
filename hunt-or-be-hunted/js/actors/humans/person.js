@@ -61,7 +61,7 @@ export function createPerson(G, kit, o = {}) {
   const world = (p, out) => out.copy(p).applyMatrix4(group.matrixWorld);
   function joints() { group.updateWorldMatrix(true, false); return JOINTS.map(({ i, at }) => { const p = at ? P.carry(i, at[0], at[1], at[2], v1) : v1.copy(P.p[i]); world(p, v1); return { x: v1.x, y: v1.y, z: v1.z }; }); }
   function fall(dt) {
-    const b = rag.body, c = b.com; if (rag.held && rag.speed > 2.5) letGo(rag.vel); group.position.set(c.x, c.y, c.z); group.rotation.set(0, 0, 0); rag.sense(dt, G); A.c.rest(); look.copy(kit.lens.position).sub(group.position).divideScalar(L.scale); rag.solve(dt, P, A.c, c, L.scale, look, b.settled && rag.rest > 6, kit.lens !== G.camera);
+    const b = rag.body, c = b.com; group.position.set(c.x, c.y, c.z); group.rotation.set(0, 0, 0); rag.sense(dt, G); A.c.rest(); look.copy(kit.lens.position).sub(group.position).divideScalar(L.scale); rag.solve(dt, P, A.c, c, L.scale, look, b.settled && rag.rest > 6, kit.lens !== G.camera);
     const raise = max(rag.ok, rag.wave); if (raise > 0) { P.armGoal('R', 0.9, 0.5, 0.2, 0.35, 0.2, 0, 0, A.goal); const g = P.hand.R; g.p.lerp(thumbsUp(A.goal), raise); g.q.slerp(A.goal.q, raise); g.pole.normalize().lerp(A.goal.pole, raise); } if (inj.fullcast) A.reach(dt, 'L', null, false, 0, inj); A.loose(rag.held && m.armed ? gun : null, rag.held ? item : null, lod, inj);
   }
   /** Arm straight up in the world, whichever way the rest of him lies. */
@@ -123,8 +123,8 @@ export function createPerson(G, kit, o = {}) {
   /** What humans.js needs to know. */
   const me = {
     m, group, A,
-    /** Once per drawn frame, after physics: follow the falling body, then level of detail and shadow by distance from the camera; hidden when too far to matter. */
-    detail(d, near, mid, far, shadowR) { if (rag) { const c = rag.body.com; group.position.set(c.x, c.y, c.z); group.rotation.set(0, 0, 0); dirty = true; } const e = 1.12, n = lod === 0 ? (d > near * e ? 1 : 0) : lod === 1 ? (d < near ? 0 : d > mid * e ? 2 : 1) : d < mid ? 1 : 2, l = root() === G.scene ? n : 0; if (l !== lod) { lod = l; stale = true; } if (A.fresh && dirty) refresh(true); if (stale) dress(); mesh.castShadow = d < shadowR || l === 0; const hide = d > far; if (hide !== !!m.hidden) { m.hidden = hide; group.visible = vis && !hide; } },
+    /** Once per drawn frame, after physics, seen or not: follow the falling body, lose the gun, then level of detail and shadow by distance from the camera; hidden when too far to matter. */
+    detail(d, near, mid, far, shadowR) { if (rag) { const { com: c, vel } = rag.body; if (rag.held && hypot(vel.x, vel.y, vel.z) > 2.5) letGo(vel); group.position.set(c.x, c.y, c.z); group.rotation.set(0, 0, 0); dirty = true; } const e = 1.12, n = lod === 0 ? (d > near * e ? 1 : 0) : lod === 1 ? (d < near ? 0 : d > mid * e ? 2 : 1) : d < mid ? 1 : 2, l = root() === G.scene ? n : 0; if (l !== lod) { lod = l; stale = true; } if (A.fresh && dirty) refresh(true); if (stale) dress(); mesh.castShadow = d < shadowR || l === 0; const hide = d > far; if (hide !== !!m.hidden) { m.hidden = hide; group.visible = vis && !hide; } },
     ground(ball) { if (!group.visible || lod === 2 || root() !== G.scene) return; const floor = rag || a.terrain ? undefined : group.position.y; for (const [i, j, r] of BALLS) { v1.addVectors(P.p[i], P.p[j]).multiplyScalar(0.5).applyMatrix4(group.matrixWorld); ball(v1.x, v1.y, v1.z, r * L.scale, floor); } },
     /** Another camera is looking. */
     turn() { if (rag) dirty = true; },

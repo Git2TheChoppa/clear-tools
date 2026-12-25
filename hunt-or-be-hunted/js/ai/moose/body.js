@@ -93,7 +93,7 @@ export function show(G, a, dt) {
   a.headYaw = damp(a.headYaw, hy, 5, dt); a.headPitch = damp(a.headPitch, hp, 6, dt);
   a.roll = damp(a.roll, a.tilt, 9, dt); a.dip = damp(a.dip, a.state === 'lock' ? a.rock : 0, 11, dt); g.position.copy(p); g.position.y += a.lift; g.rotation.set(a.dip, a.yaw, a.roll, 'YXZ');       // the model leans into slopes by itself
   a.lag += dt; if (a.far > 90 && (G.frame + a.no) % (a.far > 180 ? 5 : 2)) return;
-  const v = Math.abs(a.speed); s.speed = v; s.turn = a.turn; s.t = a.t; s.headYaw = a.headYaw; s.headPitch = a.headPitch; s.alert = a.alert; s.push = a.push;
+  const v = Math.abs(a.speed); s.speed = v; s.turn = a.turn; s.t = a.t * (a.haste || 1); s.k = a.k; s.shut = a.shut || 0; s.peek = a.peek || 0; s.glance = a.glance || 0; s.headYaw = a.headYaw; s.headPitch = a.headPitch; s.alert = a.alert; s.push = a.push;
   s.action = a.swimming ? 'swim' : a.act !== 'go' ? a.act : v > 6 ? 'run' : v > 0.15 ? 'walk' : 'idle';
   a.model.update(a.lag, s); a.lag = 0;
 }

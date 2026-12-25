@@ -1,9 +1,9 @@
 // Everything low that stays where it is: boulders, logs, stumps, root plates and the plants a moose can eat. Also draws the ground cover (cover.js).
 import * as THREE from 'three';
 import { RNG, TAU, smooth, noise2 } from '../../core/math.js';
-import { PLACES } from '../layout.js';
+import { PLACES, TERRITORIES } from '../layout.js';
 import { Batches, BAND, ALWAYS, band, pack } from './batch.js';
-import { eachCell, gridOf } from './forest.js';
+import { eachCell, gridOf, FOOT } from './forest.js';
 import { openness } from './planting.js';
 
 const STRIDE = 16;
@@ -127,7 +127,7 @@ function placeThings(G, plants, planted) {
   for (let i = 0, n = 0; i < 6000 && n < 230; i++) {
     const [x, z] = spot(485), f = T.forestAt(x, z), saw = smooth(110, 30, Math.hypot(x - PLACES.sawmill.x, z - PLACES.sawmill.z));
     if (r.next() > f * 0.7 + saw || !dry(x, z) || openness(x, z) < 0.5 || crowd.hits(x, z, 0.5)) continue;
-    const s = r.range(0.7, 1.35), t = put(r.next() < 0.25 + saw ? 'stumpCut' : 'stumpOld', x, z, s, { tall: r.range(0.7, 1.2) });
+    const s = r.range(0.7, 1.35), t = put(r.next() < 0.25 + saw ? 'stumpCut' : T.territoryAt(x, z) === 5 ? 'stumpChar' : 'stumpOld', x, z, s, { tall: r.range(0.7, 1.2) });
     n++;
     if (s > 0.95) block(t, t.plant.r * s, t.h * 0.8, 'log');
     else crowd.add(x, z, 0.4);
@@ -211,6 +211,16 @@ function placeThings(G, plants, planted) {
       const a = r.range(0, TAU), d = r.range(1.1, 2.6);
       food('apple', t.x + Math.cos(a) * d, t.z + Math.sin(a) * d, r.range(0.9, 1.25));
     }
+  // ---- what the fire left standing ----
+  const fire = TERRITORIES[5];
+  for (let i = 0, n = 0; i < 3000 && n < 150; i++) {
+    const x = fire.x + r.gauss() * 85, z = fire.z + r.gauss() * 85, s = r.range(0.55, 1.45);
+    if (T.territoryAt(x, z) !== 5 || !dry(x, z) || openness(x, z) < 0.5 || crowd.hits(x, z, 0.5)) continue;
+    const t = put('stumpChar', x, z, s, { tall: r.range(0.6, 1.7) });
+    n++;
+    if (s > 0.95) block(t, t.plant.r * s, t.h * 0.8, 'log');
+    else crowd.add(x, z, 0.4);
+  }
   return out;
 }
 const solid = (G, t) => {
@@ -328,6 +338,20 @@ export class Things {
           this.near.push(t.plant.lod[Math.min(1, t.plant.lod.length - 1)], ALWAYS, this.data, t.o);
     });
     this.near.flush();
+  }
+  /** The same for boulders, stumps and logs. */
+  ground(ball, view) {
+    eachCell(this.cells, view.x, view.z, FOOT, (c) => {
+      if (!view.sees(c.x, c.y0, c.z, c.y1 - c.y0, c.r)) return;
+      for (const t of c.list) {
+        const { r, len } = t.plant;
+        if (!r || !t.shown || Math.hypot(t.x - view.x, t.z - view.z) > FOOT || !view.sees(t.x, t.y, t.z, t.h, 3)) continue;
+        for (const k of len ? [-0.33, 0, 0.33] : [0]) {
+          const d = k * len * t.sx || 0;
+          ball(t.x + Math.cos(t.yaw) * d, t.y + r * t.sx * 0.7, t.z - Math.sin(t.yaw) * d, r * t.sx * (len ? 1.6 : 0.95));
+        }
+      }
+    });
   }
   touch() {
     this.dirty = true;

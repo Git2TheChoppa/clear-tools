@@ -14,7 +14,7 @@ const vertexShader = (hills) => /* glsl */ `
 ${GLSL_GLOBALS}${GLSL_SHARED}${GLSL_FOG}${GLSL_PALETTE}${GLSL_LEAF_LIGHT}${GLSL_LAND}
 attribute vec4 iP; attribute vec2 iQ;        // x, z, size, ring | height the shade of the trees reaches, how closed the canopy is
 ${hills.glsl}
-uniform vec4 uRing[4], uBand[4]; uniform float uReach; // blades per side, segments, tufts per side, width | fade in from, to, fade out from, to
+uniform vec4 uRing[4], uBand[4], uLain[6]; uniform float uReach; // blades per side, segments, tufts per side, width | fade in from, to, fade out from, to
 varying vec4 vC, vF; varying vec3 vT;        // lit colour, amount of random tone | fog | uv, 1 = painted tuft
 // Shadow of the trees, looked up once per corner of a blade.
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -50,13 +50,14 @@ void main(){
   if (band <= 0.0) return;
   float g = gndMap(root).b; if (g < 0.03) return; float lush = vnoise(root * 0.21 + 3.1), clump = vnoise(root * 1.15), snow = uWeather.x;
   // how many stand here, how tall they are. Blades shrink away one by one instead of popping.
-  float want = smoothstep(0.03, 0.55, g) * mix(0.62, 1.2, clump) * band * (1.0 - 0.4 * snow) * (1.0 - 0.8 * snow * iQ.y),
+  float want = smoothstep(0.03, 0.55, g) * mix(0.62, 1.2, clump) * band * (1.0 - 0.5 * snow) * (1.0 - (0.8 * snow + 0.4 * uSeason.x) * iQ.y),
     grow = smoothstep(r.z * 0.86, r.z * 0.86 + 0.14, want);
   if (grow <= 0.0) return;
   float H = mix(0.17, 0.62, g * g) * mix(0.55, 1.4, lush) * mix(0.7, 1.2, clump) * mix(0.62, 1.25, q.x)
     * dot(uSeason, vec4(1.0, 0.8, 0.62, 1.05)) * (1.0 - 0.62 * snow) * grow, far = smoothstep(0.3, 0.92, dist / uReach);
   float y0 = ring > 1 ? gndLin(root) : gndY(root); vec2 off = root - uPlayerP.xz;
   float dp = max(length(off), 0.05), push = smoothstep(1.45, 0.35, dp) * step(abs(uPlayerP.y - y0), 1.2); H *= 1.0 - 0.45 * push;
+  for (int i = 0; i < 6; i++) { vec4 l = uLain[i]; if (l.w > 0.0) H *= 1.0 - 0.88 * l.w * smoothstep(1.0, 0.55, distance(root, l.xy) / l.z + 0.3 * (r.x - 0.5)); }
   vec2 sway = windSway(vec3(root.x, 0.0, root.y));
   float gust = clamp(dot(sway, uWind.xy) * 1.1, 0.0, 1.0), yaw = q.y * 6.2832, up = float(corner >> 1),
     s = float(corner & 1) * 2.0 - 1.0;
@@ -73,9 +74,9 @@ void main(){
   vec3 sv = vec3(across.x, 0.0, across.y); float w;
   if (tuft) {
     float seed = step(q.z, uSeason.x * 0.42 + uSeason.w * 0.2 + uSeason.y * 0.2);
-    w = mix(0.24, 0.4, q.x) * K.w * mix(0.7, 1.0, g) * grow; p *= 1.12;
+    w = mix(0.24, 0.4, q.x) * K.w * mix(0.7, 1.0, g) * grow * (1.0 - 0.58 * snow); p *= 1.12; // under snow only the tips look out, or they would lie there like dashes
     vec4 R = seed > 0.5 ? ${v4(tileUV('grassSeed'))} : r.x < 0.55 ? ${v4(tileUV('grassA'))} : ${v4(tileUV('grassB'))};
-    vT = vec3(mix(R.x, R.z, q.y < 0.5 ? s * 0.5 + 0.5 : 0.5 - s * 0.5), mix(R.y, R.w, t), 1.0);
+    vT = vec3(mix(R.x, R.z, q.y < 0.5 ? s * 0.5 + 0.5 : 0.5 - s * 0.5), mix(R.y, R.w, mix(t, 0.42 + 0.58 * t, snow)), 1.0);
   }
   else w = (mix(0.0022, 0.0048, r.x) + dist * 0.0006) * K.w * (1.0 - t * t) * grow;
   vec3 wp = vec3(root.x, y0 - 0.03, root.y) + p + sv * s * w, V = normalize(cameraPosition - wp), N = normalize(cross(along, sv));
@@ -89,10 +90,11 @@ void main(){
     (1.0 - far) * uSeason.x * 0.7 * smoothstep(0.32, 0.12, hue + clump * 0.2));
   a = mix(a, dot(a, vec3(0.34, 0.5, 0.16)) * vec3(1.14, 1.0, 0.68), (0.42 * uSeason.x + 0.3 * uSeason.y) * (1.0 - 0.6 * far));
   a *= mix(1.0, mix(0.7, 1.26, r.z), 1.0 - far) * (1.0 + 0.3 * (gust - 0.35) * t); a = mix(a, a * 0.75, uWeather.y * 0.6);
-  a = mix(a * (1.0 + 0.75 * snow), vec3(0.8, 0.84, 0.9), snow * 0.5 * t * step(0.4, q.x));
-  float ao = mix(mix(0.2, 0.5, 1.0 - g), 1.0, smoothstep(0.0, 0.8, t)), hill = hillLight(wp),
+  float gold = uSeason.x * iQ.y; a = mix(a, vec3(0.45, 0.31, 0.09) * (0.75 + 0.45 * t), gold * 0.68); // from the leaves above and below
+  a = mix(mix(a, vec3(0.36, 0.3, 0.21) * (0.75 + 0.5 * r.z), snow * 0.8), vec3(0.8, 0.84, 0.9), snow * mix(0.25, 0.7 * t, step(0.35, q.x)));
+  float ao = mix(mix(0.34, 0.56, 1.0 - g) + 0.25 * gold, 1.0, smoothstep(0.0, 0.7, t)), hill = hillLight(wp),
     sun = hill * treeShade(wp, mix(0.14, 1.0, smoothstep(iQ.x - 3.0, iQ.x + 1.5, wp.y)));
-  ao = mix(ao, 0.92, max(far, snow * 0.7));
+  ao = mix(ao, 0.92, max(far, snow * 0.85));
   vec3 S = uSunCol.rgb * uSunCol.w, thr = a * vec3(1.32, 1.3, 0.85) * mix(0.55, 0.15, far) * (1.0 - snow * 0.5);
   float gloss = pow(clamp(dot(reflect(-uSunDir.xyz, N), V), 0.0, 1.0), 6.0) * (1.0 - far);
   vC.rgb = leafLight(a, thr, mix(0.4, 0.1, far), ao, N, V, uSunDir.xyz, S * sun, S * hill)
@@ -132,6 +134,7 @@ export class Grass {
       uRing: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
       uBand: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
       uReach: { value: 48 },
+      uLain: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
     };
     // 4 m squares that have any grass at all, so bare forest and water cost nothing
     const T = G.terrain, n = (this.n4 = 260);
@@ -189,6 +192,16 @@ export class Grass {
       this.group.add(mesh);
       this.rings.push({ size, r0: i ? r0 * 0.86 : 0, r1: r1 * 1.05, data, mesh, cap, quads: q, i });
     });
+  }
+  /** Somebody heavy lies down at (x, z). Of the six newest places the grass stands up again after `secs`. */
+  press(x, z, r = 1.5, secs = 45) {
+    const L = (this.lain ??= this.uniforms.uLain.value.map((at) => ({ at, left: 0 })));
+    const s = L.find((q) => q.left > 0 && Math.hypot(q.at.x - x, q.at.y - z) < r * 0.45) || L.reduce((a, b) => (b.left < a.left ? b : a));
+    s.at.set(x, z, r, s.left > 0 && Math.hypot(s.at.x - x, s.at.y - z) < r * 0.45 ? s.at.w : 0.35);
+    s.left = secs;
+  }
+  rise(dt) {
+    if (this.lain) for (const s of this.lain) if (s.at.w > 0 || s.left > 0) s.at.w = Math.max(0, Math.min(1, s.at.w + ((s.left -= dt) > 0 ? dt * 5 : -dt * 0.12)));
   }
   /** Choose the patches this view can see. */
   fit(view) {

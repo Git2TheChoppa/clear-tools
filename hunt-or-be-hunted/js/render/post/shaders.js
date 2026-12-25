@@ -4,7 +4,8 @@
 export const DOWN_FRAG = /* glsl */ `
 uniform sampler2D tSrc;
 uniform vec4 uTexel;
-uniform vec2 uKnee;
+uniform vec4 uKnee; // exposure, brightness that starts to bloom, does the eye adapt, the sky's share in that
+uniform sampler2D tPupil;
 varying vec2 vUv;
 // One undefined pixel (a division by zero in some material) would spread over half the picture. Every comparison with it is false.
 vec4 s(vec2 o) {
@@ -14,6 +15,7 @@ vec4 s(vec2 o) {
 #ifdef FIRST
 // only light well above paper white blooms; weighting by brightness keeps single sparkling pixels from strobing
 vec4 pick(vec4 c, float k, inout float ws) {
+  if (uKnee.z > 0.0) c.rgb *= exp2(texture2D(tPupil, vec2(0.5)).r * mix(uKnee.w, 1.0, clamp(c.a, 0.0, 1.0)));
   float m = max(c.r, max(c.g, c.b)) * uKnee.x, w = k / (1.0 + m);
   ws += w;
   float e = max(m - uKnee.y, 0.0);
@@ -50,6 +52,23 @@ void main() {
   for (int i = 0; i < 4; i++) s += texture2D(tSrc, vUv + (vec2(i & 1, i >> 1) - 0.5) * uTexel.xy * uTexel.w).rg;
   gl_FragColor = vec4(s / 4.0, 0.0, 1.0);
 #endif
+}`;
+
+/** How many stops the eye opens for the view as a whole. Glides from the last picture's answer: slowly into the dark, quickly back into the light. */
+export const PUPIL_FRAG = /* glsl */ `
+uniform sampler2D tSrc, tOld;
+uniform vec4 uEye, uPace; // the brightness aimed at in stops, the most stops, how far it goes | share of the way toward dark and toward light
+varying vec2 vUv;
+void main() {
+  vec2 s = vec2(0.0);
+  for (int j = 0; j < 6; j++)
+    for (int i = 0; i < 8; i++) {
+      vec2 p = (vec2(i, j) + 0.5) / vec2(8.0, 6.0);
+      s += texture2D(tSrc, p).rg * (1.0 - 0.6 * abs(p.x * 2.0 - 1.0)); // what you look at counts most
+    }
+  float want = max(uEye.x - s.r / max(s.g, 0.01), 0.0) * smoothstep(0.5, 4.0, s.g), old = texture2D(tOld, vec2(0.5)).r;
+  want = uEye.y > 0.0 ? uEye.y * (1.0 - exp(-want * uEye.z / uEye.y)) : 0.0;
+  gl_FragColor = vec4(old >= 0.0 ? mix(old, want, want > old ? uPace.x : uPace.y) : want, 0.0, 0.0, 1.0);
 }`;
 
 /** Tent-filtered upsample of the smaller level, folded into the current one. */
@@ -111,7 +130,7 @@ vec3 toneMap(vec3 c, float sat) {
 }`;
 
 export const COMPOSITE_FRAG = /* glsl */ `
-uniform sampler2D tHdr, tBloom, tRays, tEye;
+uniform sampler2D tHdr, tBloom, tRays, tEye, tPupil;
 uniform vec4 uRes; // width, height, 1/width, 1/height
 uniform vec4 uCam; // exposure, bloom, vignette, sharpen
 uniform vec4 uTime; // seconds, motion 0..1, grain, heartbeat 0..1
@@ -123,7 +142,8 @@ uniform vec4 uShade; // shadow tint rgb, contrast
 uniform vec4 uLight; // highlight tint rgb, saturation
 uniform vec4 uRay; // shaft colour, on/off
 uniform vec4 uSunAt; // the sun on screen, z = how dark-adapted the eye is
-uniform vec4 uEye; // stops: the brightness dark places are brought toward, the most they get; then how far they go
+uniform vec4 uEye; // the brightness the land is brought toward in stops, does the eye adapt, the sky's share in that
+uniform vec4 uCorner; // dark corners: the most stops they get on top, how far they go
 varying vec2 vUv;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 float hash(vec2 p) {
@@ -137,9 +157,15 @@ float noise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+// land = how much of this pixel stands in front of the sky
+vec3 tap(vec2 uv, out float land) {
+  vec4 c = texture2D(tHdr, uv);
+  land = clamp(c.a, 0.0, 1.0);
+  return c.r + c.g + c.b >= 0.0 ? min(c.rgb, vec3(6e4)) : vec3(0.0);
+}
 vec3 tap(vec2 uv) {
-  vec3 c = texture2D(tHdr, uv).rgb;
-  return c.r + c.g + c.b >= 0.0 ? min(c, vec3(6e4)) : vec3(0.0);
+  float land;
+  return tap(uv, land);
 }
 vec3 squash(vec3 c) {
   c *= uCam.x;
@@ -148,10 +174,12 @@ vec3 squash(vec3 c) {
 vec3 unsquash(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.004) / uCam.x; }
 ${GLSL_TONEMAP}
 #ifdef FXAA
-vec3 picture(vec2 uv, out float edge) {
+vec3 picture(vec2 uv, out float edge, out float land) {
   vec2 t = uRes.zw;
-  vec3 m = squash(tap(uv)), nwC = squash(tap(uv + vec2(-0.5, -0.5) * t)), neC = squash(tap(uv + vec2(0.5, -0.5) * t)),
-       swC = squash(tap(uv + vec2(-0.5, 0.5) * t)), seC = squash(tap(uv + vec2(0.5, 0.5) * t));
+  vec4 a4;
+  vec3 m = squash(tap(uv)), nwC = squash(tap(uv + vec2(-0.5, -0.5) * t, a4.x)), neC = squash(tap(uv + vec2(0.5, -0.5) * t, a4.y)),
+       swC = squash(tap(uv + vec2(-0.5, 0.5) * t, a4.z)), seC = squash(tap(uv + vec2(0.5, 0.5) * t, a4.w));
+  land = dot(a4, vec4(0.25));
   float lm = dot(m, LUM), nw = dot(nwC, LUM), ne = dot(neC, LUM) + 0.0026, sw = dot(swC, LUM), se = dot(seC, LUM),
         hi = max(max(nw, ne), max(sw, se)), lo = min(min(nw, ne), min(sw, se));
   edge = max(hi, lm) - min(lo, lm);
@@ -165,9 +193,9 @@ vec3 picture(vec2 uv, out float edge) {
 }
 #else
 // light sharpening on compressed brightness, held back where contrast is already high so branches do not ring
-vec3 picture(vec2 uv, out float edge) {
+vec3 picture(vec2 uv, out float edge, out float land) {
   vec2 t = uRes.zw;
-  vec3 c = tap(uv);
+  vec3 c = tap(uv, land);
   float m = dot(squash(c), LUM), n = dot(squash(tap(uv + vec2(0.0, t.y))), LUM), s = dot(squash(tap(uv - vec2(0.0, t.y))), LUM),
         e = dot(squash(tap(uv + vec2(t.x, 0.0))), LUM), w = dot(squash(tap(uv - vec2(t.x, 0.0))), LUM);
   float hi = max(m, max(max(n, s), max(e, w))), lo = min(m, min(min(n, s), min(e, w)));
@@ -220,8 +248,8 @@ void main() {
   }
   uv = clamp(1.0 - abs(1.0 - abs(uv)), uRes.zw, 1.0 - uRes.zw); // mirrored at the borders
   // --- gather ---
-  float edge;
-  vec3 c = picture(uv, edge);
+  float edge, land;
+  vec3 c = picture(uv, edge, land);
   float blur = (speed * 0.085 + focus * 0.03 + hurt * 0.07 * mo) * rim;
   if (blur > 0.0008) {
     float j = ign(gl_FragCoord.xy + 5.588 * floor(mod(t * 60.0, 64.0)));
@@ -238,17 +266,19 @@ void main() {
     vec2 s = uRes.zw * 1.2;
     c = mix(c, 0.25 * (tap(uv + two + s) + tap(uv + two - s) + tap(uv - two + s) + tap(uv - two - s)), min(1.0, drunk * 1.8));
   }
+  float open = 0.0;
   if (uEye.y > 0.0) {
     vec2 m = texture2D(tEye, uv).rg;
-    float want = max(uEye.x - log2(uCam.x) - m.r / max(m.g, 0.02), 0.0) * uEye.z;
-    c *= exp2(uEye.y * (1.0 - exp(-want / uEye.y)) * clamp(texture2D(tHdr, uv).a, 0.0, 1.0) * smoothstep(0.0, 0.08, m.g));
+    open = texture2D(tPupil, vec2(0.5)).r;
+    float want = max(uEye.x - open - m.r / max(m.g, 0.02), 0.0) * uCorner.y, corner = uCorner.x * (1.0 - exp(-want / max(uCorner.x, 0.01)));
+    c *= exp2(mix(open * uEye.z, open + corner * smoothstep(0.0, 0.08, m.g), land));
   }
   vec3 glow = 0.5 * (texture2D(tBloom, uv + two).rgb + texture2D(tBloom, uv - two).rgb);
   c += glow * uCam.y * (1.0 + 2.0 * drunk + 1.5 * trip);
   // shafts show against dark woods, hardly against the sky
   if (uRay.w > 0.0) {
     vec2 z = (uv - uSunAt.xy) * vec2(asp, 1.0);
-    c += uRay.rgb * texture2D(tRays, uv).r * exp(-dot(z, z) * 3.4) * mix(0.25, 1.0, min(texture2D(tHdr, uv).a, 1.0)) /
+    c += uRay.rgb * exp2(open * 0.5) * texture2D(tRays, uv).r * exp(-dot(z, z) * 3.4) * mix(0.25, 1.0, land) /
       (1.0 + 2.2 * uCam.x * dot(c, LUM));
   }
   if (drop > 0.0) c = c * (0.35 + 0.65 * smoothstep(0.0, 0.55, drop)) + glow * 0.25;

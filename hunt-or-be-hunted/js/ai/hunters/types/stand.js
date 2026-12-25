@@ -29,8 +29,8 @@ export const type = {
   *alarm(a) {
     if (!a.seat) return void (yield* alarm(a)); const { H } = a, G = H.G, P = G.player, R = G.rng; a.face = 'player'; yaw(a); yield* hold(0.7);
     for (;;) {
-      if (P.locked || a.sight < LEAVES) { yield* scan(a, 1, () => a.sight > LEAVES && !P.locked); yaw(a); continue; }
-      if (a.dist < 6) { a.act = 'wave'; H.speech.line(a, 'below', 'talk'); yield* hold(0.3); const t = 0.9, c = can(a); c.body.setVelocity((P.pos.x - a.pos.x) / t, 0.5, (P.pos.z - a.pos.z) / t, 6, 3, 9); a.act = null; yield* hold(R.range(1.6, 2.6)); continue; }
+      if (H.engaged() || a.sight < LEAVES) { yield* scan(a, 1, () => a.sight > LEAVES && !H.engaged()); yaw(a); continue; }
+      if (a.dist < 6) { a.act = 'wave'; if (R.chance(0.35)) H.speech.line(a, 'below', 'talk'); yield* hold(0.3); const t = 0.9, c = can(a); c.body.setVelocity((P.pos.x - a.pos.x) / t, 0.5, (P.pos.z - a.pos.z) / t, 6, 3, 9); a.act = null; yield* hold(R.range(1.6, 2.6)); continue; }
       const r = yield* aimed(a); if (r === 'fired') yield* H.guns.reload(a); else yield* hold(0.4);
     }
   },

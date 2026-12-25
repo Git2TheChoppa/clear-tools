@@ -5,7 +5,8 @@ import { isShe } from '../../content/hunters.js';
 import { HUH, SURE } from './perception.js';
 
 const FAR = 150, HIDE = 260;                             // metres: think less often, stop drawing
-const DEEP = new Set(['down', 'after', 'react', 'stagger', 'witness', 'flee', 'triumph']);   // stages that suspicion does not interrupt
+const DEEP = new Set(['down', 'after', 'react', 'stagger', 'witness', 'chased', 'flee', 'triumph']);   // stages that suspicion does not interrupt
+const EASY = new Set(['calm', 'huh', 'search']);
 const BENCH = 0.7, low = new THREE.Group(); low.position.y = -BENCH;
 const AHEAD = new THREE.Vector3(0, 0, -1), ray = new THREE.Vector3();
 
@@ -16,7 +17,7 @@ export function createPerson(H, def, o = {}) {
     kind: 'hunter', def, name: o.name || def.name, launchable: true, alive: true, radius: 0.38, pos: new THREE.Vector3(o.x, G.terrain.heightAt(o.x, o.z), o.z), yaw: o.yaw ?? R.range(0, 6.283), hp: def.hp || 1, massK: def.massK || 1,
     unaware: true, detect: 0, aiming: 0, speed: 0, squad: o.squad || 0, hidden: !!T.hidden, scent: { kind: 'human', lines: def.scent },
     // character
-    H, type: T, opts: o, skill: clamp(def.skill + (o.avenge ? 0.1 : 0) + (o.squad === 9 ? 0.2 : 0) + Math.min(0.15, ((G.run?.year || 1) - 1) * 0.03)), nerve: (T.nerve ?? 0.5) + (o.avenge ? 0.5 : 0) + (o.squad === 9 ? 0.25 : 0) + R.range(-0.1, 0.1), side: R.sign(), legs: Math.max(0.5, 1 - hurt * 0.09), limp: o.injuries?.includes('crutch') ? 'crutches' : hurt > 2 ? 'limp' : null,
+    H, type: T, opts: o, skill: clamp(def.skill + (o.avenge ? 0.1 : 0) + (o.squad === 9 ? 0.2 : 0) + Math.min(0.2, ((G.run?.year || 1) - 1) * 0.05)), nerve: (T.nerve ?? 0.5) + (o.avenge ? 0.5 : 0) + (o.squad === 9 ? 0.25 : 0) + R.range(-0.1, 0.1), side: R.sign(), legs: Math.max(0.5, 1 - hurt * 0.09), limp: o.injuries?.includes('crutch') ? 'crutches' : hurt > 2 ? 'limp' : null,
     // senses, see perception.js
     dist: dist2(o.x, o.z, P.pos.x, P.pos.z), eyes: T.eyes ?? 105, ears: T.ears ?? 1, wits: T.wits ?? 1, forget: T.forget ?? 0.08, eyeH: 1.62 * (def.scale || 1), focus: 1, gaze: 0, asleep: false, oblivious: !!o.oblivious, sight: 0, notice: 0, blind: 9, glanceT: R.next() * 0.15, clue: { x: o.x, z: o.z, t: -99 }, huhT: 0, sureT: 0,
     // body
@@ -25,7 +26,7 @@ export function createPerson(H, def, o = {}) {
     stage: 'calm', next: 'calm', data: null, script: null, body: null, rec: null, retired: false,
   };
   a.head = a.yaw; a.aimSkill = T.aim ?? lerp(0.9, 1, a.skill);
-  a.model = T.model ? T.model(a) : G.humans.spawn({ ...def.outfit, scale: def.scale, armed: a.armed, weapon: def.weapon, injuries: o.injuries, seed: hashStr(a.name) % 9973, name: a.name, female: def.generic ? isShe({ id: def.id, name: a.name, def }) : undefined }); let shown = true, beam = null;
+  a.model = T.model ? T.model(a) : G.humans.spawn({ ...def.outfit, who: def.id, scale: def.scale, armed: a.armed, weapon: def.weapon, injuries: o.injuries, seed: hashStr(a.name) % 9973, name: a.name, female: def.generic ? isShe({ id: def.id, name: a.name, def }) : undefined }); let shown = true, beam = null;
 
   // ---------- script supervisor ----------
   /** Ask for another stage. It starts at the next step, never in the middle of this one. */
@@ -50,7 +51,8 @@ export function createPerson(H, def, o = {}) {
   };
   function senses(dt) {
     H.eyes.update(a, dt); a.huhT -= dt; if (T.aloof) return;
-    if (a.unaware) { if (a.detect >= SURE) a.alarm(); else if (a.detect >= HUH && a.stage === 'calm' && a.huhT <= 0 && !a.next) a.go('huh'); }
+    // Two large animals are busy with each other: he does not raise the alarm, he gets his phone out. The rest can wait until it is over.
+    if (a.unaware) { if (a.detect >= SURE && H.engaged() && !T.busy && !a.pin) { a.detect = SURE - 0.01; if (EASY.has(a.stage) && !a.next) a.go('gape'); } else if (a.detect >= SURE) a.alarm(); else if (a.detect >= HUH && a.stage === 'calm' && a.huhT <= 0 && !a.next) a.go('huh'); }
     else if (a.detect < 0.05 && a.stage === 'alarm' && G.time > a.sureT) { a.unaware = true; a.detect = 0; a.huhT = 5; E.emit('hunter:lost', { hunter: a }); H.speech.line(a, G.time - a.shotT < 25 && !(a.def.barks.lost || []).length && R.chance(0.5) ? 'lostShot' : 'lost', 'talk'); a.go('calm'); }
   }
 
@@ -117,7 +119,9 @@ export function createPerson(H, def, o = {}) {
   // ---------- being hit ----------
   /** Take-off. Tells everyone once, then lets combat.js throw the body. */
   a.takeDown = (h) => { a.alive = false; a.aiming = 0; a.bench(false); H.speech.hush(a); if (!a.retired) { E.emit('hunter:down', { hunter: a, hit: h }); H.offDuty(a); } a.unaware = false; a.detect = 0; a.perched = false; a.inside = null; a.next = 'down'; a.data = null; return { launch: true }; };
-  a.onHit = (h) => { if (!a.alive || a.removed) return { absorb: true }; if (!a.retired) { const r = T.hit?.(a, h); if (r) return r; } return a.takeDown(h); };
+  a.onHit = (h) => { if (!a.alive || a.removed) return { absorb: true }; if (!a.retired) { const r = T.hit?.(a, h) || tough(); if (r) return r; } return a.takeDown(h); };
+  /** More than one hit point, and no opinion of his own about it: the first one costs him his hat. */
+  const tough = () => { if (a.hp < 2) return null; a.hp--; H.gear.hat(a, 1.3); H.speech.line(a, 'stagger', 'alert', { delay: 0.25, prio: 90 }); if (a.unaware) a.alarm(true); a.go('stagger'); return { absorb: true }; };
   /** Gone, at the end of this step. */
   a.vanish = () => { a.doomed = true; };
   /** Drives home. If he was on the list he will be back: the director queues him again. */

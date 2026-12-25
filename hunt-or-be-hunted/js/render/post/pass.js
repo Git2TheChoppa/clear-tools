@@ -26,6 +26,12 @@ export class FullPass {
       toneMapped: false
     });
   }
+  /** Give the driver a shader to build the way draw(mat, target) will ask for it, without waiting for it. */
+  hand(mat, target) {
+    this.mesh.material = mat;
+    this.r.setRenderTarget(target);
+    this.r.compile(this.scene, this.cam);
+  }
   /** Draw `mat` over the whole of `target` (null = the canvas) without clearing it first. */
   draw(mat, target, layer) {
     const r = this.r,

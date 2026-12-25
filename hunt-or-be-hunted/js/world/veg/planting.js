@@ -1,6 +1,7 @@
 // Decides where every tree stands. Seeded, so everyone gets the same valley.
 import { RNG, TAU, clamp, lerp, smooth, fbm2, noise2 } from '../../core/math.js';
 import { PLACES, WALLOWS, STANDS, PULLOFFS, ISLAND } from '../layout.js';
+import { wallAt } from '../ground/maps.js';
 import { TREE } from './trees.js';
 
 /** Loose grid for "is anything within d of here" questions. */
@@ -144,7 +145,7 @@ export const STRIDE = 16;
 /** Returns {trees, data}: gameplay records plus 16 numbers per tree for the shaders (see material.js). */
 export function plantTrees(G, lib) {
   const T = G.terrain, r = new RNG(61803), trees = [], crowd = new Crowd(6), data = new Float32Array(12000 * STRIDE);
-  const dens = (x, z) => T.forestAt(x, z);
+  const dens = (x, z) => T.forestAt(x, z), wall = [0, 0, 0];
   function put(x, z, id, s, extra = {}) {
     if (trees.length >= 12000) return null;
     const m = lib[TREE[id]], sxz = s * (extra.fat || 1) * r.range(0.9, 1.1), sy = s * (extra.tall || 1) * r.range(0.93, 1.07),
@@ -188,16 +189,16 @@ export function plantTrees(G, lib) {
     if (Math.abs(x) > 516 || Math.abs(z) > 516) continue;
     let f = dens(x, z);
     const slope = T.slopeAt(x, z);
-    if (rim > 0) f = lerp(f, 0.62 * smooth(2.6, 1.1, slope), rim);
+    if (rim > 0) f = lerp(f, 0.8 * (1 - wallAt(x, z, slope, wall)[1]) * smooth(3, 1.8, slope), rim);
     if (f < 0.03) continue;
     const glade = fbm2(x * 0.0135 + 5.1, z * 0.0135 - 2.7, 3), clump = noise2(x * 0.052 - 11, z * 0.052 + 4), terr = T.territoryAt(x, z), shore = T.lakeSD(x, z);
     let k = smooth(0.1, 0.78, f + clump * 0.24) * [1.25, 1, 0.95, 0.9, 1.1, 0.8, 0.8, 0.9][terr];
     k *= 1 - 0.94 * smooth(-0.16, -0.32, glade);
-    k *= lerp(0.3, 1, smooth(4, 26, shore)) * lerp(1, 0.42, rim);
+    k *= lerp(0.3, 1, smooth(4, 26, shore)) * lerp(1, 0.75, rim);
     if (r.next() > k) continue;
     const open = openness(x, z);
     if (open < 0.5 || (open < 6 && r.next() > open / 6) || T.roadAt(x, z) > 0.02 || T.waterDepthAt(x, z) > 0 || T.heightAt(x, z) < 0.12) continue;
-    const dec = smooth(0.32, 0.68, T.decidAt(x, z) + noise2(x * 0.03 + 60, z * 0.03) * 0.22), age = fbm2(x * 0.018 - 44, z * 0.018 + 13, 2),
+    const dec = lerp(smooth(0.32, 0.68, T.decidAt(x, z) + noise2(x * 0.03 + 60, z * 0.03) * 0.22), wall[2], rim), age = fbm2(x * 0.018 - 44, z * 0.018 + 13, 2),
       dense = f > 0.55 && clump > -0.1, thicket = noise2(x * 0.034 + 21, z * 0.034 - 33) > 0.42 && f > 0.2 && terr !== 5 && terr !== 7;
     let id, s = lerp(0.78, 1.12, clamp(0.5 + age * 0.9)) * r.range(0.82, 1.16);
     const leafy = r.next() < dec;

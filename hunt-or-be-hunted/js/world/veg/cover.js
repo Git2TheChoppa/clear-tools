@@ -6,7 +6,8 @@ import { pack } from './batch.js';
 const S = 12, STRIDE = 16, REACH = 58, PER_M2 = 1.5, NEW_PER_FRAME = 5;
 /** How thickly each kind grows at a spot, in plants per square metre. Fills `out` (same order as IDS) and returns the total. */
 const IDS = ['fern', 'berry', 'shrub', 'bunch', 'tussock', 'cattail', 'fireweed', 'litter', 'cobbles', 'mushroom', 'seedling'],
-  BURIED = { fern: 1, berry: 1, bunch: 1, mushroom: 1, litter: 1, cobbles: 1 }, NONE = new Float32Array(IDS.length);
+  BURIED = { fern: 1, berry: 1, bunch: 1, mushroom: 1, litter: 1, cobbles: 1 }, TALL = { cattail: 1, shrub: 1, seedling: 1, fireweed: 1 },
+  NONE = new Float32Array(IDS.length);
 function habitat(T, x, z, out) {
   out.set(NONE);
   const road = T.roadAt(x, z);
@@ -28,7 +29,7 @@ function habitat(T, x, z, out) {
   out[2] = (bog * 0.42 + ridge * 0.34 + leafy * 0.08 + smooth(0.45, 0.75, wet) * 0.2) * B;
   out[3] = (dark * 0.5 + leafy * 0.35) * B * (1 - burn) * (1 - A * 0.6);
   out[4] = smooth(0.35, 0.8, wet) * (0.5 * smooth(-0.1, 0.35, n2) + bog * 0.35) * (1 - f) + (t === 1 ? 0.012 : 0);
-  out[6] = burn * 0.5 * smooth(0.1, 0.4, n1) + (t === 1 || t === 0 ? 0.05 * smooth(0.3, 0.5, n2) : 0);
+  out[6] = burn * 0.85 * smooth(-0.05, 0.3, n1) + (t === 1 || t === 0 ? 0.05 * smooth(0.3, 0.5, n2) : 0);
   out[7] = f * 0.2 + burn * 0.12;
   out[8] = rock * 0.22 + smooth(7, 2, Math.abs(sd)) * 0.35 * smooth(-0.1, 0.3, n2) + sand * 0.05;
   out[9] = (leafy + dark) * 0.02;
@@ -48,6 +49,7 @@ export class Cover {
     this.stamp = 0;
     this.first = true;
     this.w = new Float32Array(IDS.length);
+    this.stage = G.terrain.shore(-2.46, -5.5); // the bull and the sign of the title scene (js/game/flow.js); nothing tall may stand in front of them
     this.equip();
   }
   equip() {
@@ -70,6 +72,7 @@ export class Cover {
         while (id < IDS.length - 1 && q > this.w[id]) q -= this.w[id++];
         if (solid.some((c) => G.colliders.dist(c, x, z) < 0.25)) continue;
         if (IDS[id] === 'cattail') { const f = T.flowAt(x, z); if (f.x || f.z) continue; } // they like it still
+        if (TALL[IDS[id]] && Math.hypot(x - this.stage.x, z - this.stage.z) < 14) continue;
         const y = T.heightAt(x, z) - 0.02 + (IDS[id] === 'cattail' ? 0.5 : 0),
           size = [0.95, 0.95, 0.85, 1.1, 0.95, 1, 1, 1, 1, 0.9, 0.85][id] * (0.68 + 0.66 * s), o = m++ * STRIDE;
         buf.set([x, y, z, a * TAU, size, size * (0.85 + 0.3 * ((a * 7) % 1)), pack(1, seed), 0, 0, 0, 0, 0, 0, -9, clamp(T.forestAt(x, z) * 1.15), 0], o);
@@ -85,8 +88,10 @@ export class Cover {
   each(view, winter, fn) {
     const { x, z } = view, R = this.reach, stamp = ++this.stamp, i0 = Math.floor((x - R) / S), i1 = Math.floor((x + R) / S), j0 = Math.floor((z - R) / S),
       j1 = Math.floor((z + R) / S);
-    let room = this.first ? 1e9 : NEW_PER_FRAME;
+    let room = this.first || Math.hypot(x - this.x, z - this.z) > 20 ? 1e9 : NEW_PER_FRAME; // after a cut there is no time to let it grow
     this.first = false;
+    this.x = x;
+    this.z = z;
     this.more = false;
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {

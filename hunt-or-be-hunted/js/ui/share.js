@@ -53,6 +53,6 @@ export function shareButton(G, label, before) {
 }
 /** Where this page lives, if the player can actually open that address. Inside an embed the address bar shows something else. */
 export function address() { try { return window.top === window.self && /^https?:$/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : null; } catch { return null; } }
-/** Put a dare in the address. -> {link, how}: a full link where we know it, else what to press. */
-export function dare(G, dist, name) { const tag = G.flow?.dare?.(dist, name) || '', page = address(); return { link: page ? page + tag : null, how: page ? '' : 'The dare is in this page\u2019s address. Share, then copy link, sends it' }; }
+/** Put a dare in the address. -> the full link, or '' where the page cannot know its own address. */
+export function dare(G, dist, name) { const tag = G.flow?.dare?.(dist, name) || '', page = address(); return page ? page + tag : ''; }
 export const slug = (s) => String(s || 'moose').normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moose';

@@ -117,7 +117,7 @@ export function createNight(G, noise) {
         /* glsl */ `
 uniform mat3 uTurn;
 uniform vec4 uP; // time, brightness, pixels, mist
-uniform vec4 uSlide;
+uniform vec4 uSlide; // cloud drift, pixels of the lake's mirror per pixel on screen, clouds there
 uniform sampler2D tCloud;
 attribute float aMag;
 attribute vec3 color;
@@ -135,9 +135,9 @@ void main() {
     float a = textureLod(tCloud, skyUV(normalize(vec3(d.x + uSlide.x * y, y, d.z + uSlide.y * y))), 0.0).a;
     f *= (1.0 - a) * (1.0 - a);
   }
-  float s = uP.z * (1.7 + 1.5 * clamp((2.8 - aMag) * 0.4, 0.0, 1.9));
+  float s = uP.z * (1.7 + 1.5 * clamp((2.8 - aMag) * 0.4, 0.0, 1.9)) * (cameraPosition.y < 0.0 ? uSlide.z : 1.0), share = min(s, 1.0);
   gl_PointSize = max(s, 1.0);
-  vC = color * f;
+  vC = color * f * share * share;
 }`,
       fragmentShader: /* glsl */ `
 varying vec3 vC;

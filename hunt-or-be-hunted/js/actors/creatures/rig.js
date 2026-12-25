@@ -45,7 +45,7 @@ export function makeLayout(pack, K) {
     if (q.kind === 'fore') l.fold = l.ang[1] - l.ang[2]; if (q.kind === 'hind') l.fold = l.ang[2] - l.ang[0];
     for (let i = up; i < J.length - 1; i++) { const a = J[i], b = J[i + 1]; basis(l.frames, i * 9, b[0] - a[0], b[1] - a[1], b[2] - a[2], 1, 0, 0); transpose(l.frames, i * 9); }
     if (up) { const a = J[0], b = J[1]; l.blade = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; }
-    l.max = q.kind === 'fore' ? l.len[0] + sqrt(l.len[1] ** 2 + l.len[2] ** 2 + 2 * l.len[1] * l.len[2] * cos(l.fold)) : q.kind === 'hind' ? sqrt(l.len[0] ** 2 + l.len[2] ** 2 + 2 * l.len[0] * l.len[2] * cos(l.fold)) + l.len[1] : l.len[0] + l.len[1]; l.max *= 0.996; return l;
+    l.max = q.kind === 'fore' ? l.len[0] + sqrt(l.len[1] ** 2 + l.len[2] ** 2 + 2 * l.len[1] * l.len[2] * cos(l.fold)) : q.kind === 'hind' ? sqrt(l.len[0] ** 2 + l.len[2] ** 2 + 2 * l.len[0] * l.len[2] * cos(l.fold)) + l.len[1] : l.len[0] + l.len[1]; l.full = l.len.reduce((p, q) => p + q); l.max = min(l.max * 0.996, l.full * 0.98); return l;
   });
   return { n, at, rest, legs, meta: pack.meta, K, legLen: K.legLen, fore: (legs[0].foot[2] + legs[1].foot[2]) / 2, hind: (legs[2].foot[2] + legs[3].foot[2]) / 2 };
 }
@@ -58,7 +58,7 @@ export class Rig {
     this.G = G; this.L = L; const n = L.n; this.R = new Float64Array(n * 9); this.T = new Float64Array(n * 3); for (let i = 0; i < n; i++) { euler(this.R, i * 9, 0, 0, 0); this.T.set(L.rest.subarray(i * 3, i * 3 + 3), i * 3); }
     const bones = Array.from({ length: n }, () => null), inv = Array.from({ length: n }, () => IDENT); this.skeleton = new THREE.Skeleton(bones, inv); this.skeleton.computeBoneTexture(); this.M = this.skeleton.boneMatrices; this.fx = this.M.subarray(0, 16); this.skeleton.update = () => {};
     this.want = new Pose().clear(); this.out = new Pose().clear(); this.gap = new Pose(); this.gap.v.fill(0); this.fade = this.fadeLegs = 0; this.fadeT = 1;
-    this.feet = L.legs.map((l) => ({ x: 0, y: 0, z: 0, ground: 0, yaw: 0, fx: 0, fy: 0, fz: 0, fyaw: 0, up: false, s: 0, s0: 0, step: false, load: 1, mx: 0, my: 0, mz: 0, foot: 0, flex: 0, myaw: 0, floor: 0, l }));
+    this.feet = L.legs.map((l) => ({ x: 0, y: 0, z: 0, ground: 0, yaw: 0, fx: 0, fy: 0, fz: 0, fyaw: 0, up: false, s: 0, step: false, early: false, odd: false, load: 1, mx: 0, my: 0, mz: 0, foot: 0, flex: 0, myaw: 0, floor: 0, l }));
     this.phase = 0; this.offs = Float64Array.from(L.K.gait.walkOff); this.gait = 0; this.v = 0; this.turn = 0; this.moving = 0; this.w = [1, 0, 0]; this.stride = 1; this.duty = 0.65;
     this.gx = this.gy = this.gz = 0; this.vx = this.vz = 0; this.fresh = true; this.wound = this.spin = this.loose = 0; this.rest = 0; this.veer = 0; this.slope = this.tilt = this.rise = this.sag = 0; this.gyaw = this.gpitch = this.groll = this.wade = this.freq = 0;
   }
@@ -104,7 +104,7 @@ export class Rig {
       } else {
         if (f.up && f.s >= 1) this.land(f, near);
         if (go) { // on the beat, or as soon as a foot is left too far behind. One that is late hurries, but none of them jumps
-          if (f.up ? f.step : p < swing * 0.6 || away > slack) { this.lift(f); f.step = false; } if (f.up) { const left = p < swing ? (swing - p) / freq : 0; f.s = min(1, f.s + dt * min(hurry, (1 - f.s) / max(left, 1e-4))); ahead = left + half; }
+          if (f.up ? f.step : p < swing * 0.6 || away > slack) { this.lift(f); f.step = false; f.early = p > 1 - 0.6 * swing; f.odd = p >= swing && !f.early; } if (p < swing) f.early = false; if (f.up) { const left = f.odd ? 0 : (p < swing ? swing - p : f.early ? 1 - p + swing : 0) / freq; f.s = min(1, f.s + dt * min(hurry, (1 - f.s) / max(left, 1e-4))); ahead = left + half; }
         } else if (f.up) { if (!f.step) { this.lift(f); f.step = true; } f.s = min(1, f.s + (dt * (1 + 0.5 * abs(turn))) / (0.3 * sqrt(tall))); ahead = 0.12; }
         else { const d = away / tall + 0.12 * abs(f.yaw - this.wound); if (d > far) { far = d; worst = i; } }
       }
@@ -143,10 +143,10 @@ export class Rig {
     const bp = p.pitch + this.slope, by = p.yaw, br = p.roll + this.tilt, py = rest[hips * 3 + 1], pz = p.pivot, y0 = p.y + this.rise;
     euler(R, hips * 9, bp + p.arch * 0.55, by - p.bend * 0.55, br); euler(R, loin * 9, bp, by, br); euler(R, chest * 9, bp - p.arch * 0.45, by + p.bend * 0.5, br * 0.9);
     const place = (sag) => { euler(tmp, 0, bp, by, br); const z = rest[hips * 3 + 2] - pz; T[hips * 3] = tmp[6] * z + p.x; T[hips * 3 + 1] = py + tmp[7] * z + y0 - sag; T[hips * 3 + 2] = pz + tmp[8] * z + p.z; this.hang(loin, hips); this.hang(chest, loin); };
-    place(this.sag);
-    // a leg at full stretch pulls the body down rather than leaving the ground
-    let pull = 0; for (let i = 0; i < legs.length; i++) { const f = feet[i], l = legs[i], o = LEG + i * PER, w = p.v[o]; this.goal(i, p); if (f.up || w > 0.5) continue; this.socket(l, F3, 0); const d = hypot(F3[0] - S3[0], F3[1] - S3[1], F3[2] - S3[2]); const over = d - l.max; if (over > 0) pull = max(pull, min(0.3, over * d / max(0.3 * d, S3[1] - F3[1])) * (1 - w)); }
-    if (pull > 0 || this.sag > 0.001) { const want = min(0.45 * L.legLen, this.sag + pull); this.sag = pull > 0 ? (this.fresh ? want : damp(this.sag, want, 30, dt)) : damp(this.sag, 0, 5, dt); place(this.sag); }
+    place(0);
+    // A leg at full stretch pulls the body down rather than leaving the ground: how far the body has to come down for each foot that carries it
+    let low = 0; for (let i = 0; i < legs.length; i++) { const l = legs[i], w = p.v[LEG + i * PER]; if (feet[i].up || w > 0.5) continue; this.goal(i, p); this.socket(l, F3, 0); const x = F3[0] - S3[0], z = F3[2] - S3[2]; low = max(low, (S3[1] - F3[1] - sqrt(max(0, l.max * l.max - x * x - z * z))) * (1 - w)); }
+    low = min(low, 0.45 * L.legLen); this.sag = this.fresh ? low : damp(this.sag, low, low > this.sag ? 30 : 5, dt); if (this.sag > 0.001) place(this.sag);
 
     // neck and head: angles are kept against the horizon, so a slope or a rearing body does not swing the head with it
     const cp = bp - p.arch * 0.45, cy = by + p.bend * 0.5, keep = cp * 0.45; let nk = p.neck + keep; if (p.down > 0.01) nk = lerp(nk, this.reach(p), p.down); const hd = p.head + keep * 0.6, ny = p.neckYaw + p.headYaw, hr = p.headRoll + br * 0.4;
@@ -183,6 +183,8 @@ export class Rig {
   legSolve(i, p) {
     const f = this.feet[i], l = f.l, R = this.R, T = this.T; this.goal(i, p); const fa = this.footA, yaw = this.footYaw, flex = this.flex; this.socket(l, F3, p.blade * (l.up ? 1 : 0) + (l.up && l.kind === 'fore' ? 0.012 * this.L.legLen * (f.load - 0.5) * this.moving : 0));
     let dx = F3[0] - S3[0], dy = F3[1] - S3[1], dz = F3[2] - S3[2]; let D = hypot(dx, dy, dz) || 1e-3; dx /= D; dy /= D; dz /= D;
+    // near full stretch a millimetre moves the knee by centimetres: come up to it gently instead of snapping straight
+    const near = l.full * 0.965, play = l.full * 0.0275; if (D > near) D = near + play * (1 - Math.exp((near - D) / play));
     // plane of the leg: contains the line to the foot, its normal stays close to the animal's sideways axis
     const c = cos(yaw * 0.6), s = sin(yaw * 0.6), rl = p.roll * 0.4; let nx = c, ny = rl, nz = -s; const k = nx * dx + ny * dy + nz * dz; nx -= k * dx; ny -= k * dy; nz -= k * dz; const nl = 1 / (hypot(nx, ny, nz) || 1); nx *= nl; ny *= nl; nz *= nl; const ex = ny * dz - nz * dy, ey = nz * dx - nx * dz, ez = nx * dy - ny * dx;
     // however much the gait wants to fold a joint, a leg that needs its length opens instead of hitting its end stop

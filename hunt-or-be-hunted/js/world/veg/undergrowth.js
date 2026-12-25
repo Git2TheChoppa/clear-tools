@@ -434,15 +434,15 @@ const stump =
     for (let i = 0; i < sides; i++) {
       const o = [ring[i][0], 0.7 * rad, ring[i][2]].map((v) => v / rad), n = norm([-o[0] * 0.6, 0.8, -o[2] * 0.6]);
       M.quad(
-        inner[i],
         inner[i + 1],
-        ring[i],
+        inner[i],
         ring[i + 1],
+        ring[i],
         n,
         n,
         n,
         n,
-        [i / sides / 4, 0, (i + 1) / sides / 4, 0, i / sides / 4, 0.008, (i + 1) / sides / 4, 0.008],
+        [(i + 1) / sides / 4, 0, i / sides / 4, 0, (i + 1) / sides / 4, 0.008, i / sides / 4, 0.008],
         core,
         [0.5, 0.5, 0.95, 0.95],
       );
@@ -629,6 +629,7 @@ const PLANTS = {
   logBirch: { make: log(5.6, 0.16, BARK.birch, 0.5, 4), reach: [26, 100], h: 0.28, r: 0.16, len: 5.6, cast: true },
   logChar: { make: log(6, 0.2, BARK.char, 0, 6), reach: [26, 100], h: 0.35, r: 0.2, len: 6, cast: true },
   stumpCut: { make: stump(0.45, 0.24, BARK.grey, true), reach: [24, 80], h: 0.45, r: 0.26, cast: true },
+  stumpChar: { make: stump(0.7, 0.24, BARK.char, false, 0.3, BARK.char), reach: [26, 90], h: 0.9, r: 0.26, cast: true },
   stumpOld: { make: stump(0.62, 0.25, BARK.dead, false, 0.2, BARK.dead), reach: [24, 80], h: 0.8, r: 0.26, cast: true },
   splinter: { make: stump(0.34, 1, BARK.spruce, false, 0.2), reach: [30, 90], h: 0.5 },
   splinterBirch: { make: stump(0.34, 1, BARK.birch, false, 0.2), reach: [30, 90], h: 0.5 },

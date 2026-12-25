@@ -40,7 +40,11 @@ export function carryGun(P, mode, a, p, q) {
   const out = slung ? (a.pack ? 0.02 : 0.06 * fat) : bone && g[1] < 1.3 && g[2] < 0 ? -0.1 * fat : 0, slack = slung ? (a.pack ? 0.06 : 0) + 0.02 * fat : 0;
   if (!bone) { p.set(g[0] + 0.12 * fat, g[1], g[2]); aimQuat(dir.set(...d), up.set(...u), q); return; }
   const i = B[bone]; if (level) { a4.set(0, 0, -1).applyQuaternion(P.q[i]); q1.setFromAxisAngle(a1.set(0, 1, 0), Math.atan2(-a4.x, -a4.z)); const r = BONES[i].pos; p.set(g[0] - r[0], g[1] - r[1], g[2] + out - r[2]).applyQuaternion(q1).add(P.p[i]); aimQuat(dir.set(d[0], d[1], d[2]).applyQuaternion(q1), up.set(u[0], u[1], u[2]).applyQuaternion(q1), q); return; }
-  P.carry(i, g[0] + slack, g[1], g[2] + out, p); aimQuat(dir.set(d[0], d[1], d[2]).applyQuaternion(P.q[i]), up.set(u[0], u[1], u[2]).applyQuaternion(P.q[i]), q);
+  P.carry(i, g[0] + slack, g[1], g[2] + out, p); dir.set(d[0], d[1], d[2]).applyQuaternion(P.q[i]); up.set(u[0], u[1], u[2]).applyQuaternion(P.q[i]);
+  if (slung) { // the strap holds the barrel to the shoulder, the stock falls against the small of the back when he bends over
+    p.addScaledVector(dir, 0.28); P.carry(B.hips, g[0] + slack - d[0] * 0.14, g[1] - d[1] * 0.14, g[2] + out - d[2] * 0.14, a4); a4.subVectors(p, a4).normalize(); dir.lerp(a4, 0.6).normalize(); p.addScaledVector(dir, -0.28);
+  }
+  aimQuat(dir, up, q);
 }
 /** Gun at the shoulder with the right eye behind the sight. yaw and pitch relative to the person; roll and push for sway and recoil. */
 export function aimGun(P, gun, yaw, pitch, roll, back, rise, p, q) {

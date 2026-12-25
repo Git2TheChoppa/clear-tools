@@ -5,13 +5,13 @@ import { backing } from './parts.js';
 
 /** What a sign is made of says how rare it is. */
 const STUFF = { common: { kind: 'pine', corner: 12, bolts: 0 }, rare: { kind: 'bronze', corner: 10, bolts: 4, lip: 7 }, legendary: { kind: 'gold', corner: 10, bolts: 4, lip: 7 } };
-const RARITY = { common: 'Common', rare: 'Rare', legendary: 'Legendary' };
+const RARITY = { common: 'Common', rare: 'Rare', legendary: 'Legendary' }, NTH = ['', 'second', 'third', 'fourth', 'fifth', 'sixth'];
 
 export function pickPerk(kit, cards, { level = 1, bonus = 0, name = '' } = {}) {
   const { G } = kit, have = G.progression?.perks || [], born = performance.now();
   return new Promise((resolve) => {
     let done = false; const signs = cards.map((c, i) => {
-      const n = have.filter((p) => p === c.id).length; const s = el(`button.tsign.${c.rarity}`, { type: 'button', onclick: () => take(i) }, el('span.chains'), el('span.emblem', icon(perkIcon(c.id))), el('span.what', el('b', c.name), el('span.does', c.effect), el('i', c.desc)), el('span.foot', el('span', RARITY[c.rarity] + (n ? `. You have ${n === 1 ? 'one' : n} already` : '')), el('kbd', String(i + 1))));
+      const n = have.filter((p) => p === c.id).length; const s = el(`button.tsign.${c.rarity}`, { type: 'button', onclick: () => take(i) }, el('span.chains'), el('span.emblem', icon(perkIcon(c.id))), el('span.what', el('b', c.name), el('span.does', c.effect), el('i', c.desc)), el('span.foot', el('span', RARITY[c.rarity] + (n ? `. Your ${NTH[n] || `${n + 1}th`}` : '')), el('kbd', String(i + 1))));
       return backing(s, { ...(STUFF[c.rarity] || STUFF.common), seed: 3 + i * 7 });
     });
     const beam = backing(el('div.beam', el('h2', name ? `${name} has learned something` : 'You have learned something'), el('p', bonus ? 'Better than usual. You have earned it' : `Level ${level}. Pick one and forget the rest`)), { kind: 'stained', corner: 7, bolts: 2, seed: 21 });

@@ -235,24 +235,27 @@ function spruceCurtain(P, r) {
     }
   }
 }
-/** Tufts of long pine needles at the ends of forking shoots. */
-function pineTufts(P, r, { shoots, needle, dense }) {
-  const cx = P.w / 2, base = curve(cx + r.range(-6, 6), 2, 1.57 + r.range(-0.1, 0.1), P.h * 0.42, r.range(-0.2, 0.2), 5);
-  P.twig(base, 3, 2, 0.4, 0.6);
-  for (let i = 0; i < shoots; i++) {
-    const f = shoots > 1 ? i / (shoots - 1) : 0.5, [x, y] = along(base, lerp(0.35, 1, r.next())), a = lerp(2.75, 0.4, f) + r.range(-0.15, 0.15),
-      L = P.h * r.range(0.16, 0.36), z = 0.35 + r.next() * 0.3, tw = curve(x, y, a, L, (1.57 - a) * 0.3, 5);
-    P.twig(tw, 1.9, 1.3, z, 0.6);
-    const tint = r.range(0.25, 0.65);
-    for (let k = 0; k < dense; k++) {
-      const back = Math.pow(r.next(), 1.7), [px, py, pa] = along(tw, 1 - back * 0.62), sp = r.gauss() * lerp(1.0, 1.35, back), b = pa + sp,
-        ln = needle * r.range(0.72, 1.08) * (1 - Math.abs(sp) * 0.1), zz = z + r.range(-0.1, 0.14), lit = lerp(0.5, 1.12, (zz - z + 0.1) / 0.24),
-        mid = [px + Math.cos(b) * ln * 0.55, py + Math.sin(b) * ln * 0.55], b2 = b + r.range(-0.16, 0.16) - (b - 1.57) * 0.05;
-      const o = { nx: Math.cos(b) * 0.55, ny: Math.sin(b) * 0.55, rnd: clamp(tint + r.range(-0.12, 0.12)), thick: 0.62 };
-      P.stroke(px, py, mid[0], mid[1], 0.75, 0.7, zz, { ...o, l0: lit * 0.55, l1: lit * 0.95 });
-      P.stroke(mid[0], mid[1], mid[0] + Math.cos(b2) * ln * 0.45, mid[1] + Math.sin(b2) * ln * 0.45, 0.7, 0.3, zz, { ...o, l0: lit * 0.95, l1: lit * 1.1 });
+/** A pine bough: twigs fork off it left and right, and every shoot ends in a star of long needles. */
+function pineTufts(P, r, { boughs, shoots, needle, dense }) {
+  const base = curve(P.w / 2 + r.range(-6, 6), 2, 1.57 + r.range(-0.1, 0.1), P.h * 0.6, r.range(-0.2, 0.2), 6);
+  P.twig(base, 2.6, 1.2, 0.4, 0.6);
+  for (let i = 0; i < boughs; i++) {
+    const t = lerp(0.16, 1, (i + r.range(-0.2, 0.2)) / (boughs - 1)), s = i % 2 ? 1 : -1, [x, y] = along(base, clamp(t)),
+      a = 1.57 + s * lerp(1.3, 0.2, clamp(t)) * r.range(0.8, 1.12), L = P.h * lerp(0.44, 0.24, clamp(t)) * r.range(0.8, 1.1),
+      bough = curve(x, y, a, L, (1.57 - a) * 0.45, 5);
+    P.twig(bough, 1.6, 0.9, 0.42, 0.6);
+    for (let j = 0; j < shoots; j++) {
+      const u = lerp(0.3, 1, (j + r.next() * 0.6) / (shoots - 0.4)), [qx, qy, qa] = along(bough, u), z = 0.3 + r.next() * 0.36,
+        tw = curve(qx, qy, qa + (j % 2 ? 1 : -1) * r.range(0.25, 0.8) * (1.15 - u), needle * r.range(0.6, 1), 0, 2), tint = r.range(0.2, 0.7), high = r.range(0.72, 1.08);
+      P.twig(tw, 0.9, 0.7, z, 0.6);
+      for (let k = 0; k < dense; k++) {
+        const back = r.next(), [px, py, pa] = along(tw, 1 - back * 0.9), sp = r.gauss() * lerp(0.62, 1.05, back), b = pa + sp,
+          ln = needle * r.range(0.65, 1.15) * (1 - Math.abs(sp) * 0.1), zz = z + r.range(-0.1, 0.12), lit = high * lerp(0.5, 1.15, (zz - z + 0.1) / 0.22);
+        P.stroke(px, py, px + Math.cos(b) * ln, py + Math.sin(b) * ln, 0.72, 0.36, zz, {
+          nx: Math.cos(b) * 0.55, ny: Math.sin(b) * 0.55, rnd: clamp(tint + r.range(-0.12, 0.12)), thick: 0.62, l0: lit * 0.6, l1: lit * 1.12,
+        });
+      }
     }
-    P.leaf(tw[5][0], tw[5][1], a, 7, 1.7, z + 0.16, { prof: [0.5, 1, 0.2], l: 0.7, mask: 0 });
   }
 }
 const BIRCH = [0.12, 0.78, 1, 0.82, 0.42, 0.04], ROUND = [0.2, 0.82, 1, 0.94, 0.62, 0.08], LANCE = [0.15, 0.7, 1, 0.88, 0.5, 0.05],
@@ -626,8 +629,8 @@ function drawAll(P) {
   spruceCurtain(P.at('spruceHang'), r(3));
   fernFrond(P.at('fern'), r(4));
   willowWand(P.at('willow'), r(5));
-  pineTufts(P.at('pineA'), r(6), { shoots: 7, needle: 40, dense: 74 });
-  pineTufts(P.at('pineB'), r(7), { shoots: 5, needle: 46, dense: 84 });
+  pineTufts(P.at('pineA'), r(6), { boughs: 7, shoots: 4, needle: 27, dense: 40 });
+  pineTufts(P.at('pineB'), r(7), { boughs: 6, shoots: 4, needle: 31, dense: 40 });
   leafSpray(P.at('birchA'), r(8), { n: 190, len: 14.5, w: 5.4, prof: BIRCH, twigs: 9, droop: 1.2 });
   leafSpray(P.at('birchB'), r(9), { n: 140, len: 15, w: 5.6, prof: BIRCH, twigs: 7, droop: 0.8, spread: 0.9 });
   leafSpray(P.at('aspen'), r(10), { n: 160, len: 13.5, w: 6.7, prof: ROUND, twigs: 8, droop: 0.5, spread: 1.2 });
@@ -647,7 +650,7 @@ function drawAll(P) {
   bunchberry(P.at('bunch'), r(24));
   spruceTier(P.at('spruceMass'), r(25));
   leafMass(P.at('birchMass'), r(26), { n: 400, len: 12, w: 4.4, prof: BIRCH });
-  pineTufts(P.at('pineMass'), r(27), { shoots: 13, needle: 30, dense: 66 });
+  pineTufts(P.at('pineMass'), r(27), { boughs: 13, shoots: 6, needle: 18, dense: 28 });
   fernPlant(P.at('fernSide'), r(28));
   pondweed(P.at('pondweed'), r(29));
   twigs(P.at('snag'), r(30));

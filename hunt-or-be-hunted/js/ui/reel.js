@@ -5,7 +5,7 @@ import { landingAt } from '../content/landings.js';
 import { shareText } from '../content/press.js';
 import { clamp, lerp, smooth } from '../core/math.js';
 import { canvas } from './textures.js';
-import { el, play, sty, text } from './dom.js';
+import { curl, el, play, sty, text } from './dom.js';
 import { btn } from './parts.js';
 import { drawLogo, fontsReady, GAME, SIGN, SERIF, RATIO } from './logo.js';
 import { save, copy, dare, slug } from './share.js';
@@ -21,7 +21,7 @@ function script(c) {
 }
 /** Balanced lines, centred, with a dark edge so they can be read over snow and sky. y is the first baseline. fit: one line, smaller if need be. Returns the last baseline. */
 function letters(x, words, cx, y, size, { font = SIGN, weight = 800, fill = '#fff', wide = 600, edge = 0.15, lead = 1.1, style = 'normal', fit = false, k = 1 } = {}) {
-  if (!words || k <= 0.01) return y; const set = (px) => { x.font = `${style} ${weight} ${px}px ${font}`; return x.measureText(words).width; }; let full = set(size); if (fit && full > wide) full = set((size *= wide / full)); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; const n = fit ? 1 : Math.ceil(full / wide), rows = []; let row = '';
+  if (!words || k <= 0.01) return y; words = curl(words); const set = (px) => { x.font = `${style} ${weight} ${px}px ${font}`; return x.measureText(words).width; }; let full = set(size); if (fit && full > wide) full = set((size *= wide / full)); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; const n = fit ? 1 : Math.ceil(full / wide), rows = []; let row = '';
   for (const w of words.split(' ')) { const t = row ? row + ' ' + w : w; if (row && rows.length < n - 1 && x.measureText(t).width > full / n + size * 0.9) { rows.push(row); row = w; } else row = t; } rows.push(row);
   const was = x.globalAlpha; x.globalAlpha = was * k; rows.forEach((r, i) => { const b = y + i * size * lead; if (edge) { x.lineWidth = size * edge; x.strokeStyle = DARK; x.strokeText(r, cx, b); } x.fillStyle = fill; x.fillText(r, cx, b); }); x.globalAlpha = was; return y + (rows.length - 1) * size * lead;
 }
@@ -53,20 +53,20 @@ export function ink(x, W, H, s) {
 
 const SHAPES = { tall: [9, 16], wide: [16, 9] };
 /** The text that goes with it, with a way to answer it where the page has an address of its own. */
-function words(G, c) { let t; try { t = shareText('launch', { run: G.run, rec: c.rec }); } catch { t = `${c.name}, ${metres(c.dist)}\n${GAME}`; } const { link } = dare(G, c.dist, c.moose); return t + (link ? '\n' + link : ''); }
+function words(G, c) { let t; try { t = shareText('launch', { run: G.run, rec: c.rec }); } catch { t = `${c.name}, ${metres(c.dist)}\n${GAME}`; } const link = dare(G, c.dist, c.moose); return t + (link ? '\n' + link : ''); }
 /** Open the cutting room over whatever is on screen. after() runs when it closes. */
 export function reel(kit, clip = kit.G.replay.clips[0], after) {
   if (!clip) return null;
   const { G } = kit, able = G.replay.canFilm?.(), base = G.quality.tier === 'high' || G.quality.tier === 'ultra' ? 1080 : 720, all = G.replay.clips.includes(clip) ? G.replay.clips.slice(0, 5) : [clip]; let shape = 'tall', got = null, gone = false, take = 0, stage = null, url = '';
   const glass = el('div.lens'), bar = el('i'), note = el('p.sub', { 'aria-live': 'polite' }), keep = btn('Save video', () => got && save(kit, got.blob, `${slug(clip.name)}-${Math.round(clip.dist)}m.${got.ext}`, keep, `${clip.name}, ${clip.dist.toFixed(1)} m`), { main: true, glyph: 'save' });
-  const takes = all.map((c) => el('button', { type: 'button', role: 'radio', onclick: () => { if (c !== clip) { clip = c; roll(); } } }, `${c.name} ${metres(c.dist)}`)), pickers = Object.keys(SHAPES).map((id) => el('button', { type: 'button', role: 'radio', onclick: () => { if (shape !== id) { shape = id; roll(); } } }, id === 'tall' ? 'Tall' : 'Wide')), again = btn('Once more', () => roll(), { glyph: 'play' }), done = btn('Done', () => leave());
+  const takes = all.map((c) => el('button', { type: 'button', role: 'radio', onclick: () => { if (c !== clip) { clip = c; roll(); } } }, el('span', c.name), ' ', el('b', metres(c.dist)))), pickers = Object.keys(SHAPES).map((id) => el('button', { type: 'button', role: 'radio', onclick: () => { if (shape !== id) { shape = id; roll(); } } }, id === 'tall' ? 'Tall' : 'Wide')), again = btn('Once more', () => roll(), { glyph: 'play' }), done = btn('Done', () => leave());
   const node = el('div.viewer.cutting', el('div.scroll', el('div.reel', glass, el('div.film-bar', bar))), el('footer', note, all.length > 1 ? el('div.tiers.takes', { role: 'radiogroup', 'aria-label': 'Which launch' }, takes) : null, el('div.tiers', { role: 'radiogroup', 'aria-label': 'Shape of the video' }, pickers), keep, btn('Copy text', (e) => copy(kit, words(G, clip), e.currentTarget), { glyph: 'copy' }), again, done));
   const close = kit.screens.show({ node, first: done, back: () => leave(), update: () => { if (stage && G.replay.stage === stage) { const cuts = stage.shots, n = cuts.indexOf(stage.shot), q = stage.shot, k = q.card ? stage.card / q.card : clamp((stage.t - q.from) / (q.to - q.from)); sty(bar, 'transform', `scaleX(${((stage.rounds ? cuts.length : n + k) / cuts.length).toFixed(3)})`); } } });
   const drop = () => { if (url) URL.revokeObjectURL(url); url = ''; };
   function leave() { if (gone) return; gone = true; take++; G.replay.end(); drop(); close(); after?.(); }
   async function roll() {
     const me = ++take; G.replay.end(); drop(); got = null; pickers.forEach((b, i) => b.setAttribute('aria-checked', String(Object.keys(SHAPES)[i] === shape))); takes.forEach((b, i) => b.setAttribute('aria-checked', String(all[i] === clip))); keep.disabled = true; keep.hidden = !able; again.hidden = true; text(note, able ? ROLLING : DEAF); await fontsReady(700); if (gone || me !== take) return;
-    const [a, b] = SHAPES[shape], w = Math.round((base * a) / Math.min(a, b)), h = Math.round((base * b) / Math.min(a, b)), cv = canvas(w, h); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${clip.name} leaves`); glass.replaceChildren(cv); sty(node, '--shape', `${a} / ${b}`); stage = G.replay.begin(clip, { frame: cv, record: able, loop: !able, reel: true, size: [w, h], ink }); if (!stage) { text(note, 'The film jammed'); return; }
+    const [a, b] = SHAPES[shape], w = Math.round((base * a) / Math.min(a, b)), h = Math.round((base * b) / Math.min(a, b)), cv = canvas(w, h); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${clip.name} leaves`); glass.replaceChildren(cv); sty(node, '--shape', a / b); stage = G.replay.begin(clip, { frame: cv, record: able, loop: !able, reel: true, size: [w, h], ink }); if (!stage) { text(note, 'The film jammed'); return; }
     const film = await stage.video; if (gone || me !== take) return; again.hidden = false; if (!film) { if (able) text(note, 'The film jammed. Once more'); return; } got = film; url = URL.createObjectURL(film.blob); const v = el('video', { src: url, loop: true, autoplay: true, playsinline: true, 'aria-label': `${clip.name}, ${clip.dist.toFixed(1)} metres` }); v.muted = true; v.addEventListener('playing', () => { if (me === take) glass.replaceChildren(v); }, { once: true }); v.play?.().catch(() => {});
     text(note, ''); keep.disabled = false; keep.focus({ preventScroll: true }); play(keep, [{ transform: 'scale(.92)' }, { transform: 'scale(1.05)', offset: 0.6 }, { transform: 'none' }], 320);
   }

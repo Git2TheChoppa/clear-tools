@@ -106,7 +106,7 @@ export function createBears(G, legs) {
       if (rolling) a.line += clamp(wrapPi(toYou(a) - a.line), -0.3 * dt, 0.3 * dt); else a.line = yawTo(a.pos.x, a.pos.z, P.pos.x + P.vel.x * lead, P.pos.z + P.vel.z * lead);
       plough(a); const bump = legs.step(a, dt, a.line, CHARGE * (1 + 0.04 * a.mad), rolling ? 9 : 7, 4.5, true); a.st.action = 'charge'; gallop(a, dt); swat(a, 2, 0.9, 0.7);
       if (bump && a.vel > 6 && -(bump.nx * fwdX(a.yaw) + bump.nz * fwdZ(a.yaw)) > 0.55) return crash(a, bump.it);
-      if (d < 2.6 && bearing(a, P.pos.x, P.pos.z) < 1 && once(a, 1)) maul(a, 26, 8);
+      if (d < 2.6 && bearing(a, P.pos.x, P.pos.z) < 1 && once(a, 1)) maul(a, 34, 8);
       const past = a.t > 0.5 && d > 2.5 && bearing(a, P.pos.x, P.pos.z) > 1.35; if (a.t > 2.9 || past || (a.beat && a.t > 0.6)) { go(a, a.beat ? 'tired' : 'skid'); dirt(a, 10, 1.1); }
     },
     /** Went past. Its back is to you, which it is about to notice. */
@@ -115,7 +115,7 @@ export function createBears(G, legs) {
     swipe(a, dt) {
       const first = a.beat < 2, T = (first ? 1 : 0.72) * patience(a), t = first ? a.t : a.t - a.mark, k = clamp(t / T); if (once(a, 1)) { huff(a); a.tall = G.rng.chance(TALL[Math.min(2, Math.floor(a.mad))]); }
       a.aiming = k; a.st.action = first && a.tall && k < REAR ? 'stand' : 'swipe'; a.st.side = first ? 1 : -1; a.st.k = first && a.tall ? lerp(0.55, 1, clamp((k - REAR) / (1 - REAR))) : k; if (first && once(a, 1.5, T * REAR)) huff(a); legs.step(a, dt, toYou(a), k < 0.7 ? clamp((reach(a) - ARM) * 3, -2.6, 1) : 4.2, k < 0.65 ? 4 : 1, 7); if (k < 1) return;
-      swat(a, 3.4, 1.2, 0.55); dirt(a, 4, 0.7); shout('bear:swipe', a); if (reach(a) < ARM - 0.5 && bearing(a, P.pos.x, P.pos.z) < 1.1) maul(a, first ? 19 : 22, 5);
+      swat(a, 3.4, 1.2, 0.55); dirt(a, 4, 0.7); shout('bear:swipe', a); if (reach(a) < ARM - 0.5 && bearing(a, P.pos.x, P.pos.z) < 1.1) maul(a, first ? 25 : 29, 5);
       if (first && reach(a) < 6) { a.beat = 2; a.mark = a.t; } else go(a, 'tired');
     },
     tired(a, dt) { legs.step(a, dt, toYou(a), a.t < 0.4 ? -0.8 : 0, 1.6, 5); a.st.action = 'idle'; a.st.headPitch = -0.35; if (a.t > 1.7 * patience(a)) decide(a); },

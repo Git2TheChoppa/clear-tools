@@ -55,7 +55,7 @@ const stretch = (K, i) => { const s = 0.4, x = K.buf(s), y = K.buf(s); K.saw(y, 
 /** And there it goes: a cork the size of a boot, then two feet of tongue finding out where it lives. */
 const unstick = (K) => { const s = 1.1, x = K.buf(s); K.sine(x, 0, 0.13, pitchCurve([[0, 240], [0.05, 720], [0.13, 1500]]), decay(0.11, 1, 0.001), [[2, 0.3]]); K.puff(x, 0, 0.03, 'bp', 1900, 0.7, 2, 0.0002); K.ring(x, 0.004, [[236, 0.5, 0.4], [391, 0.4, 0.3], [702, 0.3, 0.2], [1330, 0.2, 0.12]], 0.7, 0.0005); for (let k = 0; k < 8; k++) { const q = 0.1 + k * 0.075 - k * k * 0.0012; K.puff(x, q, 0.05, 'bp', 620 + 90 * (k % 2), 1.1, 3.4 * Math.pow(0.8, k), 0.002); K.puff(x, q + 0.004, 0.02, 'bp', 2300, 0.8, 1.6 * Math.pow(0.78, k), 0.001); } return K.fin(K.drive(K.norm(x, 1), 1.7), { hp: 110, peak: 0.9, a: 0.0002, r: 0.1 }); };
 /** Blood pressure, one note. What is left when everything else stops. */
-const ringing = (K) => { const s = 5, x = K.buf(s); K.sine(x, 0, s, 3950, (t) => 0.5 + 0.12 * Math.sin(TAU * 0.4 * t)); K.sine(x, 0, s, 3957.2, 0.35); K.sine(x, 0, s, 5930, 0.12); return K.norm(x, 0.5); };
+const ringing = function* (K) { const s = 5, x = K.buf(s); K.sine(x, 0, s, 3950, (t) => 0.5 + 0.12 * Math.sin(TAU * 0.4 * t)); yield; K.sine(x, 0, s, 3957.2, 0.35); yield; K.sine(x, 0, s, 5930, 0.12); return K.norm(x, 0.5); };
 
 const H = (g, extra = {}) => ({ n: 4, sr: 32000, g, pr: 5, ref: 6, wet: 0.1, jit: 0.06, first: 1, ...extra });
 export default {

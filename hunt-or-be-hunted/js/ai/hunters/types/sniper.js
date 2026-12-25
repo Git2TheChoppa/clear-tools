@@ -3,7 +3,7 @@ import { clamp, yawTo, wrapPi, fwdX, fwdZ } from '../../../core/math.js';
 import { hold } from '../moves.js';
 import { alarm } from '../hunt.js';
 
-const NEAR = 104, FAR = 146, REST = 7, GLINT = 1.3, FOUND = 13;   // metres to her nest, seconds between shots, seconds of warning, metres at which the game is up
+const NEAR = 104, FAR = 146, REST = 7, GLINT = 1.3, TURNS = 3, FOUND = 13;   // metres to her nest, seconds between shots, seconds of warning, seconds after a sister's shot, metres at which the game is up
 /** Somewhere to lie with a clear line to where you are now, not in your view while she moves. */
 function nest(a) {
   const { H } = a, { G, nav } = H, P = G.player, R = G.rng; let best = null, bs = 0.22; for (let i = 0; i < 46; i++) {
@@ -23,11 +23,11 @@ export const type = {
     const { H } = a, { G } = H, P = G.player, E = G.events; let shots = 2, rest = 3, seen = 0;
     for (;;) {
       a.act = 'prone'; a.detect = 0; if (shots >= 2) { yield* move(a); shots = 0; rest = 4; seen = 0; }
-      const dt = yield; if (a.dist < FOUND) return void a.go('alarm'); a.yaw += clamp(wrapPi(yawTo(a.pos.x, a.pos.z, P.pos.x, P.pos.z) - a.yaw), -dt, dt); rest -= dt; if (a.sight < 0.2 || P.locked || !P.alive) { seen = Math.max(0, seen - dt); if ((a.blindT = (a.blindT || 0) + dt) > 14) { a.blindT = 0; shots = 2; } continue; } a.blindT = 0; seen += dt;
-      if (rest > 0 || seen < 1.5 || !H.guns.ask(a)) continue;
+      const dt = yield; if (a.dist < FOUND) return void a.go('alarm'); a.yaw += clamp(wrapPi(yawTo(a.pos.x, a.pos.z, P.pos.x, P.pos.z) - a.yaw), -dt, dt); rest -= dt; if (a.sight < 0.2 || !H.guns.canShoot()) { seen = Math.max(0, seen - dt); if ((a.blindT = (a.blindT || 0) + dt) > 14) { a.blindT = 0; shots = 2; } continue; } a.blindT = 0; seen += dt;
+      if (rest > 0 || seen < 1.5 || !H.guns.ask(a) || H.list.some((q) => q !== a && q.type.scope && (q.aiming > 0 || G.time - q.shotT < TURNS))) continue;
       // The lens catches the light. Then you have as long as it takes to say so.
       const x = a.pos.x + fwdX(a.yaw) * 0.7, z = a.pos.z + fwdZ(a.yaw) * 0.7, y = a.pos.y + 0.45; E.emit('hunter:glint', { hunter: a, x, y, z }); H.guns.aiming.add(a); let t = 0, lost = 0;
-      try { while (t < GLINT && lost < 0.3) { const dt = yield; t += dt; lost = a.sight < 0.18 ? lost + dt : 0; a.aiming = t / GLINT; if (Math.random() < 0.5) G.fx.burst({ x, y, z, n: 1, kind: 'spark', color: [5, 4.6, 3.6], size: 0.9 + 1.4 * Math.sin((t / GLINT) * 3.14), life: 0.07, speed: 0, lit: 0 }); E.emit('hunter:aim', { hunter: a, t: a.aiming }); } } finally { H.guns.aiming.delete(a); a.aiming = 0; }
+      try { while (t < GLINT && lost < 0.3) { const dt = yield; t += dt; lost = a.sight < 0.18 || !H.guns.canShoot() ? lost + dt : 0; a.aiming = t / GLINT; if (Math.random() < 0.5) G.fx.burst({ x, y, z, n: 1, kind: 'spark', color: [5, 4.6, 3.6], size: 0.9 + 1.4 * Math.sin((t / GLINT) * 3.14), life: 0.07, speed: 0, lit: 0 }); E.emit('hunter:aim', { hunter: a, t: a.aiming }); } } finally { H.guns.aiming.delete(a); a.aiming = 0; }
       if (lost >= 0.3) { rest = 1.5; continue; } H.guns.fire(a); shots++; rest = REST; E.emit('hunter:reload', { hunter: a }); yield* hold(1.6);
     }
   },

@@ -7,8 +7,8 @@ export const BARK = { spruce: 0, pine: 1, birch: 2, aspen: 3, dead: 4, char: 5, 
 export const BARK_TILE = [0.34, 0.46, 0.46, 0.5, 0.42, 0.42, 0.34, 0.4];
 /** Average colour of each layer, for trees too far away to texture. */
 export const BARK_MEAN = [
-  [0.125, 0.1, 0.082],
-  [0.17, 0.112, 0.085],
+  [0.133, 0.112, 0.093],
+  [0.2, 0.135, 0.1],
   [0.52, 0.48, 0.42],
   [0.31, 0.3, 0.24],
   [0.27, 0.25, 0.23],
@@ -18,8 +18,8 @@ export const BARK_MEAN = [
 ];
 /** Plates per tile (round, up), how irregular they are, how much they wander. */
 const CELLS = [
-  [10, 12, 1, 1.1],
-  [4, 5, 0.85, 1.4],
+  [13, 17, 1, 1.1],
+  [5, 4, 0.9, 0.7],
   [3, 4, 1, 0.5],
   [3, 4, 1, 0.5],
   [7, 2, 1, 0.9],
@@ -52,6 +52,20 @@ vec4 cells(vec2 p, vec2 per, float jit) {
   }
   return vec4(sqrt(d2) - sqrt(d1), h1(id + 9.0), off);
 }
+// The same with joints of even width in metres, whichever way they run; those across the trunk are thinner. size = metres per plate, x in metres.
+// lap: plates like shingles, with a joint only where the one above hangs over.
+vec4 plates(vec2 p, vec2 per, float jit, vec2 size, bool lap) {
+  vec2 i = floor(p), f = p - i, id = vec2(0.0), at = vec2(0.0); float d1 = 9.0, e = 9.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y)), c = mod(i + g, per), q = (g + 0.5 + (h2(c) - 0.5) * jit - f) * size; float d = dot(q, q);
+    if (d < d1) { d1 = d; id = c; at = q; }
+  }
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+    vec2 g = vec2(float(x), float(y)), q = (g + 0.5 + (h2(mod(i + g, per)) - 0.5) * jit - f) * size, n = q - at; float l = length(n);
+    if (l > 1e-4) e = min(e, dot(0.5 * (q + at), n / l) * (lap ? mix(9.0, 1.0, smoothstep(-0.25, 0.7, n.y / l)) : mix(1.0, 2.6, abs(n.y) / l)));
+  }
+  return vec4(e, h1(id + 9.0), -at);
+}
 // thin horizontal lens marks
 float dash(vec2 uv, vec2 per, float len, float thick, float keep) {
   vec2 p = uv * per, i = floor(p); float m = 0.0;
@@ -72,18 +86,22 @@ void main(){
   float g = pn(vec2(uv.x * 40.0 + warp * 6.0, uv.y * 5.0), vec2(40.0, 5.0)),
     g2 = pn(vec2(uv.x * 90.0 + warp * 14.0, uv.y * 7.0), vec2(90.0, 7.0));
   vec3 c; float h, crack = smoothstep(0.0, 0.16, k.x + (fine - 0.5) * 0.12);
-  if (uLayer < 0.5) { // spruce: thin overlapping scales, each lifting at its lower edge
-    float lift = 0.5 - k.w * 0.55 + k.y * 0.35, f2 = smoothstep(0.0, 0.2, k2.x);
-    h = lift * mix(0.6, 1.0, crack) * 0.72 + f2 * 0.12 * k2.y + fine * 0.22;
-    c = mix(vec3(0.1, 0.074, 0.058), vec3(0.2, 0.175, 0.15), k.y * 0.65 + k2.y * 0.35) * mix(0.42, 1.0, crack)
-      * (0.62 + 0.75 * fine);
-    c = mix(c, vec3(0.16, 0.085, 0.055), smoothstep(0.72, 0.95, k2.y) * 0.5);
-    c = mix(c, vec3(0.19, 0.21, 0.16), smoothstep(0.58, 0.72, blot) * 0.5);
-  } else if (uLayer < 1.5) { // pine: big plates split by dark furrows
-    h = crack * (0.6 + 0.16 * k.y) + crack * 0.22 * k2.y * smoothstep(0.0, 0.2, k2.x) + fine * 0.14;
-    c = mix(vec3(0.27, 0.15, 0.098), vec3(0.205, 0.165, 0.14), smoothstep(0.3, 0.7, n));
-    c *= (0.7 + 0.4 * k2.y) * (0.66 + 0.68 * fine); c = mix(c, vec3(0.36, 0.21, 0.135), smoothstep(0.7, 1.0, k2.y) * 0.4);
-    c = mix(vec3(0.034, 0.021, 0.016), c, crack);
+  if (uLayer < 0.5) { // spruce: small thin scales, ragged, one over the other, each in the shade of the one above
+    vec2 rag = w * 1.6 + vec2((fine - 0.5) * 0.9 + (g2 - 0.5) * 0.35, (fine - 0.5) * 0.9 + (g - 0.5) * 0.5), per2 = vec2(23.0, 37.0);
+    vec4 a = plates(uv * per + rag, per, uCell.z, vec2(0.0262, 0.04), true), b = plates(uv * per2 + rag * 1.7, per2, 1.0, vec2(0.0148, 0.0184), true);
+    float lip = smoothstep(-0.001, 0.0065, a.x), flake = smoothstep(-0.0005, 0.0035, b.x);
+    h = 0.3 + 0.26 * lip + 0.12 * flake + 0.1 * a.y - a.w * 4.5 + 0.2 * fine;
+    c = mix(vec3(0.118, 0.092, 0.075), vec3(0.182, 0.156, 0.134), a.y * 0.4 + b.y * 0.35 + n * 0.3) * mix(0.6, 1.0, lip) * mix(0.8, 1.0, flake) * (0.56 + 0.92 * fine);
+    c = mix(c, vec3(0.165, 0.095, 0.064) * (0.6 + 0.8 * fine), step(0.86, a.y) * 0.6);
+    c = mix(c, vec3(0.2, 0.215, 0.17) * (0.55 + 0.9 * fine), smoothstep(0.55, 0.75, blot + (fine - 0.5) * 0.4) * 0.45);
+  } else if (uLayer < 1.5) { // pine: long upright plates that flake off in thin shelves, with soft red-brown furrows between them
+    vec2 q = uv * per + w + vec2((fine - 0.5) * 0.24 + (g - 0.5) * 0.14, (g - 0.5) * 0.3), per2 = vec2(9.0, 13.0);
+    vec4 a = plates(q, per, uCell.z, vec2(0.092, 0.23), false), b = plates(uv * per2 + w * 1.9 + (fine - 0.5) * 0.5, per2, 1.0, vec2(0.051, 0.071), false);
+    float up = smoothstep(-0.001, 0.011, a.x), flake = smoothstep(0.0, 0.005, b.x) * (0.45 + 0.55 * b.y), edge = smoothstep(0.022, 0.008, a.x);
+    h = up * (0.42 + 0.2 * a.y + 0.2 * flake) + 0.1 * fine + 0.08 * g2;
+    c = mix(vec3(0.29, 0.168, 0.112), vec3(0.235, 0.195, 0.168), smoothstep(0.32, 0.68, n * 0.55 + a.y * 0.45));
+    c *= (0.76 + 0.34 * flake) * (0.62 + 0.62 * fine) * (0.86 + 0.28 * g2); c = mix(c, vec3(0.34, 0.185, 0.11), (0.55 * edge + 0.3 * step(0.72, b.y)) * (0.5 + 0.5 * fine));
+    c = mix(vec3(0.105, 0.062, 0.043) * (0.6 + 0.7 * fine), c, up);
   } else if (uLayer < 2.5) { // paper birch: white, lens marks, curls showing tan, black scars
     float band = pn(vec2(uv.x * 2.0, uv.y * 26.0), vec2(2.0, 26.0)) * 0.6
       + pn(vec2(uv.x * 4.0, uv.y * 60.0), vec2(4.0, 60.0)) * 0.4;

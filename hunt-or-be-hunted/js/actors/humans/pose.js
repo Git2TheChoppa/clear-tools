@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../../core/math.js';
 import { BONES, BONE as B, SHOULDER, ELBOW, WRIST, ARM_DIR, PALM_DIR } from './rig.js';
 
-const { Vector3: V, Quaternion: Q, Matrix4: M } = THREE, NB = BONES.length, PARENT = BONES.map((b) => (b.parent ? B[b.parent] : -1));
+const { Vector3: V, Quaternion: Q, Matrix4: M } = THREE, NB = BONES.length, PARENT = BONES.map((b) => (b.parent ? B[b.parent] : -1)), SMALL = BONES.flatMap((b, i) => (/^(jaw|lip|brow|lid|eye|mouth|cheek|thu|ind|fin)/.test(b.name) ? i : []));
 const v1 = new V(), v2 = new V(), v3 = new V(), v4 = new V(), v5 = new V(), v6 = new V(), q1 = new Q(), q2 = new Q(), m1 = new M(), m2 = new M(), X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1);
 
 /** Every number an action can set. Angles in radians, lengths in metres. Pitch + = bend forward / look down, yaw + = turn left, roll + = lean left. */
@@ -93,6 +93,8 @@ export class Pose {
     const pole = v2.copy(g.pole).addScaledVector(d, -g.pole.dot(d)); if (pole.lengthSq() < 1e-8) pole.set(0, 0, -1); pole.normalize(); const ca = clamp((th * th + R * R - sh * sh) / (2 * th * R), -1, 1), sa = Math.sqrt(1 - ca * ca); const K = this.p[f].copy(S).addScaledVector(d, ca * th).addScaledVector(pole, sa * th), W = this.p[h].copy(S).addScaledVector(d, R);
     const al = v3.copy(K).sub(S), fo = v4.copy(W).sub(K), fd = v2.multiplyScalar(-1); this.fold['kne' + s] = Math.acos(clamp(al.dot(fo) / (th * sh), -1, 1)); frameQ(this.q[a], al, fd).multiply(REST[s].thigh); frameQ(this.q[f], fo, fd).multiply(REST[s].shin); this.q[h].copy(g.q); this.hang(B['toe' + s], g.toe ? q1.setFromAxisAngle(X, g.toe) : null);
   }
+  /** Nobody sees a finger or an eyebrow move from far away, but the simplest mesh still hangs on some of those bones. */
+  rigid() { for (const i of SMALL) this.hang(i); }
   /** Muscles of the face. All inputs roughly 0..1 (smile, brow, eyeY, eyeP signed). */
   face(c) {
     const h = B.head, j = clamp(c.jaw, 0, 1.15); this.hang(B.jaw, Pose.euler(-0.055 + 0.6 * j, 0, 0, q1)); this.p[B.jaw].addScaledVector(v1.set(0, -0.006 * j, -0.004 * j).applyQuaternion(this.q[h]), 1);

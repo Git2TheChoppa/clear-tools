@@ -7,11 +7,12 @@ const times = (n) => (n === 1 ? 'one count' : `${n} counts`);
 /** Best first. `on` gets the tally of the whole life and says how strong the case is; 0 leaves it off the flyer. */
 export const CHARGES = [
   { on: (t) => (t.hunters ? 100 : 0), text: (t) => `Launching a licensed hunter, ${times(t.hunters)}` },
-  { on: (t) => (t.best > 22 ? 90 : 0), text: (t, u) => `Moving ${t.bestName || 'a man'} ${u.dist(t.best)} without his consent` },
+  { on: (t) => (t.best > 22 ? 90 : 0), text: (t, u) => `Moving ${(t.bestName || 'a man').replace(/^The /, 'the ')} ${u.dist(t.best)} without consent` },
+  { on: (t) => (t.days > 1 ? 61 : 0), text: (t) => `Declining to be shot, ${t.days} seasons running` },
   { on: (t) => (t.loot.includes('sign') ? 88 : 0), text: () => 'Crossing, while wearing the sign' },
   { on: (t) => (t.loot.includes('cap') ? 30 : 0), text: () => 'Theft of a hat that meant something to Gary' },
   { on: (t) => (t.loot.includes('cooler') ? 74 : 0), text: () => 'Grand theft, beer' },
-  { on: (t) => (t.loot.includes('pants') ? 80 : 0), text: () => 'Possession of trousers. Not his' },
+  { on: (t) => (t.loot.includes('pants') ? 80 : 0), text: () => 'Possession of pants. Not his' },
   { on: (t) => (t.loot.includes('cone') ? 60 : 0), text: () => 'Impersonating a road' },
   { on: (t) => (t.loot.includes('disco') ? 86 : 0), text: () => 'Operating a disco ball without a permit' },
   { on: (t) => (t.loot.includes('ring') ? 58 : 0), text: () => 'Wearing a flotation device in a no-swimming area' },
@@ -32,7 +33,7 @@ export const CHARGES = [
 ];
 export const COAT = { white: 'White. You will see him. It will not help', black: 'Black', red: 'Reddish brown', grey: 'Grey', none: 'Brown' };
 export const SMALL = {
-  issued: ['Issued by the Loon Lake Sheriff, and separately by Gary', 'Issued by the Loon Lake Sheriff, who has seen it himself', 'Issued by the Town of Loon Lake. Meeting moved indoors'],
-  warning: ['Do not approach. He will approach you.', 'If you see him, he has already seen you.', 'Do not run. He is faster. Do not stay, either.'],
-  tab: 'MOOSE  555-0142', agency: 'LOON LAKE SHERIFF', plea: ['He was offered a phone call. He ate the phone.', 'He declined a lawyer.', 'Height chart later repaired.'],
+  issued: ['Issued by the Loon Lake Sheriff, and separately by Gary', 'Issued by the Loon Lake Sheriff, whose car this was', 'Issued by the Loon Lake Sheriff, from upstairs', 'Issued by the Town of Loon Lake. Meeting moved indoors'],
+  warning: ['Do not approach. He will approach you.', 'Do not run. He is faster. Do not stay, either.', 'Do not play dead. He does not check.', 'Do not offer him a sandwich. He will come back.', 'He cannot see you. That is not the comfort it sounds like.'],
+  tab: 'MOOSE  555-0142', agency: 'LOON LAKE SHERIFF', plea: ['He was offered a phone call. He ate the phone.', 'He declined a lawyer. The lawyer was relieved.', 'Height chart later repaired.', 'Fingerprints were attempted.'],
 };

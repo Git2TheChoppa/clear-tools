@@ -27,7 +27,7 @@ export function createAmbience(G, A, bank, V) {
   /** Somewhere out on the water, not on top of you. */
   const lake = (min = 45) => { let p = null; for (let i = 0; i < 8; i++) { const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * 0.85; p = { x: LAKE.x + Math.cos(a) * LAKE.a * r, y: 0.4, z: LAKE.z + Math.sin(a) * LAKE.b * r }; if (Math.hypot(p.x - A.ear.x, p.z - A.ear.z) > min) break; } return p; };
   const shore = () => { const p = G.terrain.shore?.(rnd(0, 6.283), 1); return p ? { x: p.x, y: 0.2, z: p.z } : lake(8); };
-  const cry = (name, p, o) => V.play(name, { ...p, lag: 1, bus: 'bed', ...o });
+  const cry = (name, p, o) => V.play(name, { ...p, lag: 1, bus: 'bed', ...o, gain: 0.5 * (o?.gain ?? 1) });      // the bus is turned up for the wind and the water; whoever calls is loud enough
 
   /** Who calls, how often per minute, and from where. s = season, h = hour, g = gust. The last entry names the animal: while one is really about, its stand-in keeps quiet. */
   const WHO = [
@@ -48,7 +48,7 @@ export function createAmbience(G, A, bank, V) {
 
   // ---------- the valley has opinions ----------
   const spook = (sec) => { scared = Math.max(scared, sec); };
-  G.events.on('bullet:fire', (b) => { if (b.kind === 'bullet') { spook(9); if (at.lakeFar < 260 && G.env.season !== WINTER && chance(0.22)) after(rnd(1.6, 2.8), () => cry('tremolo', lake())); } });
+  G.events.on('bullet:fire', (b) => { if (b.kind === 'bullet') { spook(9); if (at.lakeFar < 260 && G.env.season !== WINTER && chance(0.22)) after(rnd(1.6, 2.8), () => cry('tremolo', lake(), { gain: 0.7 })); } });
   G.events.on('player:bellow', () => { spook(5); if (at.lakeFar < 260 && G.env.season !== WINTER && chance(0.35)) after(rnd(2.6, 3.4), () => cry('wail', lake(), { gain: 0.9 })); });
   /** The loon saw that. */
   G.events.on('launch:land', (rec) => { if (rec.by !== G.player) return; if (rec.landing === 'water' && G.env.season !== WINTER) after(rnd(1.9, 2.6), () => cry('tremolo', lake(20))); else if (rec.dist > 32 && !(A.t - real.raven < 40) && chance(0.5)) after(rnd(1.4, 2.2), () => cry(chance(0.5) ? 'raven' : 'ravenTok', around(25, 60, 14))); });
@@ -73,7 +73,7 @@ export function createAmbience(G, A, bank, V) {
     const under = G.player?.underwater && G.state === 'play', wind = w[2], open = 1 - at.forest; gust += (clamp(w[3]) - gust) * Math.min(1, rdt * 2.2); const g = gust, leaves = [1, 0.07, 0.45, 0.8][s];
     V.bed('windPine', at.forest * (1 - 0.75 * at.decid) * (0.22 + 1.05 * g), { pitch: 0.84 + 0.36 * g, tau: 0.35 }); V.bed('windLeaf', clamp(at.forest * 1.3) * at.decid * leaves * (0.1 + 1.15 * g ** 1.2), { pitch: 0.9 + 0.16 * g, tau: 0.3 }); V.bed('windOpen', (0.25 + 0.75 * open) * (0.12 + 0.95 * g ** 1.3) * (0.6 + 0.8 * wind) * (1 + clamp((A.ear.y - 25) / 40)), { pitch: 0.85 + 0.3 * g, tau: 0.4 });
     const shoreK = clamp(1 - Math.abs(at.lake) / 36) ** 1.4; V.bed('lap', shoreK * (0.55 + 0.6 * wind) * (s === WINTER ? 0.3 : 1), { pan: at.lakePan * 0.8, tau: 0.4 }); V.bed('creek', at.creek > 75 ? 0 : (at.fall * (s === WINTER ? 0.4 : s === SPRING ? 1.3 : 1)) / (1 + (at.creek / 8) ** 1.7), { pan: at.creekPan, lp: 9000 / (1 + at.creek / 22), tau: 0.4 });
-    V.bed('rain', clamp(e.rain) * (0.75 + 0.35 * g), { pitch: 1 - 0.1 * at.forest, lp: 13000 - 6500 * at.forest, tau: 0.5 }); V.bed('hush', e.snowCover || 0, { tau: 1 });
+    V.bed('rain', clamp(e.rain) * (0.6 + 0.28 * g), { pitch: 1 - 0.1 * at.forest, lp: 13000 - 6500 * at.forest, tau: 0.5 }); V.bed('hush', e.snowCover || 0, { tau: 1 });
     const warm = 1 - clamp(e.rain * 1.4); V.bed('crickets', [0.6, 0, 0.1, 1][s] * hours(h, 18.3, 20.3, 27.5, 30) * (0.35 + 0.65 * open) * warm, { tau: 1.2 }); V.bed('peepers', (s === SPRING ? hours(h, 17.8, 19.8, 27.5, 30) : 0) * clamp(Math.max(1.35 - at.lakeFar / 130, at.wet * 1.2)), { pan: at.lakePan * 0.4, lp: 12000 / (1 + at.lakeFar / 90), tau: 1.2 });
     // people on holiday, through trees
     if (s === SUMMER && at.camp < 330) { const near = 30 / Math.max(30, at.camp), lp = 11000 / (1 + (at.camp / 55) ** 1.5), awake = 1 - 0.65 * hours(h, 22, 23.5, 29, 30.5), calm = 1 - 0.8 * clamp((G.hud.alert || 0) / 4) * near; V.bed('murmur', near * awake * calm, { pan: at.campPan * 0.8, lp, tau: 0.7 }); V.bed('radio', near * awake * 0.9, { pan: at.campPan, lp: lp * 1.2, tau: 0.5 }); V.bed('fire', at.camp < 60 ? clamp(9 / Math.max(9, at.camp)) ** 1.5 * hours(h, 17, 19, 25, 28) : 0, { pan: at.campPan, tau: 0.4 }); }

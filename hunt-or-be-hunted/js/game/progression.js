@@ -12,14 +12,15 @@ export const BASE = {
   hp: 0, musk: 0, slots: 0, hesitate: 0, pan: 0,
   plow: false, deflect: false, returnFire: false, treeform: false, radar: false, dad: false, adrenal: false, doom: false, orange: false, glow: false, kevin: false, moon: false, half: false,
 };
-export const need = (lvl) => Math.round(45 + 34 * (lvl - 1) + 7 * (lvl - 1) ** 1.6);
+/** Respect for the next level. The first one is the first launch, a first day is good for three to five. */
+export const need = (lvl) => Math.round(45 + 60 * (lvl - 1) + 8 * (lvl - 1) ** 1.6);
 const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
 export const PERK = byId(PERKS), ITEM = byId(LOOT), GENE = byId([...GENES, ...MUTATIONS]);
 
 export function createProgression(G) {
   const P = G.player, E = G.events;
   const R = {
-    xp: 0, level: 1, need: need(1), perks: [], loot: [], genes: [], picks: 0, respect: 0, temp: {},
+    xp: 0, level: 1, need: need(1), perks: [], loot: [], genes: [], picks: 0, bonus: 0, respect: 0, temp: {},
     recompute() {
       const m = { ...BASE }, bull = BULL[G.run?.bull]; const apply = (d) => { if (!d) return; for (const k in d.mul || {}) m[k] *= d.mul[k]; for (const k in d.add || {}) m[k] += d.add[k]; for (const f of d.flag || []) m[f] = true; };
       apply(bull); R.perks.forEach((id) => apply(PERK[id])); R.loot.forEach((id) => apply(ITEM[id])); R.genes.forEach((id) => apply(GENE[id])); G.run?.owned.forEach((t) => apply(TERRITORIES[t].bonus)); Object.values(R.temp).forEach(apply);
@@ -35,7 +36,7 @@ export function createProgression(G) {
     addPerk(id) { R.perks.push(id); R.recompute(); E.emit('perk', { perk: PERK[id] }); },
     /** Returns the item that had to be shaken off to make room, if any. */
     addLoot(id) { if (R.loot.includes(id)) { R.addXP(10, 'Duplicate junk'); return null; } let lost = null; if (R.loot.length >= P.mods.slots) lost = R.loot.shift(); R.loot.push(id); R.recompute(); G.viewmodel?.setLoot(R.loot); E.emit('loot', { item: ITEM[id], lost: lost && ITEM[lost] }); return lost; },
-    reset() { R.xp = 0; R.level = 1; R.need = need(1); R.perks = []; R.loot = []; R.genes = []; R.picks = 0; R.respect = 0; R.temp = {}; },
+    reset() { R.xp = 0; R.level = 1; R.need = need(1); R.perks = []; R.loot = []; R.genes = []; R.picks = 0; R.bonus = 0; R.respect = 0; R.temp = {}; },
     syncAntlers() { G.viewmodel?.setAntlers(P.antlers); G.viewmodel?.setLoot(R.loot); R.recompute(); },
   };
   E.on('player:hurt', () => { if (P.mods.adrenal) { P.stamina = P.maxStamina; R.temp.adrenal = { mul: { speed: 1.25, launch: 1.15 }, t: 6 }; R.recompute(); } });

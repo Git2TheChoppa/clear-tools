@@ -9,6 +9,9 @@ export const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 /** Small fast random source. Not G.rng on purpose: sound variety must never change how the game plays. */
 export function rng(seed = 1) { let s = (seed * 2654435761) >>> 0 || 1; const r = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; for (let i = 0; i < 6; i++) r(); return r; }
 
+/** One turn of a sine, looked up: several times quicker than working it out, and nobody can hear the difference. */
+const TURN = Float32Array.from({ length: 4097 }, (_, i) => Math.sin((TAU * i) / 4096));
+
 /** Breakpoints [[t, v], ...] -> function of t. Smooth corners unless `lin`. */
 export function curve(pts, lin = false) {
   let i = 0; const n = pts.length;
@@ -36,10 +39,10 @@ export class Kit {
   brown(sec) { const x = this.buf(sec), r = this.r; let v = 0; for (let i = 0; i < x.length; i++) { v = 0.998 * v + (r() * 2 - 1) * 0.06; x[i] = v; } return x; }
   /** Sine whose pitch follows f(t) and level follows a(t). `h` adds harmonics [[n, gain], ...]. Adds into dst at `at`. */
   sine(dst, at, sec, f, a, h) {
-    const sr = this.sr, o = Math.round(at * sr), n = Math.min(Math.round(sec * sr), dst.length - o); let ph = 0, fr = 0, am = 0, da = 0; const fn = typeof f === 'function', an = typeof a === 'function'; if (!an) am = a; if (!fn) fr = f; else fr = f(0); if (an) am = a(0);
+    const sr = this.sr, o = Math.round(at * sr), n = Math.min(Math.round(sec * sr), dst.length - o); let ph = 0, fr = 0, am = 0, da = 0; const fn = typeof f === 'function', an = typeof a === 'function', over = h ? h.length : 0, times = Float64Array.from({ length: over }, (_, m) => h[m][0]), level = Float64Array.from({ length: over }, (_, m) => h[m][1]); if (!an) am = a; if (!fn) fr = f; else fr = f(0); if (an) am = a(0);
     for (let i = 0; i < n; i++) {
       if ((i & 31) === 0) { const t = i / sr; if (fn) fr = f(t); if (an) da = (a(t + 32 / sr) - am) / 32; }
-      ph += fr / sr; if (ph > 1) ph -= 1; am += da; let s = Math.sin(ph * TAU); if (h) for (const [k, g] of h) if (fr * k < sr * 0.45) s += Math.sin(ph * k * TAU) * g; dst[o + i] += s * am;
+      ph += fr / sr; ph -= Math.floor(ph); am += da; let p = ph * 4096, j = p | 0, s = TURN[j] + (TURN[j + 1] - TURN[j]) * (p - j); for (let m = 0; m < over; m++) if (fr * times[m] < sr * 0.45) { p = ph * times[m]; p = (p - Math.floor(p)) * 4096; j = p | 0; s += (TURN[j] + (TURN[j + 1] - TURN[j]) * (p - j)) * level[m]; } dst[o + i] += s * am;
     } return dst;
   }
   /** Struck object: damped sines [[freq, t60, gain], ...] added into dst. */

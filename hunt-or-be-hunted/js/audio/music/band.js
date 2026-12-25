@@ -20,7 +20,7 @@ export function createBand(G, A, bank, voices) {
   // ---------- one tune, playing ----------
   class Deck {
     constructor(tune, { level = 1, gain = 1, at = 0, from = 0, k = key, fade = 0, dest, steady = false, speed = 1 } = {}) {
-      this.steady = steady; this.tune = tune; this.level = level; this.k = k; this.speed = speed; this.live = []; this.strips = []; this.over = false; this.step = 60 / tune.bpm / tune.steps; this.bend = steady ? 1 : A.bend; this.t0 = Math.max(ctx.currentTime + 0.012, at); this.s0 = from; this.next = from; this.count = 0; this.out = A.gain(fade ? 0 : gain); this.wet = A.gain(fade ? 0 : gain); this.gain = gain; this.out.connect(dest || A.bus.music); this.wet.connect(A.bus.musicWet); if (fade) this.fadeTo(gain, fade); decks.add(this);
+      this.steady = steady; this.tune = tune; this.level = level; this.k = k; this.speed = speed; this.live = []; this.strips = []; this.over = false; this.step = 60 / tune.bpm / tune.steps; this.bend = steady ? 1 : A.bend; this.t0 = Math.max(ctx.currentTime + 0.012, at); this.s0 = from; this.next = from; this.count = 0; this.out = A.gain(fade ? 0 : gain); this.wet = A.gain(fade ? 0 : gain); this.gain = gain; this.out.connect(dest || A.bus.music); this.wet.connect(A.bus.musicWet); if (fade) this.fadeTo(gain, fade); decks.add(this); A.tune();
     }
     dur() { return this.step / (this.bend * this.speed); }
     time(s) { const odd = (s & 1) && this.tune.swing ? this.tune.swing : 0; return this.t0 + (s - this.s0 + odd) * this.dur(); }
@@ -84,25 +84,29 @@ export function createBand(G, A, bank, voices) {
   B.note = (inst, m, { gain = 0.7, delay = 0, bus = 'stings', wet = 0, sec = 0 } = {}) => { if (!ctx || A.asleep) return; const q = nearest(inst, m), b = bank.get(q[1]); if (!b) return; voices.play(null, { buffer: b, gain: gain * TUNED[inst].g, pitch: Math.pow(2, (m - q[0]) / 12), bus, pr: 4, delay, sec, bend: false, wet }); };
 
   // ---------- the charge ----------
-  let hot = 0, flying = 0, starts = 0, forced = 0, lastEnd = -99, calm = 12, scrap = null, hitAny = false, climb = 0, climbT = -9, tip = 0, lullT = 0, shot = -99, ally = 0;   // hot = seconds the breakdown still has a reason to play
+  let hot = 0, flying = 0, starts = 0, forced = 0, lastEnd = -99, calm = 12, scrap = null, hitAny = false, climb = 0, climbT = -9, tip = 0, medals = 0, ends = 0, lullT = 0, shot = -99, ally = 0;   // hot = seconds the breakdown still has a reason to play
   const heat = () => G.hud.alert || 0, combo = () => G.hud.combo || 0, busy = () => !G.director?.hold && (A.t - shot < 3.5 || !!G.hud.threats?.some((q) => q.aiming || (q.detect > 0.7 && q.dist < 120)));   // somebody is still after you
   const levelNow = () => clamp(1 + (flying > 0 ? 0.6 : 0) + Math.min(2.2, Math.max(0, combo() - 1) * 1.1) + (heat() >= 3 ? 0.7 : heat() >= 2 ? 0.4 : 0), 1, 4.2);
+  /** Every day the band tunes to another key. */
+  const home = () => [0, 2, -1, 3, 1][((G.run?.year || 0) * 4 + seasonOf(G)) % 5];
   const charging = () => main?.name === 'breakdown', zest = () => clamp(G.player?.mods?.chargeSpeed || 1, 1, 1.2);      // a faster moose needs a faster band
   B.charge = (power = 1) => {
     if (!ctx || state !== 'ambient' || G.hud.fight || G.hud.court) return; hitAny = false; hot = Math.max(hot, 3 + power); if (charging()) { main.level = Math.min(4.2, main.level + 0.35); return; }
-    scrap?.stop(0.06); const from = [0, 0, 64, 0, 32][starts++ % 5]; key = 0; put('breakdown', T.breakdown, { from, level: 1, out: 0.02, k: 0, speed: zest() });
+    scrap?.stop(0.06); const from = [0, 128, 64, 0, 192, 32][starts++ % 6]; key = home(); put('breakdown', T.breakdown, { from, level: 1, out: 0.02, speed: zest() });
   };
   B.shot = () => { shot = A.t; };
   /** Somebody has shot at the pair of you. The war drums stop, and it turns out you both know the same tune. */
-  B.truce = () => { if (!ctx || state !== 'ambient') return; hot = 6; put('breakdown', T.breakdown, { from: 64, level: 2.4, out: 0.05, k: 0 }); ally = 9; };
+  B.truce = () => { if (!ctx || state !== 'ambient') return; hot = 6; key = home(); put('breakdown', T.breakdown, { from: 64, level: 2.4, out: 0.05 }); ally = 9; };
   /** A man alone in his living room, humming. He has had that tune in his head since it happened. */
   B.hum = () => { [[62, 0, 0.55], [59, 0.62, 0.16], [57, 0.8, 0.22], [59, 1.05, 0.36], [55, 1.45, 0.75], [62, 2.35, 0.55], [59, 2.97, 0.16], [57, 3.15, 0.36], [55, 3.55, 1.1]].forEach(([m, delay, sec]) => B.note('croon', m, { gain: 0.26, delay, sec, bus: 'room' })); };
   B.launch = (rec) => { if (!ctx) return; const power = rec?.power || 0.6; if (!charging()) B.charge(power); flying++; hitAny = true; hot = Math.max(hot, 4.5); if (charging()) { main.level = Math.max(main.level, 2); if (rec?.perfect) lift(2); } };
   /** Everybody up a tone. */
-  function lift(n) { key = clamp(key + n, 0, 5); if (charging()) { main.recall(ctx.currentTime + 0.02); main.k = key; } }
+  function lift(n) { key = clamp(key + n, -1, 6); if (charging()) { main.recall(ctx.currentTime + 0.02); main.k = key; } }
   B.combo = (n) => { if (n === 3 || n === 5 || n === 7) lift(n === 7 ? 1 : 2); };
   /** He is down. If that was the last of it, so are we: one chord with the thud, and silence for the groan. */
   B.landed = () => { flying = Math.max(0, flying - 1); if (!charging() || forced > 0) return; if (flying === 0 && !busy() && !G.player.charging) finish('button', 0.02); else hot = Math.max(hot, 1.6); };
+  /** Four ways to end a tune, never the same one twice running. */
+  const ending = () => ['grun', 'tag', 'shave', 'stroll'][(ends = (ends + 1 + Math.floor(Math.random() * 3)) % 4)];
   function finish(how, fade = 0.04, at) { main?.stop(fade, at); lastEnd = A.t; hot = 0; calm = 14 + 10 * Math.random(); B.sting(how, { stop: false, at }); }
   B.missed = () => { if (charging() && !hitAny && !flying && !busy() && forced <= 0) { main.wilt(0.35); hot = 0; calm = 12; B.sting('sad', { at: ctx.currentTime + 0.35, stop: false }); } };
   B.bonk = () => { if (charging()) { main.wilt(0.45); hot = 0; } B.sting('sprung', { stop: false }); };
@@ -112,6 +116,10 @@ export function createBand(G, A, bank, voices) {
   B.tiptoe = () => { if (state !== 'ambient' || main) return; B.note('pizz', T.TIPTOE[tip++ % T.TIPTOE.length], { gain: 0.55 }); calm = Math.max(calm, 6); };
   /** Points: up the ladder while they keep coming. */
   B.points = () => { if (!ctx) return; climb = A.t - climbT < 2.2 ? Math.min(climb + 1, PENTA.length - 1) : 0; climbT = A.t; B.note('box', PENTA[climb] + key, { gain: 0.32 }); };
+  /** Another trophy: three notes, never the same three twice running. */
+  B.medal = () => [[74, 79, 83], [71, 79, 78], [76, 74, 79], [79, 74, 86]][medals++ % 4].forEach((m, i) => B.note('box', m + key, { gain: 0.5, delay: 0.13 * i, wet: 0.4 }));
+  /** She has looked at you. */
+  B.smitten = () => { B.note('box', 79, { gain: 0.3, wet: 0.6 }); B.note('box', 83, { gain: 0.3, delay: 0.19, wet: 0.6 }); };
   /** Crossing a border: two low notes, friendly if it is yours. */
   B.border = (own) => { if (state === 'ambient' && !main) { B.note('guitar', own ? 43 : 40, { gain: 0.2, wet: 0.5 }); B.note('guitar', own ? 47 : 46, { gain: 0.16, delay: 0.22, wet: 0.5 }); } };
   /** Another fact about somebody, by nose. */
@@ -151,14 +159,14 @@ export function createBand(G, A, bank, voices) {
       hot -= sim; if (forced > 0) { forced -= rdt; if (forced <= 0) { flying = 0; finish('button', 0.03, main?.beat(0)); } }
       ally -= sim; if (h.fight && ally <= 0) duel(h.fight); else if (h.court) dance(h.court); else {
         if (main && (main.name === 'fight' || main.name === 'stare' || main.name === 'court')) main.stop(0.2);   // nobody told it to
-        if (charging()) { if (forced <= 0) { const want = levelNow(); main.level += clamp(want - main.level, -rdt * 0.5, rdt * 3); if (hot <= 0 && !G.player.charging) { flying = 0; if (busy() || combo() > 1) { put('vamp', T.vamp, { level: 1, gain: 0.8, out: 0.25, k: key, at: main.beat(), speed: main.speed }); lullT = 0; } else finish(Math.random() < 0.22 ? 'shave' : 'grun', 0.03, main.beat()); } } }
-        else if (main?.name === 'vamp') { lullT = busy() ? 0 : lullT + sim; main.level = heat() >= 2 ? 1 : 0.5; if (lullT > 5) { main.stop(0.8); calm = 18; } }
-        else if (!main && busy() && A.t - lastEnd > 6) { put('vamp', T.vamp, { level: 0.5, gain: 0.7, fade: 0.8, k: 0, speed: zest() }); lullT = 0; }
+        if (charging()) { if (forced <= 0) { const want = levelNow(); main.level += clamp(want - main.level, -rdt * 0.5, rdt * 3); if (hot <= 0 && !G.player.charging) { flying = 0; if (busy() || combo() > 1) { put('vamp', T.vamp, { level: 1, gain: 0.8, out: 0.25, from: 64 * (starts & 1), at: main.beat(), speed: main.speed }); lullT = 0; } else finish(ending(), 0.03, main.beat()); } } }
+        else if (main?.name === 'vamp') { lullT = busy() ? 0 : lullT + sim; main.level = heat() >= 2 ? 1 : 0.5; if (lullT > 5) { main.stop(0.12, main.time(Math.ceil(main.pos() / 16) * 16)); calm = 18; } }
+        else if (!main && busy() && A.t - lastEnd > 6) { key = home(); put('vamp', T.vamp, { level: 0.5, gain: 0.7, fade: 0.8, from: 64 * (starts & 1), speed: zest() }); lullT = 0; }
         else if (!main && !busy() && (calm -= sim) <= 0) { calm = 24 + 22 * Math.random(); const night = G.env.night > 0.6; if (!night || Math.random() < 0.4) { const list = T.SCRAPS[seasonOf(G)], [inst, text, bpm] = list[Math.floor(Math.random() * list.length)]; scrap = new Deck(scrapTune(text, inst, bpm), { gain: 0.62, k: 0 }); scrap.name = 'scrap'; } }
       }
     }
     if (main?.want) { const s = main.speed + clamp(main.want - main.speed, -rdt * 0.2, rdt * 0.2); if (Math.abs(s - main.speed) > 0.002) main.retime(main.bend, s); }
-    deliver(); for (const d of [...decks]) d.tick(rdt);
+    deliver(); if (decks.size) A.tune(); for (const d of [...decks]) d.tick(rdt);
     // night strings: always there after dark, closer when something is out there
     const wolves = play && G.actors?.some((a) => (a.kind === 'wolf' || a.kind === 'bear') && a.alive && !a.removed && Math.hypot(a.pos.x - A.ear.x, a.pos.z - A.ear.z) < 55), dark = play && state === 'ambient' && !h.court && !h.fight && !charging() ? (G.env.night || 0) : 0, d = Math.max(dark * 0.38, wolves && !charging() ? 1 : 0);
     voices.bed('drone@31', d * 0.8, { bus: 'music', tau: 1.6 }); voices.bed('drone@38', wolves ? 0.5 : 0, { bus: 'music', tau: 2, pan: 0.3 }); voices.bed('thin@86', wolves ? 0.7 : dark * 0.07, { bus: 'music', tau: 2.5, pan: -0.35 });

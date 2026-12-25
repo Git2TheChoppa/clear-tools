@@ -78,7 +78,7 @@ export function createGear(H) {
   function stepTrap(t, dt, i) {
     t.t += dt; if (t.sprung) { if (t.shut < 1) { t.shut = Math.min(1, t.shut + dt * 14); for (const j of t.jaws) j.rotation.x = 1.45 * (1 - t.shut) + 0.06; } if (t.t > 20 && dist2(t.x, t.z, P.pos.x, P.pos.z) > 40) removeTrap(i); return; }
     if ((t.live -= dt) > 0) return;
-    if (P.alive && P.grounded && !P.locked && dist2(t.x, t.z, P.pos.x, P.pos.z) < 0.85) { snap(t); H.trapPlayer(t); return; }
+    if (P.alive && P.grounded && !H.engaged() && dist2(t.x, t.z, P.pos.x, P.pos.z) < 0.85) { snap(t); H.trapPlayer(t); return; }
     for (const a of H.people) if (a.alive && a !== t.by && a.stage !== 'down' && !a.perched && a.dist < 70 && dist2(t.x, t.z, a.pos.x, a.pos.z) < 0.4) { snap(t); a.go('react', 'trap'); return; }
   }
   function land(d) { if (d.body) G.physics.remove(d.body); G.scene.remove(d.mesh); drones.delete(d); }

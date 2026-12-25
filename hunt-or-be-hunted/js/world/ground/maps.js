@@ -5,7 +5,7 @@
 //   maskA/B  RGBA8    the heightfield's own biome maps, without grass where the creek runs (the vegetation plants by this texture)
 //   canopy   RGBA8    conifer crowns, broadleaf crowns, crown height / 32 m, trunk closeness. Filled in once the trees exist
 import * as THREE from 'three';
-import { clamp, smooth, noise2 } from '../../core/math.js';
+import { clamp, lerp, smooth, noise2, ridged2 } from '../../core/math.js';
 import { WORLD, RIVER_IN, RIVER_OUT } from '../layout.js';
 import { road, riverIn, riverOut, lakeSD } from '../heightfield.js';
 
@@ -20,6 +20,14 @@ export function alongLine(line, reach, fn) {
     const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - reach + half) / cell)), i1 = Math.min(N - 1, Math.ceil((Math.max(ax, bx) + reach + half) / cell)), j0 = Math.max(0, Math.floor((Math.min(az, bz) - reach + half) / cell)), j1 = Math.min(N - 1, Math.ceil((Math.max(az, bz) + reach + half) / cell));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = i * cell - half - ax, pz = j * cell - half - az, t = clamp((px * ex + pz * ez) / l2), d = Math.hypot(px - ex * t, pz - ez * t); if (d <= reach) fn(j * N + i, d * ((ex * pz - ez * px) / l < 0 ? -1 : 1), s, t); }
   }
+}
+
+/** The valley's walls are steep from end to end, yet woods and heath hold on to most of them and only the worst parts are bare rock.
+ *  Fills out with: how much of a wall this is, bare rock, broadleaf among the trees, each 0..1. */
+export function wallAt(x, z, slope, out) {
+  out[0] = smooth(0, 14, Math.max(Math.hypot(x, z) - 448, Math.max(Math.abs(x), Math.abs(z)) - 452));
+  if (out[0] > 0) { out[1] = smooth(0.62, 0.86, ridged2(x * 0.016 + 7, z * 0.016 - 3, 4) * 0.9 + (slope - 1) * 0.55); out[2] = smooth(0.02, 0.2, noise2(x * 0.0085 + 9, z * 0.0085 - 4)); }
+  return out;
 }
 
 export function buildMaps(G) {
@@ -41,7 +49,7 @@ export function buildMaps(G) {
   const blur = H.slice(), tmp = new Float32Array(n2), R = 4;
   for (const [src, dst, step, line] of [[blur, tmp, 1, N], [tmp, blur, N, 1]]) for (let a = 0; a < N; a++) { let s = 0; const o = a * line; for (let q = -R; q <= R; q++) s += src[o + clamp(q, 0, N - 1) * step]; for (let b = 0; b < N; b++) { dst[o + b * step] = s / (2 * R + 1); s += src[o + Math.min(N - 1, b + R + 1) * step] - src[o + Math.max(0, b - R) * step]; } }
 
-  const macro = new Uint16Array(n2 * 4), lines = new Uint16Array(n2 * 4), biome = T.mapA.slice();
+  const macro = new Uint16Array(n2 * 4), lines = new Uint16Array(n2 * 4), biome = T.mapA.slice(), wall = [0, 0, 0];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i, o = k * 4, x = i * cell - half, z = j * cell - half; const hx = (H[j * N + Math.min(N - 1, i + 1)] - H[j * N + Math.max(0, i - 1)]) / (2 * cell), hz = (H[Math.min(N - 1, j + 1) * N + i] - H[Math.max(0, j - 1) * N + i]) / (2 * cell), l = Math.sqrt(1 + hx * hx + hz * hz);
     macro[o] = toHalf(-hx / l); macro[o + 1] = toHalf(-hz / l); macro[o + 2] = toHalf(level[k]); macro[o + 3] = toHalf(clamp((blur[k] - H[k]) / 0.55, -1, 1));
@@ -50,6 +58,9 @@ export function buildMaps(G) {
     const stony = Math.max(1 - smooth(RIVER_IN.w * 0.9, RIVER_IN.w * 1.75, creekD[k]), beach, 0.55 * (1 - smooth(RIVER_OUT.w * 0.5, RIVER_OUT.w * 1.1, riverD[k])));
     lines[o] = toHalf(roadD[k]); lines[o + 1] = toHalf(wet(k) ? -shore[k] : shore[k]); lines[o + 2] = toHalf(stony); lines[o + 3] = toHalf(creekD[k]);
     if (creekD[k] < 20) biome[o + 2] *= smooth(0.02, 0.30, H[k] - level[k]);
+    const w = wallAt(x, z, Math.hypot(hx, hz), wall)[0], burnt = T.mapB[o + 2] / 255;
+    if (w > 0) [205 * (1 - wall[1]), 255 * wall[2], 110 * (1 - wall[1]), 255 * wall[1]].forEach((v, c) => { biome[o + c] = lerp(biome[o + c], v, w); });
+    if (burnt > 0) biome[o + 2] *= 1 - 0.94 * burnt * smooth(-0.3, 0.12, noise2(x * 0.05 + 5, z * 0.05));
   }
   const canopyData = new Uint8Array(n2 * 4), F = THREE;
   const M = {

@@ -2,11 +2,13 @@
 import * as THREE from 'three';
 import { clamp, RNG } from '../../core/math.js';
 import { seasonal } from '../palette.js';
-import { Batches, ALWAYS } from './batch.js';
+import { Batches, ALWAYS, FELLED } from './batch.js';
 import { STRIDE } from './planting.js';
 
 const CELL = 32, HALF = 544, W = (HALF * 2) / CELL, CLOSE = 17; // trees nearer than CLOSE metres throw the shadow of their real branches
-const SOFT = { birch: 1, aspen: 1, apple: 1 }, BARE = { snag: 1, burnt: 1 };
+const SOFT = { birch: 1, aspen: 1, apple: 1 }, BARE = { snag: 1, burnt: 1 }, SKIRT = { sapSpruce: 1, sapPine: 1, spruceYoung: 1 };
+/** Metres within which trees, stones and logs darken the ground they stand on. */
+export const FOOT = 22;
 /** Grid cells touched by a square around (x, z): fn(cell). */
 export function eachCell(cells, x, z, r, fn) {
   const i0 = Math.max(0, Math.floor((x - r + HALF) / CELL)), i1 = Math.min(W - 1, Math.floor((x + r + HALF) / CELL)),
@@ -43,6 +45,7 @@ export class Forest {
     this.dirty = true;
     this.due = [];
     this.stumps = new Map();
+    this.down = new Set();
     this.rng = new RNG(7);
     this.buffer = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1);
     this.cells = gridOf(this.trees);
@@ -62,14 +65,10 @@ export class Forest {
     this.crowd = impostors.crowd(this.buffer, this.trees.length);
     this.group.add(this.crowd);
     // detail bands in metres: start and end of each cross-fade
-    const a = low ? 0 : Q.lod0 * 0.36, b = Q.lod0, c = Q.lod1, R = mats.uniforms.uLodR.value;
+    const a = low ? 0 : Q.lod0 * 0.36, b = Q.lod0, c = Q.lod1;
     this.band = [a, a + 3, b, b + 5, c, c + 12];
-    R[0].set(0, 0, a, a + 3);
-    if (low) R[1].set(0, 0, b, b + 5);
-    else R[1].set(a, a + 3, b, b + 5);
-    R[2].set(b, b + 5, c, c + 12);
-    R[7].set(0, 0, CLOSE, CLOSE + 3);
-    impostors.setRange(c, c + 12, Q.far * 0.9, Q.far);
+    this.still = null;
+    this.blend(false);
     const sizes = [...this.lib.flatMap((t) => t.lod.map((l) => l.n)), ...Object.values(this.stumpModels).flatMap((p) => p.lod.map((l) => l.n))],
       many = Math.ceil(Math.PI * (c + 12) ** 2 * 0.02);
     this.main = new Batches(sizes, mats.main, { cap: (n) => (n > 900 ? 100 : n > 220 ? 460 : many), order: 1 });
@@ -81,6 +80,18 @@ export class Forest {
     this.cards = low ? null : impostors.casters(1800);
     if (this.cards) this.group.add(this.cards);
     this.dirty = this.shadeDirty = true;
+  }
+  /** Sets where one level of detail takes over from the next. While you move they blend over a few metres; in a photograph the pattern of that would show. */
+  blend(still) {
+    if (still === this.still) return;
+    this.still = still;
+    const R = this.mats.uniforms.uLodR.value, { far } = this.G.quality, [a0, a1, b0, b1, c0, c1] = this.band.map((v, i, B) => (still ? (B[i & 6] + B[i | 1]) / 2 + (i & 1) * 0.01 : v));
+    R[0].set(0, 0, a0, a1);
+    R[1].set(this.band[0] ? a0 : 0, this.band[0] ? a1 : 0, b0, b1);
+    R[2].set(b0, b1, c0, c1);
+    R[FELLED].set(b0, b1, far * 0.6, far * 0.7);
+    R[7].set(0, 0, CLOSE, CLOSE + 3);
+    this.imp.setRange(c0, c1, far * 0.9, far);
   }
   /** Rebuild the draw lists for what this view can see. */
   fit(view) {
@@ -95,9 +106,13 @@ export class Forest {
         const L = lib[t.model].lod;
         if (!low && d < band[1] + 0.5) main.push(L[0], 0, data, o);
         if ((low || d > band[0] - 0.5) && d < band[3] + 0.5) main.push(L[1], 1, data, o);
-        if (d > band[2] - 0.5) main.push(L[2], 2, data, o);
+        if (d > band[2] - 0.5 && !t.fallen) main.push(L[2], 2, data, o);
       }
     });
+    for (const t of this.down) {
+      const d = Math.hypot(t.x - x, t.z - z);
+      if (d > band[2] - 0.5 && d < this.G.quality.far * 0.7 && view.sees(t.x, t.y, t.z, t.h, t.h)) main.push(lib[t.model].lod[2], FELLED, data, t.id * STRIDE);
+    }
     for (const s of this.stumps.values()) {
       const d = Math.hypot(s.x - x, s.z - z);
       if (d < band[4]) main.push(s.plant.lod[d < 25 ? 0 : 1], ALWAYS, s.data, 0);
@@ -152,6 +167,17 @@ export class Forest {
       cards.data.needsUpdate = true;
     }
   }
+  /** What trunks, and the boughs of young conifers, take from the sky above their feet (see js/actors/shade.js). */
+  ground(ball, view) {
+    eachCell(this.cells, view.x, view.z, FOOT, (c) => {
+      if (!view.sees(c.x, c.y0, c.z, c.y1 - c.y0, c.r)) return;
+      for (const t of c.list) {
+        if (t.fallen || Math.hypot(t.x - view.x, t.z - view.z) > FOOT || !view.sees(t.x, t.y, t.z, 1, 2.5)) continue;
+        const { id, R } = this.lib[t.model], r = SKIRT[id] ? R * 0.55 * t.sx : t.r * 1.1;
+        ball(t.x, this.G.terrain.heightAt(t.x, t.z) + r * 1.4, t.z, r);
+      }
+    });
+  }
   /** Items a..b of the static data changed. */
   touch(a, b) {
     this.buffer.addUpdateRange(a * STRIDE, (b - a) * STRIDE);
@@ -178,6 +204,7 @@ export class Forest {
     dz /= l;
     t.standing = false;
     t.fallen = true;
+    this.down.add(t);
     if (t.col) G.colliders.remove(t.col);
     let rise = -0.35;
     for (const k of [0.25, 0.5, 0.75, 0.95]) {
@@ -303,6 +330,7 @@ export class Forest {
         this.data[o + 15] = 0;
         this.data[o + 8] = 1;
         this.stumps.delete(t.id);
+        this.down.delete(t);
         t.col = this.G.colliders.addCylinder({ x: t.x, z: t.z, r: t.r, h: t.h, y: t.y, kind: 'tree', ref: t, soft: t.r < 0.07 });
         this.touch(t.id, t.id + 1);
       }

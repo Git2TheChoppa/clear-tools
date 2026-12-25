@@ -118,7 +118,7 @@ function cabin(W) {
   S.put('pit', 13, -9.5, { tilt: 1 }); S.wear(13, -9.5, 2.6, 1);
   const loo = S.put('outhouse', 13, -9.5, { yaw: Math.PI / 2 + 0.25, how: 'topple', kind: 'outhouse', name: 'Outhouse', landing: 'outhouse', slow: 0.7,
     spill: [['splinter', 16], ['roll', 2]], xp: 35 });
-  onTop(S, loo, 'dish', 0.1, 2.42, 0.2, 2.4, { name: 'Satellite dish', kind: 'dish', fx: 'metal', xp: 6 });
+  bolt(S, loo, 'dish', [0.1, 2.42, 0.2], 2.4, { name: 'Satellite dish', kind: 'dish', fx: 'metal', xp: 6 });
   S.put('clothesLine', 13.2, 2.5, { yaw: Math.PI / 2, how: 'cloth', stiff: 1, kind: 'clothesLine', name: 'Clothes line', loot: 'pants',
     robbed: ['clothesLine', { robbed: true }], landing: 'clothesLine', fx: 'cloth', seasons: AUTUMN | SPRING | SUMMER, xp: 10 });
   S.put('grill', -5.6, -9.6, { yaw: 2.2, how: 'light', kind: 'grill', name: 'Barbecue', fx: 'ember', spill: [['coal', 12], ['sausage', 5]], landing: 'barbecue',

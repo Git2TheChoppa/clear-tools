@@ -6,10 +6,10 @@ import { canvas, wood, paper, plate } from './textures.js';
 export const btn = (label, onclick, { main = false, glyph, cl = '' } = {}) => el('button.btn' + (main ? '.main' : '') + cl, { type: 'button', onclick }, glyph ? icon(glyph) : null, el('span.lab', label));
 /** A line in a list of things to do: glyph, words, optional small print. */
 export const row = (glyph, label, onclick, sub) => el('button.row', { type: 'button', onclick }, icon(glyph), el('span', el('span.lab', label), sub ? el('small', sub) : null));
-/** The last seven daily hunts as hoofprints, filled in for the days you were there. */
-export function week(G) { const days = G.daily.week(), n = days.filter((d) => d.on).length; return el('span.week', { role: 'img', 'aria-label': `${n} of the last seven days` }, days.map((d) => el('i' + (d.on ? '.on' : '') + (d.today ? '.today' : ''), icon('hoof')))); }
+/** The last seven daily hunts as hoofprints, filled in for the days you were there. spelled: with the count next to it. */
+export function week(G, spelled = false) { const days = G.daily.week(), n = G.daily.streak(), words = n > 1 ? `${n} days running` : `${days.filter((d) => d.on).length} of the last seven days`; return el('span.week', { role: 'img', 'aria-label': words }, days.map((d) => el('i' + (d.on ? '.on' : '') + (d.today ? '.today' : ''), icon('hoof'))), spelled ? el('span', words) : null); }
 /** What this daily hunt came to, in one line. */
-export function result(G, day = G.director.day) { const D = G.daily, list = day?.list || [], up = list.filter((e) => e.status === 'launched').length, best = D.done(G.run.daily), n = D.streak(); return [`You launched ${up} of ${list.length}`, best?.launched > up ? `Your best today is still ${best.launched}` : best?.tries === 1 ? 'First try' : '', n > 1 ? `${n} days running` : ''].filter(Boolean).join('. '); }
+export function result(G, day = G.director.day) { const D = G.daily, list = day?.list || [], up = list.filter((e) => e.status === 'launched').length, best = D.done(G.run.daily); return [`You launched ${up} of ${list.length}`, best?.launched > up ? `Your best today is still ${best.launched}` : best?.tries === 1 ? 'First try' : ''].filter(Boolean).join('. '); }
 /** Painted boards for the walls, a diner table and a sheet of old paper, made once, handed to the stylesheet as --wall, --table and --sheet. */
 let papered = false;
 export function surfaces() {

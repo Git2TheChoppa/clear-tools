@@ -23,7 +23,7 @@ export function createCaptions(G) {
   return {
     node, get narrating() { return !!now; },
     update(rdt) {
-      const modal = G.state === 'modal', on = S().subtitles; cls(node, 'hide', modal); if (modal) return; const f = G.hud.fight?.phase; cls(node, 'up', !!G.hud.court || (!!f && f !== 'won' && f !== 'lost')); cls(node, 'wall', G.state === 'mounted');
+      const modal = G.state === 'modal', on = S().subtitles; cls(node, 'hide', modal); if (modal) return; const f = G.hud.fight?.phase; cls(node, 'up', !!G.hud.court || (!!f && f !== 'won' && f !== 'lost')); cls(node, 'bout', !!f && f !== 'won' && f !== 'lost'); if (f === 'fight' || f === 'lock' || f === 'done') { hush = Math.max(hush, 0.3); if (now?.t0 > 1) enough(); } cls(node, 'wall', G.state === 'mounted');
       hush -= rdt; for (const q of queue) q.delay -= rdt; const i = hush > 0 ? -1 : queue.findIndex((q) => q.delay <= (line ? -PATIENCE : 0));
       if (now && (now.t0 += rdt) > now.hold) enough(); if (i >= 0 && (!now || now.t0 > 1.4)) { if (line && G.real - line.from > 2) drop(); const q = queue.splice(i, 1)[0]; now = { ...q, t0: 0 }; if (on) { text(voice, q.t); cls(voice, 'on', true); } }
       if (line) { if (G.real > line.until || line.who?.removed) drop(); else side(line); }

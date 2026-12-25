@@ -8,7 +8,7 @@ export const BANTER = [
   { who: [null, null], lines: [[0, 'What is the plural of moose?'], [1, 'A problem.']] },
   { who: [null, null], lines: [[0, 'Where are we on the map?'], [1, 'That is a placemat.'], [0, 'It has a lake on it.'], [1, 'That is gravy.']] },
   { who: [null, null], lines: [[0, 'I heard he threw a man onto a barn.'], [1, 'There is no barn around here.'], [0, 'Not any more.']] },
-  { who: [null, null], lines: [[0, 'They say he is twelve hundred pounds.'], [1, 'Who weighed him?'], [0, 'Dennis. Briefly.']] },
+  { who: [null, null], lines: [[0, 'They say he weighs half a ton.'], [1, 'Who weighed him?'], [0, 'Dennis. Briefly.']] },
   { who: [null, null], lines: [[0, 'What is the plan?'], [1, 'You make a noise. I shoot.'], [0, 'What kind of noise?'], [1, 'You will think of something.']] },
   { who: [null, null], lines: [[0, 'Do you think it hurts?'], [1, 'The moose?'], [0, 'No. Dennis.']] },
   { who: [null, null], lines: [[0, 'Did you lock the truck?'], [1, 'Against a moose?'], [0, 'He was in Barry\'s truck for an hour.'], [1, 'Doing what?'], [0, 'Radio, mostly.']] },
@@ -54,7 +54,7 @@ export const BANTER = [
   { who: ['caller', null], lines: [[1, 'You have something on your face.'], [0, 'That is camouflage.'], [1, 'It is yogurt, Walt.']] },
   { who: ['kyles', null], lines: [[1, 'Nobody move. There is a moose.'], [0, 'It is us. The Kyles.'], [1, 'It TALKS.']] },
   { who: ['poacher', null], lines: [[1, 'Is that legal?'], [0, 'Which part?']] },
-  { who: ['ranger', 'poacher'], lines: [[0, 'Season is closed, Pete.'], [1, 'What season?'], [0, 'What is that, then?'], [1, 'An umbrella.']] },
+  { who: ['ranger', 'poacher'], lines: [[0, 'Do you have a permit for that, Pete?'], [1, 'For an umbrella?'], [0, 'That is a rifle, Pete.'], [1, 'It has not rained yet.']] },
   { who: ['ranger', null], lines: [[0, 'Can you describe the moose?'], [1, 'Big.'], [0, 'Anything else?'], [1, 'Then very big. Then small.']] },
   // --- the campground ---
   { who: ['camper', 'ranger'], lines: [[0, 'Are we allowed to pet him?'], [1, 'You are. Once.']] },
@@ -66,7 +66,7 @@ export const BANTER = [
   // --- people who came together ---
   { who: ['dad', 'son'], lines: [[0, 'Listen to that, son. Nothing.'], [1, 'I was listening to something, Dad.']] },
   { who: ['dad', 'son'], lines: [[0, 'My father brought me here once.'], [1, 'What did he do?'], [0, 'He shouted. Then we left.']] },
-  { who: ['groom', 'bestman'], lines: [[0, 'You have got the rings, right?'], [1, 'The rings are safe.'], [0, 'Safe where?'], [1, 'Wet.']] },
+  { who: ['groom', 'bestman'], lines: [[0, 'You have the rings, right?'], [1, 'The rings are safe.'], [0, 'Safe where?'], [1, 'Wet.']] },
   { who: ['husband', 'denise'], lines: [[1, 'It is twenty past. We should be relaxed.'], [0, 'I am relaxed.'], [1, 'You are behind.']] },
 ];
 
@@ -100,7 +100,7 @@ export const VOICEMAIL = [
   ['Linda, I met a man on the way down.', 'He was on the way up.', 'We only had a second, but he seemed nice.', 'His name is Dennis. He is coming for dinner.'],
   ['Linda, I have been thinking about my life.', 'You get about four seconds up there.', 'It turns out that is plenty.', 'Shall we paint the kitchen yellow?'],
   ['Linda! I saw you on television!', 'I was passing a house at the time. Quite high.', 'They have one of those windows in the roof.', 'You looked wonderful.'],
-  ['Do not hold dinner. I have a good feeling.', 'No. Not about getting him.', 'About the landing.', 'I have found a really soft bit, Linda.'],
+  ['Do not hold dinner. I have a good feeling.', 'No. Not about getting him.', 'About the landing.', 'I have found a really soft spot, Linda.'],
   ['A boy asked what I will do when I get him.', 'I said, get who?', 'He said, the moose. I had to sit down.', 'Get him, Linda. What would I do all day?'],
   ['There is no signal out here, Linda.', 'There never has been.', 'I just like to say it out loud.', 'He listens, you know. He is behind that tree.'],
 ];

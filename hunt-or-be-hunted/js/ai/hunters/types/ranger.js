@@ -16,7 +16,7 @@ export const type = {
   },
 };
 function stung(a) {
-  const { H } = a, { G } = H, P = G.player, now = G.time; a.darts = a.darts.filter((t) => now - t < WINDOW); a.darts.push(now); const n = a.darts.length; P.effects.slow = Math.max(P.effects.slow || 0, 2 + n * 0.8); P.effects.drunk = Math.max(P.effects.drunk || 0, 3 + n * 2); if (n >= 3 && P.alive && !P.locked) { a.darts.length = 0; nap(a); }
+  const { H } = a, { G } = H, P = G.player, now = G.time; a.darts = a.darts.filter((t) => now - t < WINDOW); a.darts.push(now); const n = a.darts.length; P.effects.slow = Math.max(P.effects.slow || 0, 2 + n * 0.8); P.effects.drunk = Math.max(P.effects.drunk || 0, 3 + n * 2); if (n >= 3 && P.alive && !H.engaged()) { a.darts.length = 0; nap(a); }
 }
 /** Lights out for a moment. When they come back on she is standing right there with her back to you, doing your form. */
 function nap(a) {

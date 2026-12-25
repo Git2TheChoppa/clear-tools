@@ -6,7 +6,7 @@ import { wornMask } from './textures.js';
 import { metres, landing, counter } from './words.js';
 
 const FAR = 6, SOON = 1.6, HOLD = 2.8; // it shows once he is this many metres away or this many seconds have passed, and stays this long after the landing
-const REACH = 1.15; // half a person with his arms up, metres
+const REACH = 1.15, BULK = 2.2; // half a person with his arms up, and half a bull with his legs everywhere, metres
 
 export function createLaunch(G) {
   const num = counter(), big = el('div.metres', num.node, el('span.unit', 'm')), who = el('div.who'), high = el('div.high'), stamp = el('div.stamp', 'Perfect'), gain = el('b.gain'), notes = el('div.notes', gain), box = el('div.launch', who, el('div.numrow', big, stamp), high, notes), tape = el('div.tape');
@@ -26,6 +26,8 @@ export function createLaunch(G) {
   });
   E.on('player:toss', ({ recs }) => { if (recs.some((r) => burst.includes(r))) perfect(); }); E.on('bowling', ({ rec }) => { if (burst.includes(rec)) note(rec.bowled > 1 ? `Bowled over ${rec.bowled}` : 'Bowled one over', true); });
   E.on('record', ({ d, r }) => { if (burst.includes(r) && d > 8) note('Personal best', true); }); E.on('challenge:beaten', ({ challenge }) => note(`Beat ${challenge.name}: ${metres(challenge.dist)}`, true)); E.on('combo', ({ n }) => { if (main) note(`${n} in a row`); }); E.on('xp', ({ n }) => { if (main) sum += n; });
+  /** You can be the one who flies. The number is just as large. */
+  E.on('fight:floor', ({ metres }) => { reset(); for (const n of notes.querySelectorAll('span')) n.remove(); burst = [(main = { name: 'You', dist: metres, maxH: 2.1, landing: 'ground', done: true, t: 9, airT: 1, actor: {}, body: null })]; born = G.real; });
   E.on('day:start', () => { reset(); tape.textContent = ''; }); E.on('day:end', reset);
 
   function show() {
@@ -46,10 +48,10 @@ export function createLaunch(G) {
       else {
         for (const r of burst) if (r !== main && r.dist > main.dist + 1.5 && (r.kind !== 'body' || r.dist > main.dist + 6)) main = r; const b = main.body?.com, d = b ? v.set(b.x, b.y, b.z).distanceTo(G.camera.position) : FAR; if (!shown && (d >= FAR || G.real - born > SOON)) show();
         // the sky is his: if he gets up to where the number hangs, it goes underneath him
-        if (b && v.project(G.camera).z < 1) { const sx = v.x * 0.5 * G.width, sy = (0.5 - v.y * 0.5) * G.height, r = ((REACH / d) * G.height * 0.5) / Math.tan((G.camera.fov * Math.PI) / 360); under = Math.abs(sx) < wide / 2 + r && sy - r < top + tall * (under ? 1.3 : 1) && sy + r + tall < G.height * (G.width > G.height ? 0.72 : 0.56); ty = under ? Math.max(0, sy + r + tall * 0.12 - top) : 0; if (G.input.device !== 'touch' && G.width > G.height) tx = clamp(sx, -G.width * 0.13, G.width * 0.13); }
+        if (b && v.project(G.camera).z < 1) { const sx = v.x * 0.5 * G.width, sy = (0.5 - v.y * 0.5) * G.height, r = (((main.actor?.kind === 'bull' ? BULK : REACH) / d) * G.height * 0.5) / Math.tan((G.camera.fov * Math.PI) / 360); under = Math.abs(sx) < wide / 2 + r && sy - r < top + tall * (under ? 1.3 : 1) && sy + r + tall < G.height * (G.width > G.height ? 0.72 : 0.56); ty = under ? Math.max(0, sy + r + tall * 0.12 - top) : 0; if (G.input.device !== 'touch' && G.width > G.height) tx = clamp(sx, -G.width * 0.13, G.width * 0.13); }
         if (shown) { text(who, main.name); num.set(main.dist.toFixed(1)); } if (burst.every((r) => r.done) || (main.landing && burst.every((r) => r.landing || r.done) && main.t > main.airT + 1.6 && (main.body?.speed ?? 0) < 0.6)) land();
       }
-      cls(box, 'on', shown); x = damp(x, tx, hold ? 5 : 3, rdt); y = damp(y, ty, hold ? 5 : 8, rdt); sty(box, 'transform', `translate(calc(-50% + ${x.toFixed(1)}px),${y.toFixed(1)}px)`); if (!reduced()) sty(num.node, '--lean', hold ? '0deg' : `${clamp(-(main.body?.speed || 0) * 0.35, -7, 0).toFixed(1)}deg`);
+      cls(box, 'on', shown); cls(box, 'aside', !!G.hud.fight?.face); x = damp(x, tx, hold ? 5 : 3, rdt); y = damp(y, ty, hold ? 5 : 8, rdt); sty(box, 'transform', `translate(calc(-50% + ${x.toFixed(1)}px),${y.toFixed(1)}px)`); if (!reduced()) sty(num.node, '--lean', hold ? '0deg' : `${clamp(-(main.body?.speed || 0) * 0.35, -7, 0).toFixed(1)}deg`);
     },
   };
 }

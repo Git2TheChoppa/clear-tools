@@ -9,14 +9,14 @@ function build() {
   const scene = new THREE.Scene(), sky = new THREE.HemisphereLight(0xf2efe6, 0x9b8d74, 1.9), sun = new THREE.DirectionalLight(0xfff1da, 3.1); scene.background = new THREE.Color(0.8, 0.8, 0.8); sun.position.set(-3, 6, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const s = sun.shadow.camera; s.left = s.bottom = -4; s.right = s.top = 4; s.near = 0.5; s.far = 20; s.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; scene.add(sky, sun, sun.target); return (set = { scene, sky, sun, cam: new THREE.PerspectiveCamera(20, 1, 0.1, 60) });
 }
 /**
- * spec: {scale, coat, antlers}. yaw 0 = seen from behind, PI/2 = facing left. zoom 1 = the whole animal. x, y = where the camera looks, in metres. light: 'day', 'night' (one lamp behind him) or 'off' (an outline).
+ * spec: {scale, coat, antlers}. yaw 0 = seen from behind, PI/2 = facing left. zoom 1 = the whole animal. x, y = where the camera looks, in metres. light: 'day', 'night' (one lamp, held up in front of him) or 'off' (an outline).
  * -> {canvas, at(x,y,z) -> [u,v]} where at() maps metres in the animal's own space (nose toward -Z) to picture fractions.
  */
 export function portrait(G, spec, { w = 640, h = 440, yaw = Math.PI / 2, zoom = 1, x = -0.45, y = 1.32, light = 'day' } = {}) {
   const { scene, cam, sky, sun } = set || build(), k = spec.scale || 1, m = G.creatures.spawn('bull', { ...spec, self: true }); let pic = null;
   try {
     const parent = m.group.parent; scene.add(m.group); m.setVisible?.(true); m.group.position.set(0, 0, 0); m.group.rotation.set(0, yaw, 0); for (let i = 0; i < 8; i++) m.update(0.05, { speed: 0, action: 'idle', t: 2 + i * 0.05, headYaw: 0, headPitch: 0 }); scene.updateMatrixWorld(true);
-    const wide = 3.9 / zoom, d = wide / 2 / Math.tan((cam.fov * Math.PI) / 360) / (w / h); cam.aspect = w / h; cam.position.set(x, y + 0.12, d); cam.lookAt(x, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const night = light === 'night', off = light === 'off'; sky.intensity = off ? 0 : night ? 0.22 : 1.9; sun.intensity = off ? 0 : night ? 6.5 : 3.1; sun.position.set(...(night ? [-6, 5, -1.5] : [-3, 6, 5])); scene.background.setScalar(night ? 0.0028 : 0.8); pic = G.post.snapshot(cam, w, h, scene); if (parent && parent !== scene) scene.remove(m.group);
+    const wide = 3.9 / zoom, d = wide / 2 / Math.tan((cam.fov * Math.PI) / 360) / (w / h); cam.aspect = w / h; cam.position.set(x, y + 0.12, d); cam.lookAt(x, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const night = light === 'night', off = light === 'off'; sky.intensity = off ? 0 : night ? 1 : 1.9; sun.intensity = off ? 0 : night ? 7 : 3.1; sun.position.set(...(night ? [-5, 4, 2.6] : [-3, 6, 5])); scene.background.setScalar(night ? 0.0028 : 0.8); pic = G.post.snapshot(cam, w, h, scene); if (parent && parent !== scene) scene.remove(m.group);
   } finally { m.dispose(); scene.remove(m.group); }
   const v = new THREE.Vector3(), c = Math.cos(yaw), s = Math.sin(yaw); return { canvas: pic, at(X, Y, Z) { v.set((X * c + Z * s) * k, Y * k, (-X * s + Z * c) * k).project(cam); return [v.x * 0.5 + 0.5, 0.5 - v.y * 0.5]; } };
 }

@@ -21,7 +21,7 @@ export function create(G) {
   // flat colours to start with; the real textures are painted a layer per frame once the game runs
   let paint = flatLayers(), better = null, trees = null, felled = false;
   const shared = { ...maps.uniforms, tDetail: { value: paint.detail }, tRelief: { value: paint.relief }, tSun: { value: sun.texture } };
-  const land = new PatchField(G.terrain, null, { n: tier().n, fine: 0.5, reach: tier().reach }), mat = groundMaterial(G, shared, land); land.mesh.material = mat; land.mesh.receiveShadow = true; land.name = 'ground'; G.scene.add(land);
+  const land = new PatchField(G.terrain, null, { n: tier().n, fine: 0.5, reach: tier().reach }), mat = groundMaterial(G, shared, land); land.mesh.material = mat; land.mesh.receiveShadow = true; land.mesh.renderOrder = -2; land.name = 'ground'; G.scene.add(land);
   const mirrored = new PatchField(G.terrain, null, { n: 8, fine: 4, reach: 90, layer: 1 }); mirrored.mesh.material = reflectedMaterial(G, shared, mirrored); mirrored.name = 'ground in the lake'; G.scene.add(mirrored);
   const water = createWater(G, maps, shared, horizon), marks = createMarks(G, shared, water.splash);
   land.mesh.onBeforeRender = (r, s, cam) => { const p = cam.position; mat.userData.ground.value.y = p.y < G.terrain.waterHeightAt(p.x, p.z) ? 1 : 0; };
@@ -36,12 +36,12 @@ export function create(G) {
   }
   applyQuality(); G.events.on('quality', applyQuality); G.events.on('tree:fall', () => { felled = true; });
   /** Colours follow the season uniforms by themselves; what changes here is the shade: bare birches, and trees that fell since. */
-  function setSeason() { if (felled) { maps.setTrees(trees); felled = false; } sun.invalidate(true); }
+  function setSeason() { if (felled) { maps.setTrees(trees); water.setTrees(trees); felled = false; } sun.invalidate(true); }
   G.events.on('season', setSeason);
 
   return {
     update(dt) {
-      if (!trees && G.veg?.trees?.length) { trees = G.veg.trees; maps.setTrees(trees); sun.invalidate(true); }
+      if (!trees && G.veg?.trees?.length) { trees = G.veg.trees; maps.setTrees(trees); water.setTrees(trees); sun.invalidate(true); }
       if (G.booted) while (refine() && G.params.has('manual'));      // stills want the finished textures at once
       sun.update(dt); water.update(dt); marks.update();
     },

@@ -17,7 +17,7 @@ export const type = {
   setup(a) { a.alone = true; a.trapT = 6; },
   tick(a, dt) { a.trapT -= dt; },
   /** One trap on the way that a charging moose would come, then a few steps back from it. */
-  *chore(a) { const P = a.H.G.player; if (a.dist < 24 || a.dist > 75 || P.locked || !spare(a)) return; a.face = 'player'; yield* hold(0.3); yield* lay(a, 1.5); const y = yawTo(P.pos.x, P.pos.z, a.pos.x, a.pos.z); a.setGoal(a.pos.x + fwdX(y) * 7, a.pos.z + fwdZ(y) * 7, 2.6, 0.5); yield* hold(2, () => a.arrived); a.goal = null; },
+  *chore(a) { const P = a.H.G.player; if (a.dist < 24 || a.dist > 75 || a.H.engaged() || !spare(a)) return; a.face = 'player'; yield* hold(0.3); yield* lay(a, 1.5); const y = yawTo(P.pos.x, P.pos.z, a.pos.x, a.pos.z); a.setGoal(a.pos.x + fwdX(y) * 7, a.pos.z + fwdZ(y) * 7, 2.6, 0.5); yield* hold(2, () => a.arrived); a.goal = null; },
   *calm(a) {
     const { H } = a, G = H.G, P = G.player, R = G.rng; let note = 4, warm = 0;
     for (;;) {

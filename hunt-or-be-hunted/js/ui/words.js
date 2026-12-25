@@ -17,14 +17,14 @@ export const landing = (k) => LAND[k] ?? `Into a ${String(k).replace(/([A-Z])/g,
 const KEYS = {
   mouse: { attack: '#mouseL', sniff: '#mouseR', use: 'E', kick: 'F', sneak: 'C', sprint: 'Shift', bellow: 'Q', jump: 'Space', map: 'M', pause: 'Esc', look: '#mouse', move: 'WASD', side: 'A D', photo: 'V' },
   pad: { attack: 'RT', sniff: 'LT', use: 'X', kick: 'LB', sneak: 'B', sprint: 'L3', bellow: 'Y', jump: 'A', map: 'View', pause: 'Menu', look: 'RS', move: 'LS', side: 'LS', photo: '#dpad' },
-  touch: { attack: '#rack', sniff: '#nose', use: '#hoof', kick: '#kick', sneak: '#sneak', bellow: '#bellow', look: '#eye', move: '#hoof', sprint: '#hoof', side: '#hoof', photo: '#camera' },
+  touch: { attack: '#rack', sniff: '#nose', use: '#hoof', kick: '#kick', sneak: '#sneak', bellow: '#bellow', look: '#eye', move: '#hoof', jump: '#hoof', sprint: '#hoof', side: '#hoof', photo: '#camera' },
 };
 /** A small keycap: letter, mouse with the right button filled, pad button or touch icon. */
 export function keycap(action, device) {
   const v = (KEYS[device] || KEYS.mouse)[action]; if (!v) return null; return v[0] === '#' ? el('span.key.glyph', icon(v.slice(1))) : el('span.key' + (v.length > 2 ? '.wide' : ''), v);
 }
 /** Which control each hint is about. */
-export const HINT_KEY = { look: 'look', move: 'move', charge: 'attack', toss: 'attack', sniff: 'sniff', sneak: 'sneak', kick: 'kick', sprint: 'sprint', bellow: 'bellow', rival: 'bellow', eat: 'use', selfie: 'photo', lock: 'attack', dance: 'side', tree: null, home: null };
+export const HINT_KEY = { look: 'look', move: 'move', charge: 'attack', toss: 'attack', sniff: 'sniff', sneak: 'sneak', kick: 'kick', sprint: 'sprint', bellow: 'bellow', eat: 'use', selfie: 'photo', dance: 'side', tree: null, home: null };
 
 /** Fixed-width digits, so a running number does not wobble. */
 export function counter(cls = '') {

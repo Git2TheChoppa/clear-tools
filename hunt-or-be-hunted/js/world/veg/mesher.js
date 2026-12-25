@@ -82,7 +82,7 @@ export class Mesher {
     this.n++;
   }
   /** Round tube through pts with radii rr. Bark repeats `rep` times round it (0 = as often as fits), v0 = metres of bark already used. flare = root swelling. */
-  tube(pts, rr, sides, kind, { rep = 0, v0 = 0, flare = 0, lobes = 5, bw0 = 0, bw1 = 0, ao0 = 1, ao1 = 1, twist = 0, jag = null } = {}) {
+  tube(pts, rr, sides, kind, { rep = 0, v0 = 0, flare = 0, lobes = 5, bw0 = 0, bw1 = 0, ao0 = 1, ao1 = 1, ao = null, twist = 0, jag = null } = {}) {
     const tile = BARK_TILE[kind] || 0.5;
     if (!rep) rep = Math.max(1, Math.min(7, Math.round((TAU * rr[0]) / tile)));
     let up = Math.abs(pts[1][1] - pts[0][1]) > 0.7 * V.len(add(pts[1], pts[0], -1)) ? [1, 0, 0] : [0, 1, 0], v = v0 / (2 * tile);
@@ -106,7 +106,7 @@ export class Mesher {
         if (jag && i === m - 1) p = add(p, t, jag[s % sides]);
         ring.push([p, n, ((s / sides) * rep) / 8, v / 32]);
       }
-      rings.push([ring, lerp(ao0, ao1, f), lerp(bw0, bw1, f)]);
+      rings.push([ring, ao ? ao[i] : lerp(ao0, ao1, f), lerp(bw0, bw1, f)]);
     }
     for (let i = 0; i < m - 1; i++)
       for (let s = 0; s < sides; s++) {

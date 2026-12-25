@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { clamp, smooth } from '../core/math.js';
 import { noiseTexture } from '../render/noisetex.js';
+import { groundShade } from '../actors/shade.js';
 import { buildAtlas } from './veg/atlas.js';
 import { buildBark } from './veg/bark.js';
 import { Mesher } from './veg/mesher.js';
@@ -104,20 +105,28 @@ export async function create(G) {
     equip();
   });
 
-  // Fit all draw lists to whichever camera is about to render. Mirrors (which leave layer 0 out) only show the far trees, and those need no list.
+  groundShade(G).add((ball) => {
+    forest.ground(ball, view);
+    things.ground(ball, view);
+  });
+  // Fit all draw lists to whichever camera is about to render, before anybody else asks what it sees. Mirrors (which leave layer 0 out) only show the
+  // far trees, and those need no list.
   const before = G.scene.onBeforeRender;
   G.scene.onBeforeRender = (r, s, cam, rt) => {
+    if (cam.layers.isEnabled(0)) fit(cam);
     before?.call(G.scene, r, s, cam, rt);
-    if (!cam.layers.isEnabled(0)) return;
+  };
+  function fit(cam) {
     tex.uVegCam.value.setFromMatrixPosition(cam.matrixWorld).w = G.env?.night || 0;
     const moved = view.look(cam, rebuilt);
+    forest.blend(cam !== G.camera);
     rebuilt = false;
     if (moved || forest.dirty) forest.fit(view);
     if (moved || things.dirty || cover.more) things.fit(view);
     if (moved) grass.fit(view);
     forest.shade(cam);
     things.shade(cam);
-  };
+  }
 
   // ---- hiding ---- a 4 m grid of how much evergreen and leafy stuff is around
   const N = 260, green = new Float32Array(N * N), leafy = new Float32Array(N * N);
@@ -148,7 +157,10 @@ export async function create(G) {
       sun.fresh = true;
       cover.update();
       forest.update();
+      grass.rise(G.dt || 0);
     },
+    /** Something heavy lies here: the grass goes down and stands up again later. */
+    press: (x, z, r, secs) => grass.press(x, z, r, secs),
     /** s = 0 autumn, 1 winter, 2 spring, 3 summer. Leaves, food and hiding places follow. */
     setSeason(s) {
       if (impostors.bare !== (s === 1)) impostors.bake(s === 1);

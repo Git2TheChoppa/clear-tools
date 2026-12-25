@@ -2,14 +2,16 @@
 import { clamp, lerp, yawTo, dist2, fwdX, fwdZ } from '../../core/math.js';
 import { LAKE } from '../../world/layout.js';
 import { hold, walkTo, scan, turnTo, trunk, isTree } from './moves.js';
+import { station } from './rack.js';
 
 /** Default life. Leaders wander and stop for things to do; the rest of the party follows. */
 export function* stroll(a) {
-  const { H } = a, G = H.G, R = G.rng; if (a.errand === 'brush') { a.errand = null; yield* brush(a); }
+  const { H } = a, G = H.G, R = G.rng; if (a.rack?.broken) a.pin = a.rack = null; if (a.rack?.up) { yield* hold(R.range(0.1, 0.9)); a.alarm(true); return; }     // word gets round
+  if (a.errand === 'brush') { a.errand = null; yield* brush(a); }
   if (a.trip) yield* outing(a);
-  let next = R.range(3, 10); const cue = () => a.errand;
+  let next = R.range(3, 10); const cue = () => a.errand || a.rack?.up;
   for (;;) {
-    if (cue()) return; const lead = H.leader(a); if (lead) { yield* follow(a, lead); continue; }
+    yield; if (cue()) return; const lead = H.leader(a); if (lead) { yield* follow(a, lead); continue; }
     const pal = H.pal(a); if (pal) { const d = dist2(pal.pos.x, pal.pos.z, a.pos.x, a.pos.z); if (d < 7) H.join(a, pal); else yield* walkTo(a, pal.pos.x, pal.pos.z, a.dist < 90 ? 2 : 5, { near: 4, max: 4, stop: cue }); continue; }
     if (a.squad === 9 && !a.announced && a.dist < 95) { a.announced = true; H.speech.line(a, 'backup', 'shout'); }
     // Where nobody can see it they get a move on. The dawdling is for the audience.
@@ -28,8 +30,9 @@ function wayToYou(a) {
 }
 /** Walk a step behind somebody's shoulder. When they stop for something, join in. */
 function* follow(a, lead) {
-  const { H } = a, R = H.G.rng, side = a.side; for (let t = 0; t < 6 && H.leader(a) === lead;) {
-    if (a.errand) return; const s = lead.pastime; if (s && lead.act && dist2(a.pos.x, a.pos.z, lead.pos.x, lead.pos.z) < 6) { yield* alongside(a, lead, s); continue; }
+  const { H } = a, R = H.G.rng, side = a.side; for (let t = 0, say = R.range(1, 25); t < 6 && H.leader(a) === lead;) {
+    if (a.errand || a.rack?.up) return; if (a.pin) { station(a, lead, lead.yaw, a.dist > 110 ? 7 : 3.4); if ((say -= H.G.dt) < 0) { say = R.range(20, 40); H.speech.line(a, 'league', 'talk'); } yield; continue; }
+    const s = lead.pastime; if (s && lead.act && dist2(a.pos.x, a.pos.z, lead.pos.x, lead.pos.z) < 6) { yield* alongside(a, lead, s); continue; }
     const x = lead.pos.x - fwdX(lead.yaw) * 1.5 - fwdZ(lead.yaw) * 1.3 * side, z = lead.pos.z - fwdZ(lead.yaw) * 1.5 + fwdX(lead.yaw) * 1.3 * side, d = dist2(a.pos.x, a.pos.z, x, z); if (d > 0.9) a.setGoal(x, z, clamp(lead.speed + (d - 1) * 0.5, 0.8, a.dist > 110 ? 7 : 3.4), 0.6); else a.goal = null; t += yield;
   } a.goal = null;
 }
@@ -37,6 +40,7 @@ function* follow(a, lead) {
 // ---------- pastimes ----------
 /** What this person might stop for right here: [name, weight]. */
 function menu(a) {
+  if (a.pin) return [['look', 3], ['map', 3], ['mutter', 3], ['phone', 1]];
   const { H } = a, G = H.G, two = H.party(a).length > 1, tree = trunk(G, a.pos.x, a.pos.z, 9), shore = Math.abs(G.terrain.waterDepthAt(a.pos.x + (LAKE.x - a.pos.x) * 0.06, a.pos.z + (LAKE.z - a.pos.z) * 0.06)) > 0; const m = a.type.menu || [['look', 3], ['phone', 2], ['drink', 1.5], ['map', 1.5], ['mutter', 3], ['boot', 1]];
   const out = m.slice(); if (tree) out.push(['pee', a.type.menu ? 0.5 : 1.6], ['nap', two ? 0 : 0.5]); if (two) out.push(['map', 3], ['argue', 3], ['photo', 2.5], ['coffee', 1.2]); if (shore) out.push(['fish', 1.5]); if (seat(a)) out.push(['rest', 3]); if (!a.fished && H.nav.docked() && dist2(a.pos.x, a.pos.z, H.nav.GATE.x, H.nav.GATE.z) < 40 && !H.people.some((q) => H.nav.onDock(q.pos.x, q.pos.z))) out.push(['dock', 5]); return out;
 }

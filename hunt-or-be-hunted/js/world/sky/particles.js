@@ -186,6 +186,7 @@ void main() {
     vec3 q = p - uSunDir.xyz * dot(p, uSunDir.xyz);
     float beam = smoothstep(0.1, 0.7, sin(q.x * 1.3 + sin(q.z * 0.7) * 2.0) * sin(q.z * 1.1 + q.y * 1.7) + 0.3);
     c = lit(rd, 1.4) * vec3(1.0, 0.95, 0.82) * (0.25 + 0.9 * beam);
+    a *= smoothstep(0.28, 0.02, rd.y); // against the open sky they would look like dirt on the lens
   } else if (k < 1.5)
     c = lit(rd, 1.1) * vec3(0.55, 0.5, 0.42);
   else if (k < 2.5)

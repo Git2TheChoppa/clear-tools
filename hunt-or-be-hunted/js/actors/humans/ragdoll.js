@@ -26,7 +26,8 @@ export class Rag {
   sense(dt, G) {
     const b = this.body, c = b.com; this.t += dt; if (dt > 1e-4) { v1.set(c.x, c.y, c.z).sub(this.last).divideScalar(dt); if (v1.length() < 80) this.vel.lerp(v1, 1 - Math.exp(-dt * 30)); this.last.set(c.x, c.y, c.z); this.speed = this.vel.length(); }
     let low = 1e9; for (let i = 0; i < 15; i++) { this.floor[i] = G.terrain.heightAt(b.p[i * 3], b.p[i * 3 + 2]); low = min(low, b.p[i * 3 + 1] - this.floor[i]); } const up = low > 0.2 && this.speed > 1.2 && !b.stuck; this.air = damp(this.air, up ? 1 : 0, up ? 5 : 14, dt); if (!up && !this.landed && low < 0.16) this.bump(this.speed);
-    this.gaze = damp(this.gaze, up || b.stuck || this.wet ? 1 : 0, 9, dt); this.wet = b.inWater > 0.05 || G.terrain.waterHeightAt(c.x, c.z) > c.y - 0.05; this.hurt = max(0, this.hurt - dt * 1.1); this.rest = this.speed < 0.45 && !up ? this.rest + dt : 0;
+    this.gaze = damp(this.gaze, up || b.stuck || this.wet ? 1 : 0, 9, dt); this.wet = b.inWater > 0.05 || G.terrain.waterHeightAt(c.x, c.z) > c.y - 0.05; if (b.settled && b.inWater > 0.9) { b.settled = false; b.still = 0; } // floating up is slow enough to pass for lying still
+    this.hurt = max(0, this.hurt - dt * 1.1); this.rest = this.speed < 0.45 && !up ? this.rest + dt : 0;
     this.flag = damp(this.flag, this.rest > 0.9 && !this.wet && !b.stuck && deepGrass(G, c.x, c.z) > 0.3 ? 1 : 0, 3.5, dt);
     this.life = damp(this.life, b.stuck ? 0.42 : this.wet ? 0.6 : up ? (this.landed ? 0.5 : 0.92) : 0, up ? 7 : 5, dt);
   }
@@ -37,9 +38,15 @@ export class Rag {
     this.glance.copy(aim).multiplyScalar(off); axis.copy(aim).multiplyScalar(min(off, neck / 0.7, neck + 0.55)); if (!photo) axis.copy(this.turn.lerp(axis, 1 - Math.exp(-dt * (this.t < 0.2 ? 45 : 14))));
     this.glance.sub(axis).clampLength(0, 0.45); const far = axis.length(); if (far > 1e-4) axis.divideScalar(far); else axis.copy(XA); return far;
   }
+  /** A photo is a still. Nobody can tell that he was half a roll further round, and a face is worth more than a backpack. */
+  show(look) {
+    const q = this.pt; axis.copy(q[CHEST]).sub(q[HIPS]).normalize(); v2.set(0, 0, -1).applyQuaternion(frame(v1.copy(q[4]).sub(q[3]), axis, q1)); v3.copy(look).sub(q[CHEST]); v3.addScaledVector(axis, -v3.dot(axis));
+    const off = Math.atan2(v1.crossVectors(v2, v3).dot(axis), v2.dot(v3)), more = Math.abs(off) - 0.7; if (more <= 0) return;
+    q1.setFromAxisAngle(axis, Math.sign(off) * more); v1.copy(q[HIPS]); for (const p of q) p.sub(v1).applyQuaternion(q1).add(v1);
+  }
   /** Fill the pose. org = world position of the person's origin, c = channels for the face and fingers, look = whoever is watching, in the person's space. photo: the shutter does not wait for the head to come round. */
   solve(dt, P, c, org, scale, look, still, photo) {
-    const p = this.body.p, q = this.pt, t = this.t, k = 1 / scale; for (let i = 0; i < 15; i++) q[i].set((p[i * 3] - org.x) * k, (p[i * 3 + 1] - org.y) * k, (p[i * 3 + 2] - org.z) * k);
+    const p = this.body.p, q = this.pt, t = this.t, k = 1 / scale; for (let i = 0; i < 15; i++) q[i].set((p[i * 3] - org.x) * k, (p[i * 3 + 1] - org.y) * k, (p[i * 3 + 2] - org.z) * k); if (photo && this.air > 0.5) this.show(look);
     // trunk
     const mid = v1.copy(q[3]).add(q[4]).multiplyScalar(0.5); frame(v2.copy(q[10]).sub(q[9]), v3.copy(q[CHEST]).sub(q[HIPS]), qh); frame(v2.copy(q[4]).sub(q[3]), v3.copy(mid).sub(q[HIPS]), qc);
     // thighs in front curl the back, legs behind arch it
@@ -55,11 +62,11 @@ export class Rag {
     P.shoulders(c.shL, c.shR, 0, 0);
     for (const s of ['L', 'R']) {
       const j = S[s], g = P.hand[s], side = j.k, sh = P.p[B['arm' + s]]; g.p.copy(q[j.hand]); v2.copy(q[j.hand]).sub(q[j.sho]).normalize(); v3.copy(q[j.elb]).sub(q[j.sho]); v3.addScaledVector(v2, -v3.dot(v2)); // how far, and which way, the elbow sticks out
-      v4.set(side * 0.35, -0.2, 1).applyQuaternion(qc).multiplyScalar(0.035).add(v3); g.pole.copy(this.pole[s].lerp(v4, 1 - Math.exp(-dt * 16)));
+      v4.set(side * 0.35, -0.2, 1).applyQuaternion(qc).multiplyScalar(0.035).add(v3); g.pole.copy(photo ? v4 : this.pole[s].lerp(v4, 1 - Math.exp(-dt * 16)));
       if (w > 0.02) { const f = beat + (s === 'L' ? 0 : 2.1 + this.seed), wild = smooth(0.1, 0.7, t); FLAIL.E = lerp(2.35, (this.wet ? 1.7 : 2.05) + 0.7 * sin(f), wild); FLAIL.A = 1.15 + 0.5 * wild * cos(f); FLAIL.B = 0.3 + 0.25 * sin(f * 1.3 + 1); P.armGoal(s, FLAIL.E, FLAIL.A, 0.3, FLAIL.B, 0.4, 0.3 * sin(f + 1), 0, this.goal); g.p.lerp(this.goal.p, w); g.p.y = max(g.p.y, (this.floor[j.hand] - org.y) * k + 0.05); g.pole.normalize().lerp(this.goal.pole, w); }
       v2.copy(g.p).sub(sh); const L = v2.length(), most = (P.len.ua + P.len.fa) * 0.985; if (L > most) g.p.copy(sh).addScaledVector(v2, most / L);
       // the hand lags behind the forearm
-      v3.copy(g.p).sub(sh).normalize().addScaledVector(g.pole, -0.5 / max(0.05, g.pole.length())).normalize(); if (this.trail[s].lengthSq() < 0.01) this.trail[s].copy(v3); this.trail[s].lerp(v3, 1 - Math.exp(-dt * 13)); v3.copy(this.trail[s]).normalize(); v4.copy(g.pole).negate(); const palm = v2.crossVectors(v4, v3).multiplyScalar(side); if (palm.lengthSq() < 1e-6) palm.set(-side, 0, 0).applyQuaternion(qc); handQuat(s, v3, palm, g.q);
+      v3.copy(g.p).sub(sh).normalize().addScaledVector(g.pole, -0.5 / max(0.05, g.pole.length())).normalize(); if (!photo) { if (this.trail[s].lengthSq() < 0.01) this.trail[s].copy(v3); this.trail[s].lerp(v3, 1 - Math.exp(-dt * 13)); v3.copy(this.trail[s]).normalize(); } v4.copy(g.pole).negate(); const palm = v2.crossVectors(v4, v3).multiplyScalar(side); if (palm.lengthSq() < 1e-6) palm.set(-side, 0, 0).applyQuaternion(qc); handQuat(s, v3, palm, g.q);
     }
     // In grass that closes over him something has to stick out: a boot, or an arm if he lies on his face.
     this.wave = 0; let boot = null; if (this.flag > 0.01) { if (v1.set(0, 0, -1).applyQuaternion(qc).y > -0.3) boot = q[9].y - q[10].y + (this.seed - 0.5) * 0.08 > 0 ? 'L' : 'R'; else this.wave = this.flag; }

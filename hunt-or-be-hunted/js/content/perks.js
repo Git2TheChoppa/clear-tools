@@ -33,7 +33,7 @@ export const PERKS = [
   // --- legendary ---
   { id: 'doom', name: 'Bellow of Doom', rarity: 'legendary', max: 1, flag: ['doom'], desc: 'It is a love song. They do not hear it that way.', effect: 'Bellowing makes nearby hunters drop their guns and run' },
   { id: 'return', name: 'Return to Sender', rarity: 'legendary', max: 1, flag: ['deflect', 'returnFire'], desc: 'Paddle-shaped antlers. Do the math.', effect: 'Bullets bounce off your lowered rack, straight back' },
-  { id: 'wreck', name: 'No Brakes', rarity: 'legendary', max: 1, mul: { chargeSpeed: 1.25, launch: 1.2, chargeTime: 1.2 }, desc: 'Recalled in eleven provinces.', effect: 'Charge 25% faster, launch 20% harder' },
+  { id: 'wreck', name: 'No Brakes', rarity: 'legendary', max: 1, mul: { chargeSpeed: 1.25, launch: 1.2, chargeTime: 1.2 }, desc: 'Recalled in all ten provinces.', effect: 'Charge 25% faster, launch 20% harder' },
   { id: 'moon', name: 'Moon Shot', rarity: 'legendary', max: 1, mul: { launch: 1.35 }, flag: ['moon'], desc: 'The airport has asked you to file a flight plan.', effect: '+35% launch. They hang there a while' },
   { id: 'chiro', name: 'The Chiropractor', rarity: 'legendary', max: 1, mul: { launch: 1.2, toss: 1.3, reach: 1.15 }, desc: 'No appointment needed. Returning patients: Gary.', effect: '+20% launch, +30% perfect toss, wider charge' },
   { id: 'rumour', name: 'Just a Rumour', rarity: 'legendary', max: 1, mul: { stealth: 0.6, quiet: 0.5 }, desc: 'Several people have seen you. None of them are sure.', effect: '40% harder to spot, half as loud' },

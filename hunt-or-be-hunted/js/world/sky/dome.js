@@ -47,7 +47,7 @@ uniform vec4 uTwilight; // tint of the high sky when the sun is down (ozone blue
 uniform vec4 uGalaxy, uGalCore; // pole of the Milky Way, its bright centre
 uniform vec4 uIce, uMack; // light on the ice cloud / mackerel sheet, amount
 uniform vec4 uHighAmb, uHighPos; // skylight on both, drift xy of each
-uniform vec4 uLitA, uLitB, uLowAmb;
+uniform vec4 uLitA, uLitB, uLowAmb; // light on the low cloud, skylight on it, 1 for heaps and 0 for a layer
 uniform vec4 uShift; // xz slide per unit slope for both maps
 uniform vec4 uClear; // extinction exponents of distant cloud, low cloud present
 uniform vec4 uDeck; // height of the low cloud, its drift xy, how far (rad) the edges are frayed
@@ -66,6 +66,13 @@ vec3 galaxy(vec3 d) {
         rift = smoothstep(0.50, 0.74, n.a * 0.5 + m.b * 0.5 + 0.13 * exp(-b * b * 300.0)) * exp(-b * b * 45.0);
   float g = (band + bulge) * (0.35 + 0.8 * n.b + 0.7 * (m.a - 0.4)) * (1.0 - 0.86 * rift);
   return max(g, 0.0) * mix(vec3(0.66, 0.78, 1.0), vec3(1.0, 0.86, 0.72), clamp(bulge * 1.1, 0.0, 1.0));
+}
+// The cloud maps are coarser than the screen. Read with straight interpolation their edges would run in steps, so this one is curved.
+vec4 cloudMap(sampler2D t, vec2 uv) {
+  vec2 n = vec2(textureSize(t, 0)), p = uv * n - 0.5, i = floor(p), f = p - i, g = 1.0 - f, a = g * g * g / 6.0, d = f * f * f / 6.0,
+       b = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), c = 1.0 - a - b - d, l = a + b, h = c + d, u = (i + b / l - 0.5) / n, v = (i + d / h + 1.5) / n;
+  return (textureLod(t, u, 0.0) * l.x + textureLod(t, vec2(v.x, u.y), 0.0) * h.x) * l.y +
+    (textureLod(t, vec2(u.x, v.y), 0.0) * l.x + textureLod(t, v, 0.0) * h.x) * h.y;
 }
 vec4 moonDisc(vec3 d) {
   float k = dot(d, uMoon.xyz);
@@ -145,23 +152,26 @@ void main() {
   if (uClear.w > 0.0) {
     // the maps are coarse, so frayed edges and small billows are folded in here, laid out so that they look the same in every direction
     vec2 o = d.xz / (1.0 + y) + uDeck.yz / (uDeck.x * 2.0);
-    vec4 n1 = texture2D(tSheet, o * 1.7), n2 = texture2D(tSheet, o * 4.7 + 0.31);
-    vec2 w = n1.ba - 0.5 + (n2.ba - 0.5) * 0.55, e = d.xz + w * uDeck.w * min(1.0, y * 4.0);
-    vec4 a = texture2D(tCloudA, skyUV(normalize(vec3(e + uShift.xy * y, y).xzy))),
-         b = texture2D(tCloudB, skyUV(normalize(vec3(e + uShift.zw * y, y).xzy)));
+    vec4 n1 = texture2D(tSheet, o * 1.7), n2 = texture2D(tSheet, o * 4.7 + 0.31), n3 = texture2D(tSheet, o * 13.0 + 0.6);
+    vec2 w = n1.ba - 0.5 + (n2.ba - 0.5) * 0.55 + (n3.ba - 0.5) * 0.34 * uLowAmb.w, e = d.xz + w * uDeck.w * min(1.0, y * 4.0);
+    vec4 a = cloudMap(tCloudA, skyUV(normalize(vec3(e + uShift.xy * y, y).xzy))),
+         b = cloudMap(tCloudB, skyUV(normalize(vec3(e + uShift.zw * y, y).xzy)));
     vec2 la = a.rg * a.rg, lb = b.rg * b.rg;
     vec3 q = mix(uLitA.rgb * la.r * 4.0 + uLowAmb.rgb * la.g, uLitB.rgb * lb.r * 4.0 + uLowAmb.rgb * lb.g, uSun.w);
     vec2 m = mix(a.ba, b.ba, uSun.w);
+    // they blur every outline as well: firm it up around the heaps, light and cover together
+    float firm = mix(m.y, smoothstep(0.1, 0.72, m.y + (n3.b - 0.5) * 2.4 * m.y * (1.0 - m.y)), uLowAmb.w);
+    q *= firm / max(m.y, 0.01);
+    m.y = firm;
     q *= 1.0 + ((n1.b - 0.5) * 0.35 + (n2.b - 0.5) * 0.45) * smoothstep(0.03, 0.2, y);
     float relief = 1.0;
     if (uGain.y > 0.01) {
       vec2 p = d.xz * shell(y, uDeck.x) + uDeck.yz;
       float roll = texture2D(tSheet, p / 17000.0 + 0.2).a, rag = texture2D(tSheet, p / 5200.0 + 0.6).b,
             bit = texture2D(tSheet, p.yx / 1900.0).b;
-      relief = mix(1.0,
-        pow(clamp(0.58 + 1.5 * (roll - 0.42) + 1.1 * (rag - 0.5) + 0.5 * (bit - 0.5) * smoothstep(0.1, 0.4, y), 0.34, 1.5),
-          1.0 + 0.5 * uVeil.y),
-        uGain.y * smoothstep(0.03, 0.2, y));
+      // a soft bright ceiling, unless there is thunder about
+      float lump = 1.5 * (roll - 0.42) + 1.1 * (rag - 0.5) + 0.5 * (bit - 0.5) * smoothstep(0.1, 0.4, y);
+      relief = mix(1.0, pow(clamp(mix(0.88 + 0.4 * lump, 0.58 + lump, uVeil.y), 0.34, 1.5), 1.0 + 0.5 * uVeil.y), uGain.y * smoothstep(0.03, 0.2, y));
       relief *= 1.0 - 0.52 * uVeil.y * smoothstep(0.0, 0.42, y);
       q *= relief;
     }

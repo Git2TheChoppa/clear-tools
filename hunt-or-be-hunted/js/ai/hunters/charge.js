@@ -48,7 +48,7 @@ export function createPanic(H) {
       const f = H.friendOf(a, 8); if (!f) return void (yield* REACT.cower(a)); H.speech.line(a, 'hide', 'panic'); f.turnTo = a; for (let t = 0; t < 2.6 && !passed(a);) { const y = yawTo(P.pos.x, P.pos.z, f.pos.x, f.pos.z); a.setGoal(f.pos.x + fwdX(y) * 1, f.pos.z + fwdZ(y) * 1, 5, 0.35); if (a.arrived) { a.act = 'cower'; a.face = 'player'; } t += yield; if (!f.alive) break; } a.act = null; a.goal = null; yield* hold(0.5);
     },
     /** Already lined up: one from the hip before the antlers arrive. */
-    *snap(a) { a.face = 'player'; a.act = 'aim'; yield* hold(0.12); if (a.armed && P.alive && a.sight > 0.1) H.guns.fire(a, { hit: H.guns.quiet ? false : G.rng.chance(H.guns.chance(a) * 0.75) }); a.act = 'shoot'; yield* hold(0.3); a.act = 'freeze'; yield* hold(2, () => passed(a)); },
+    *snap(a) { a.face = 'player'; a.act = 'aim'; yield* hold(0.12); if (a.armed && !a.empty && P.alive && a.sight > 0.1) H.guns.fire(a, { hit: H.guns.quiet ? false : G.rng.chance(H.guns.chance(a) * 0.75) }); a.act = 'shoot'; yield* hold(0.3); a.act = 'freeze'; yield* hold(2, () => passed(a)); },
     /** Stands his ground and keeps doing what he was doing. */
     *hold(a) { a.go('alarm'); yield; },
     /** End of the dock. Water, water, moose. */
@@ -62,8 +62,8 @@ export function createPanic(H) {
   const refuge = (a) => trunk(G, a.pos.x, a.pos.z, 6.5, (t) => t.r < 0.45 && t.h > 5 && dist2(t.x, t.z, P.pos.x, P.pos.z) > a.dist - 1);
 
   function choose(a) {
-    if (H.nav.cornered(a.pos.x, a.pos.z)) return 'corner';
-    const T = a.type, c = H.charge, w = { ...(T.react || { freeze: 3, run: 3, climb: 1.4, throw: 1.2, big: 1.2, hide: 2, cower: 1, dive: 0.6 }) }; const shot = a.lastAim > 0.45 && a.armed && G.time - a.aimedT < 0.6;
+    if (H.nav.cornered(a.pos.x, a.pos.z)) return 'corner'; if (a.pin && !a.rack?.broken) return 'freeze';
+    const T = a.type, c = H.charge, w = { ...(T.react || { freeze: 3, run: 3, climb: 1.4, throw: 1.2, big: 1.2, hide: 2, cower: 1, dive: 0.6 }) }; const shot = a.lastAim > 0.45 && a.armed && !a.empty && G.time - a.aimedT < 0.6;
     if (shot) w.snap = (T.snap ?? 3) * (a.nerve > 0.4 ? 2 : 1); if (!a.armed) w.throw = 0; if (!H.friendOf(a, 8)) w.hide = 0; if (a.dist < 11 || !refuge(a)) w.climb = 0; if (dodged || (c.power > 0.9 && a.dist < 13) || H.list.some((q) => q !== a && q.dodging === c.id)) w.dive = w.climb = 0; if (a.lastReact) w[a.lastReact] *= 0.3;
     const pick = G.rng.weighted(Object.entries(w).filter((e) => e[1] > 0), (e) => e[1]); return pick ? pick[0] : 'freeze';
   }

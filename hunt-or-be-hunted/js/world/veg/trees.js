@@ -46,7 +46,7 @@ function stem(
   for (let i = 1; i <= rows; i++) list.push(lerp(from, lowTop, i / rows));
   const sides = [16, 8, 5][lod], jags = jag ? Array.from({ length: sides }, () => r.range(-0.25, 0.75) * (0.3 + rad)) : null;
   M.ex = moss;
-  let ring = M.tube(list.map(pos), list.map(radius), sides, kind, { flare: rad > 0.05 ? flare : 0, ao0: 0.45, ao1: 1, jag: lod || cut < 1 ? jags : null });
+  let ring = M.tube(list.map(pos), list.map(radius), sides, kind, { flare: rad > 0.05 ? flare : 0, ao: list.map((y) => 1 - 0.32 * Math.exp(-Math.max(y, 0) * 0.35) - 0.36 * Math.exp(-Math.max(y, 0) * 4)), jag: lod || cut < 1 ? jags : null });
   if (lod === 0 && cut >= 1) {
     const up = [0.45, 0.6, 0.76, 0.9, 0.995].map((t) => t * H);
     ring = M.tube(up.map(pos), up.map(radius), 8, kind, { v0: up[0] });
@@ -55,7 +55,7 @@ function stem(
   return { pos, radius, ring, y1 };
 }
 /** Bare snapped-off branches on the shaded part of a trunk, some with old man's beard. */
-function deadTwigs(M, r, st, y0, y1, n, lod, { len = 1, kind = BARK.dead, beard = 0.3 } = {}) {
+function deadTwigs(M, r, st, y0, y1, n, lod, { len = 1, kind = BARK.grey, beard = 0.3 } = {}) {
   for (let i = 0; i < n; i++) {
     const y = lerp(y0, y1, Math.pow((i + r.next()) / n, 0.8)), az = r.range(0, TAU), L = len * r.range(0.35, 1.1),
       p = add(st.pos(y), dir(az, 0), st.radius(y) * 0.8), pts = limb(r, p, az, r.range(-0.25, 0.2), L, 2, { droop: r.range(0, 0.5), wob: 0.2 });
@@ -339,7 +339,7 @@ export function broadleaf(
         );
     }
     M.ao = 1;
-    if (high && !lod) deadTwigs(M, r, st, h * 0.12, h * (y0 + 0.04), 5, 0, { len: 0.5, kind: BARK.grey, beard: 0 });
+    if (high && !lod) deadTwigs(M, r, st, h * 0.12, h * (y0 + 0.04), 5, 0, { len: 0.5, beard: 0 });
   }
 }
 
@@ -632,6 +632,13 @@ function grow(M, i, level) {
   M.hue = 0.5;
   return M.end();
 }
+/** Sorts the quads of one model so that its bare wood comes first, and returns that part. */
+function woodFirst(d, { off, n }) {
+  const was = d.slice(off * 32, (off + n) * 32), wood = [], rest = [];
+  for (let q = 0; q < n; q++) (was[q * 32 + 7] < 8 ? wood : rest).push(q);
+  [...wood, ...rest].forEach((q, i) => d.set(was.subarray(q * 32, q * 32 + 32), (off + i) * 32));
+  return { off, n: wood.length };
+}
 /** Builds every tree at the two simpler levels. Returns [{lod: [{off, n} x3], trunk, wide, tall, ...}]: trunk = the bare wood the simplest level starts with,
  *  wide and tall = the half width and height a picture of the tree needs. */
 export function growTrees(M) {
@@ -642,9 +649,7 @@ export function growTrees(M) {
       wide = Math.max(wide, Math.hypot(d[k], d[k + 2]));
       tall = Math.max(tall, d[k + 1]);
     }
-    let wood = 0;
-    while (wood < lod[2].n && d[(lod[2].off + wood) * 32 + 7] < 8) wood++;
-    return { ...t, lod, trunk: { off: lod[2].off, n: wood }, wide: wide * 1.02, tall: tall * 1.02 };
+    return { ...t, lod, trunk: woodFirst(d, lod[2]), wide: wide * 1.02, tall: tall * 1.02 };
   });
 }
 /** Adds the arm's-length level, two thirds of all model data. The low tier never shows it. */

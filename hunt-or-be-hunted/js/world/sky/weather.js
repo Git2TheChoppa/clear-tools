@@ -196,5 +196,7 @@ export function createWeather(G) {
       W.flash = Math.max(W.flash, (0.45 + 0.55 * Math.random()) * lerp(0.4, 1, W.near) * (calm?.matches ? 0.25 : 1));
     }
   };
+  /** How much of the sky today's plan closes at hour t: rain and snow, and the cloud before and after them, 0..1. */
+  W.closed = (t) => precipitation(P, t).veil;
   return W;
 }

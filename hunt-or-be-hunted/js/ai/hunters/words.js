@@ -7,7 +7,7 @@ export const WORDS = {
     // --- before they know ---
     huh: ['What was that?', 'Did you hear that?', 'Hello?', 'Somebody there?', 'That was either a moose or my stomach.', 'Doug? Is that you, Doug?'],
     nothing: ['Just a bush.', 'It was a bush.', 'Squirrel. Big one.', 'Nature. Always doing something.', 'Definitely a bush.'],
-    search: ['He was right here.', 'How do you lose a thousand pounds?', 'Come on out. Nobody is mad.', 'He is the size of a van. Where is he?', 'He went that way. Or that way.'],
+    search: ['He was right here.', 'How do you lose half a ton?', 'Come on out. Nobody is mad.', 'He is the size of a van. Where is he?', 'He went that way. Or that way.'],
     lost: ['Okay. It was a bush.', 'Gone. Like my twenties.', 'We tell nobody about this.', 'Maybe I imagined him.', 'New plan. Lunch.'],
     lostShot: ['It was a bush. I shot at a bush.', 'I am ninety percent sure that was a moose. Eighty.', 'The bush had it coming.'],
     tree: ['Big tree.', 'Nice tree.', 'Weird tree.', 'Is that tree breathing?', 'That tree smells like wet carpet.', 'They do not make trees like this any more.', 'Was that tree here before?', 'That tree needs a vet.', 'Ugly tree.', 'Huh. Fuzzy tree.'],
@@ -20,14 +20,20 @@ export const WORDS = {
     map: ['We are here. No. Here.', 'That blue bit is the lake. Or a stain.', 'It says you are here. How does it know?', 'North is up. So we go up.'],
     fish: ['Worms, eleven dollars. Fish, zero dollars.', 'They know I am here.', 'This is still hunting. It is wet hunting.', 'The fish finder found the fish. The fish left.', 'I told her I was hunting. I told him I was sick.', 'Nothing out here but me and the lake.'],
     bush: ['Got one! A real one!', 'Me and a wild moose. Very wild. Very leafy.', 'He is camouflaged. Look how good he is.'],
+    league: ['Left. Right. Left. Right. Stay in your lane, Ed.', 'Who is breathing on my neck? Thumbs?', 'Are we allowed out here in these shoes?', 'Thirty years, and I have never stood at this end.', 'Do not cross the line. There is always a line.', 'Is anybody else thinking about nachos?', 'Keep the shape. The shape is all we have.'],
     orange: ['Careful. That one is wearing orange.', 'He has the hat. Is he one of ours?'],
     // --- shooting ---
     warn: ['HEY! MOOSE!', 'Over here, big guy!', 'Behind you!', 'Yoo-hoo! Venison!'],
     reload: ['Hang on. HANG ON.', 'Wrong pocket.', 'Time out. TIME OUT.', 'Which way do these go in?', 'One second. One second.'],
+    cold: ['I cannot feel which finger that was.', 'Who makes a gun out of METAL?', 'Come on, fingers. Come on, team.', 'It is frozen. I am frozen. We are all frozen.', 'Mittens. Of course I wore mittens.'],
     fumble: ['Those are breath mints.', 'That is a lip balm.', 'Dropped it. Dropped it.', 'This is a battery.', 'These are for a different gun.'],
     blocked: ['Move! You are in the way!', 'Duck, will you?'],
     wobble: ['He is wobbling! Now! NOW!', 'He looks tired! So am I! Keep going!', 'It is working! Why is it working?', 'He is limping! So is Doug! Keep going!'],
+    bluff: ['BANG!', 'Bang! I said BANG!', 'You are hit! Lie down!', 'Pew! Pew pew!', 'That counts! Everybody saw it!', 'Imagine this is loaded!', 'I could have! I COULD HAVE!', 'Bang. Please.'],
+    stagger: ['Ow. That is one.', 'Still up. Somehow.', 'Was that the good one?'],
     // --- when you come at them ---
+    rack: ['Nobody move.', 'Hold the shape. HOLD THE SHAPE.', 'Is he lining up? Why is he lining up?', 'Do not think about bowling.', 'I have seen this from the other end.', 'Stand still and think thin.', 'We practised this. We did not practise this.'],
+    split: ['SPLIT! SPLIT!', 'THAT WAS A STRIKE!', 'EVERY PIN FOR HIMSELF!', 'I AM THE SPARE! I AM THE SPARE!', 'WHO PUTS US BACK UP?'],
     freeze: ['Oh.', 'Oh no.', 'Stay calm. Stay calm. Stay calm.', 'Okay. Okay. Okay. Okay.', 'Mom?'],
     run: ['AAAAAAAAH!', 'NOPE NOPE NOPE!', 'WHY IS IT SO FAST!', 'NOT THE BACK! NOT THE BACK!', 'HE IS GAINING!', 'I HAVE A DENTIST ON TUESDAY!'],
     dive: ['Ha! Missed!', 'Too slow! Ow.', 'I meant to do that.'],
@@ -58,7 +64,11 @@ export const WORDS = {
     roof: ['I am on the roof. Do not ask.', 'Good view, actually.'],
     swim: ['Cold! COLD!', 'Something touched my leg.', 'There is a fish in my shirt.', 'My phone is in my pocket. My phone is in my POCKET.'],
     watch: ['Are they... dancing?', 'Give them some space.', 'I feel like we should not be here.'],
-    duel: ['There are TWO of them.', 'Five dollars on the ugly one.'],
+    duel: ['There are TWO of them.', 'Five dollars on the ugly one.', 'Nobody shoot. I have money on this.', 'Phone. PHONE. Get the phone.', 'Is that about us? I hope it is not about us.', 'Ten on the one who smells worse.'],
+    settled: ['Pay up, Dennis.', 'Best of three?', 'All of that for a swamp.', 'Good fight. Where did I put my gun?', 'I feel we should clap.'],
+    chased: ['NOT ME! HIM! HIM!', 'CARRY ON! PLEASE CARRY ON!', 'I WAS ONLY WATCHING!', 'IT WENT OFF BY ITSELF!', 'WHY ARE THEY A TEAM NOW!'],
+    bullWitness: ['He threw a MOOSE.', 'That was half a ton. It WAS.', 'They do that to EACH OTHER?', 'I suddenly feel very light.', 'He is out of moose. That leaves us.'],
+    beastWitness: ['Was that an ANIMAL?', 'It is not just us, then.', 'I am telling everybody. Nobody will believe me.'],
     triumph: ['I got him. I GOT HIM.', 'Somebody call my dad!', 'How... how do we carry this?'],
   },
   gary: {
@@ -66,7 +76,9 @@ export const WORDS = {
     tree: ['Hello, tree.', 'You and me both, tree.', 'Even the trees look tired.'], lean: ['Four hundred and twelve dollars, tree.', 'You ever been married, tree?'],
     freeze: ['Oh. Oh no.', 'Hi.', 'Not the sandwich.', 'This again.'], cower: ['Sorry! Sorry. Sorry.', 'It was a gift! The gun was a gift!', 'I am so sorry about this.'], run: ['LINDAAAA!', 'I HAVE A PERMIT! I HAVE A PERMIT!'],
     fumble: ['Dropped it. Classic Gary.', 'That is the mustard.', 'Butterfingers.'], reload: ['Nobody move, please.', 'Sorry. Hang on. Sorry.'], recoil: ['Ow.', 'Wrong shoulder.', 'It kicks. Why does it KICK.'],
+    bluff: ['Bang? Sorry. Bang.', 'This is honestly safer for both of us.', 'I would have missed you anyway.'], stagger: ['Ha! I stretched this morning.', 'I have had practice.'],
     wave: ['Oh, hey.', 'Morning.', 'You look well.', 'Oh. It is you. Hi.'], brace: ['Okay. Go on, then.', 'Lift with your legs.', 'Aim for the lake this time. It is softer.'], please: ['Again? Already?', 'Could we do Thursday instead?'], treed: ['Nobody tell Linda.', 'I brought nothing to eat up here.'],
+    duel: ['Oh, good. He has made a friend.', 'Take your time. Both of you.'], chased: ['SORRY! SORRY! SORRY, BOTH OF YOU!'], bullWitness: ['So that is what it looks like.', 'Same as me. Knees too stiff.'],
     after: ['The sandwich is gone.', 'Linda is going to be so nice about this.', 'That is the other arm, then.', 'Same time tomorrow?', 'My insurance has a loyalty card.'], again: ['THIS SEEMS PERSONALLLL', 'I WAS SAYING SORRYYYY'],
     triumph: ['I did it? I did it. Linda? LINDA!', 'Oh. Oh, I feel terrible.'], witness: ['That is my spot! He took my spot!', 'You get used to it.', 'Bend your knees! BEND YOUR KNEES!'],
   },
@@ -86,11 +98,11 @@ export const WORDS = {
     after: ['She talked to me, you know.', 'I am keeping the horn.', 'It was love. You all saw it.'], lost: ['Come back. I was being vulnerable.'],
   },
   dale: {
-    stagger: ['My HAT.', 'Was that a hug?', 'Dale felt that. A little.'], tickle: ['Cute.', 'That tickles.', 'You done?'], hold: ['COME ON THEN!', 'I EAT SALAD LIKE YOU!'], reload: ['Reloadin.', 'Hold on. Dale has thick fingers.'], huh: ['Dale heard that.'],
+    stagger: ['My HAT.', 'Was that a hug?', 'Dale felt that. A little.'], duel: ['Dale has seen better.', 'Use your LEGS!'], bullWitness: ['Dale takes it back.'], tickle: ['Cute.', 'That tickles.', 'You done?'], hold: ['COME ON THEN!', 'I EAT SALAD LIKE YOU!'], bluff: ['DALE BROUGHT HANDS!', 'COME HERE. DALE JUST WANTS TO TALK.'], reload: ['Reloadin.', 'Hold on. Dale has thick fingers.'], huh: ['Dale heard that.'],
     after: ['Dale flew.', 'Dale would like a minute.', 'Nobody saw that.'], witness: ['Skinny ones go far.', 'He weighed nothing. Look at him go.'], again: ['PUT DALE DOWWWWN'], flee: ['Dale is not running. Dale is leaving.'], triumph: ['And THAT is why you do not skip breakfast.'],
   },
   kyles: {
-    moo: ['Moo.', 'Moo? ...Moo.', 'Moo moo. I am eating grass.', 'Moo. Nice evening. Moo.'], inside: ['Left, Kyle. LEFT.', 'It is so hot in here, Kyle.', 'Something smells like moose, Kyle.'], unzip: ['NOW, KYLE! UNZIP!', 'SURPRISE! Kyle, the zip is stuck. KYLE.'],
+    chased: ['KYLE! THAT ONE IS REAL! KYLE!'], duel: ['Kyle. Kyle. Do not make eye contact.'], moo: ['Moo.', 'Moo? ...Moo.', 'Moo moo. I am eating grass.', 'Moo. Nice evening. Moo.'], inside: ['Left, Kyle. LEFT.', 'It is so hot in here, Kyle.', 'Something smells like moose, Kyle.'], unzip: ['NOW, KYLE! UNZIP!', 'SURPRISE! Kyle, the zipper is stuck. KYLE.'],
     after: ['Kyle?', 'We are not getting the deposit back.', 'Next year I am the front.'], again: ['NOT AGAIN, KYYYYLE'],
   },
   deb: {
@@ -104,7 +116,7 @@ export const WORDS = {
   },
   tracker: {
     track: ['Fresh.', 'Big front left. That is him.', 'Walking. Then thinking. Then walking.', 'He stopped here. He was wondering about something.', 'Thirteen minutes. He dawdles.'], kneel: ['Still warm.', 'Tastes like Tuesday.', 'Willow. Birch. Regret.'], water: ['Took to the water. Clever boy.'],
-    trap: ['And that goes there.', 'Do not tell the county.'], behind: ['Wait. These go behind m-', 'Hold on. These are getting fresher.'], huh: ['Hm.', 'There is that smell.'], after: ['Textbook.', 'I taught him that.'], reload: ['Patience.', 'Steady hands.'], lost: ['He will be back. They circle.'], triumph: ['Hell of an animal.'],
+    trap: ['And that goes there.', 'Do not tell the county.'], bluff: ['I had one bullet. It was for decoration.', 'Words, then.'], behind: ['Wait. These go behind m-', 'Hold on. These are getting fresher.'], huh: ['Hm.', 'There is that smell.'], after: ['Textbook.', 'I taught him that.'], reload: ['Patience.', 'Steady hands.'], lost: ['He will be back. They circle.'], triumph: ['Hell of an animal.'],
   },
   poacher: {
     huh: ['Is that a badge? Tell me that is not a badge.'], after: ['I fell. That is my statement.', 'I was never here. I was up there, mostly.'], reload: ['Shh. Quiet bullets.', 'Come on, come on.'], lost: ['Saw nothing. Shot nothing.'], flee: ['Wrong forest. My mistake.'], witness: ['I do not know that man.', 'I never met him.'],

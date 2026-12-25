@@ -25,11 +25,11 @@ function grammar(who, id = HUNTER_ID[who]) { const v = PAIR.test(who) ? { he: 't
 
 /** What each {word} stands for. c is the day, seen from the person the line is about (c.f, his flight). undefined: the line cannot be used. */
 const WORD = {
-  who: (c) => c.f?.who, m: (c) => (c.f ? Math.round(c.f.m) : undefined), less: (c) => (c.f?.m > 4 ? Math.round(c.f.m) - 2 : undefined), air: (c) => (c.f?.air >= 1.5 ? num(c.f.air) : undefined), time: (c) => (c.f?.at === undefined ? undefined : clock(c.f.at)), job: (c) => { const l = c.f && (W.JOB[c.f.persona] || W.JOB[c.f.id] || W.JOB.rookie); return l && l[hashStr(c.f.who) % l.length]; },
+  who: (c) => c.f?.who, m: (c) => (c.f?.m >= 1.5 ? Math.round(c.f.m) : undefined), less: (c) => (c.f?.m > 4 ? Math.round(c.f.m) - 2 : undefined), rest: (c) => (c.f?.m > 14 ? Math.round(c.f.m) - 9 : undefined), air: (c) => (c.f?.air >= 1.5 ? num(c.f.air) : undefined), time: (c) => (c.f?.at === undefined ? undefined : clock(c.f.at)), job: (c) => { const l = c.f && (W.JOB[c.f.persona] || W.JOB[c.f.id] || W.JOB.rookie); return l && l[hashStr(c.f.who) % l.length]; },
   M: (c) => c.name, n: (c) => plural(c.n), N: (c) => cap(plural(c.n)), combo: (c) => num(c.f?.combo || 0), C: (c) => cap(num(c.f?.combo || 0)), two: (c) => c.two, three: (c) => c.three, elder: (c) => c.elder, his2: (c) => (c.two ? grammar(c.two).his : undefined), all: (c) => (c.names.length > 1 && c.names.length < 7 ? list(c.names) : undefined), first: (c) => c.first, last: (c) => (c.last !== c.first ? c.last : undefined), hit: (c) => c.hit, mate1: (c) => c.mates?.[0], mate2: (c) => c.mates?.[1],
   gth: (c) => nth(c.garyN), garys: (c) => num(c.garys), pins: (c) => num(c.f?.bowled || 0), Fell: (c) => cap(num((c.f?.bowled || 0) + 1)), gcost: (c) => (c.f?.m > 1 ? '$' + (412 / c.f.m).toFixed(2) : undefined), rival: (c) => c.rival, land: (c) => c.place, ownedw: (c) => plural(c.owned), cow: (c) => c.cow, snub: (c) => c.snub, calf: (c) => c.calf, calves: (c) => plural(c.calves), mother: (c) => c.mother, prodigy: (c) => c.prodigy, pro_hit: (c) => c.proHit, goosem: (c) => c.gooseM, robbed: (c) => c.robbed,
   smashed: (c) => plural(c.smashed), Smashed: (c) => cap(plural(c.smashed)), shots: (c) => plural(c.shots), Shots: (c) => cap(plural(c.shots)), hits: (c) => plural(c.hits), Hits: (c) => cap(plural(c.hits)), bonks: (c) => plural(c.bonks), kg: (c) => c.kg, father: (c) => c.father, avenged: (c) => c.avenged, loot: (c) => a(c.loot), total: (c) => c.total, permits: (c) => plural(c.permits), sum: (c) => c.sum || undefined,
-  esc: (c) => c.esc, he3: (c) => (c.esc ? grammar(c.esc).he : undefined), his3: (c) => (c.esc ? grammar(c.esc).his : undefined), escn: (c) => plural(c.escn), Escn: (c) => cap(plural(c.escn)), pic: (c) => c.pic?.name, picm: (c) => (c.pic ? Math.round(c.pic.dist) : undefined), PicHe: (c) => (c.pic ? grammar(c.pic.name).He : undefined), picHis: (c) => (c.pic ? grammar(c.pic.name).his : undefined), headline: (c) => c.headline, total_n: (c) => c.n, total_flights: (c) => c.flights.length, m1: (c) => (c.f?.m1 ? Math.round(c.f.m1) : undefined), total_shots: (c) => c.shots, total_smashed: (c) => c.smashed, total_bonks: (c) => c.bonks, total_plants: (c) => c.plants, total_permits: (c) => c.permits, total_esc: (c) => c.escn, fact: (c) => c.R.pick(FACTS),
+  esc: (c) => c.esc, he3: (c) => (c.esc ? grammar(c.esc).he : undefined), his3: (c) => (c.esc ? grammar(c.esc).his : undefined), escn: (c) => plural(c.escn), Escn: (c) => cap(plural(c.escn)), pic: (c) => c.pic?.name, picm: (c) => (c.pic?.dist >= 1.5 ? Math.round(c.pic.dist) : undefined), PicHe: (c) => (c.pic ? grammar(c.pic.name).He : undefined), picHis: (c) => (c.pic ? grammar(c.pic.name).his : undefined), headline: (c) => c.headline, total_n: (c) => c.n, total_flights: (c) => c.flights.length, m1: (c) => (c.f?.m1 ? Math.round(c.f.m1) : undefined), total_shots: (c) => c.shots, total_smashed: (c) => c.smashed, total_bonks: (c) => c.bonks, total_plants: (c) => c.plants, total_permits: (c) => c.permits, total_esc: (c) => c.escn, fact: (c) => c.R.pick(FACTS),
   onthing: (c) => landingAt(c.on), thing: (c) => landingThe(c.on), phone: (c) => c.phone?.name, fans: (c) => c.phone?.fans?.toLocaleString('en-US'), likes: (c) => c.phone?.likes?.toLocaleString('en-US'),
 };
 for (const k of ['he', 'him', 'his', 'man', 's', 'es', 'ies', 'is', 'has', 'was', 'does', 'He', 'His', 'Man']) WORD[k] = (c) => (c.f ? grammar(c.f.who, c.f.id)[k] : undefined);
@@ -95,7 +95,7 @@ function rank(c, A) {
 // ---------- the front page ----------
 /**
  * ctx = {day (director day with stats), run, photo ({name, dist, landing} | null), film ({clip} | null), entry (hall entry: the edition about your death)}
- * -> {paper, tagline, date, price, special, weather, headline, deck, caption, lead:[paragraphs], side:[{title, body}], quote:{text, by}, classifieds:[string], ad:{title, body}, nextHeadline}
+ * -> {paper, tagline, date, price, special, weather, headline, deck, caption, lead:[paragraphs], side:[{title, body}], quote:{text, by}, classifieds:[string], ad:{title, body}}, and nextHeadline in the edition about your death
  */
 export function frontPage(ctx) {
   const run = ctx.run || { name: 'Moose', stats: {}, seed: 1 }, day = ctx.day || { stats: {}, list: [], season: run.season || 0 }, c = read({ ...ctx, day, run }), A = archive(run), E = editor(c, A), { pick } = E; if (ctx.entry) return lastPage(c, ctx.entry, E);
@@ -105,7 +105,7 @@ export function frontPage(ctx) {
   const ad = c.R.pick(W.ADS.filter(([name]) => !E.seen.has(hashStr(name)))) || c.R.pick(W.ADS); E.note(hashStr(ad[0]));
   return {
     paper: W.PAPER, tagline: pick(W.TAGLINES), date: `${SEASON[c.season]}, year ${day.year || run.year || 1}`, price: pick(W.PRICES), special: special(c), weather: pick(W.WEATHER[c.twist] || W.WEATHER[c.sky] || W.WEATHER.any[c.season]), headline, deck, lead, side, quote: quote(c, k, E, lead.concat(side.map((q) => q.body)).join(' ')),
-    classifieds: E.several(W.CLASSIFIEDS, 6, focus(c, c.best), { max: 130 }), ad: { title: ad[0], body: ad[1] }, nextHeadline: run.daily ? '' : pick(W.NEXT[c.season]), caption: caption(c, E),      // last: the reader may pick another picture, and then only this may change
+    classifieds: E.several(W.CLASSIFIEDS, 6, focus(c, c.best), { max: 130 }), ad: { title: ad[0], body: ad[1] }, caption: caption(c, E),      // last: the reader may pick another picture, and then only this may change
   };
 }
 /** Something else that happened, or somebody else it happened to. */
@@ -119,10 +119,10 @@ function serials(c, A, k) {
   if (news.length) out.push(news.find((q) => told(q) > 0) || R.pick(news)); if (rest.length && (!news.length || R.chance(0.5))) out.push(R.chance(0.6) ? rest[0] : R.pick(rest));
   return out.map((q) => { const body = textOf(part(q)); A.now.parts[q.id] = told(q) + 1; return { title: q.title, body }; });
 }
-/** The person the story is about, if they said something worth printing, or else somebody who saw it. page: what has been printed so far. */
-function quote(c, k, { pick }, page) {
-  const single = (t) => t.replace(/"/g, '\''), f = k.f, said = f && (W.SAID[f.persona] || W.SAID[f.id]); if (said && !c.R.chance(0.22)) { const text = pick(said, k, { max: 78 }) || pick(said, k), from = [...(W.FROM[f.id] || W.FROM.any), ...(W.FROM[f.land] || [])]; if (text && !page.includes(text)) return { text: single(text), by: `${fill('{who}', k)}, ${c.R.pick(from)}` }; }
-  const ok = W.WITNESS.filter(([text, who, , test]) => (!test || test(k)) && !page.includes(who.split(',')[0].split(' ').pop()) && fill(text, k)); if (!ok.length) return null; const [text, who, what] = c.R.pick(ok); return { text: single(fill(text, k)), by: `${who}, ${what}` };
+/** The person the story is about, if they have something new to say, or else somebody who saw it. page: what has been printed so far. */
+function quote(c, k, { pick, note, seen }, page) {
+  const single = (t) => t.replace(/"/g, '\''), fresh = (x) => !seen.has(hashStr(textOf(x))), f = k.f, said = f && (W.SAID[f.persona] || W.SAID[f.id])?.filter(fresh); if (said?.length && !c.R.chance(0.22)) { const text = pick(said, k, { max: 78 }) || pick(said, k), from = [...(W.FROM[f.id] || W.FROM.any), ...(W.FROM[f.land] || [])]; if (text && !page.includes(text)) return { text: single(text), by: `${fill('{who}', k)}, ${c.R.pick(from)}` }; }
+  const ok = W.WITNESS.filter(([text, who, , test]) => (!test || test(k)) && !page.includes(who.split(',')[0].split(' ').pop()) && fill(text, k)); if (!ok.length) return null; const left = ok.filter(fresh), [text, who, what] = c.R.pick(left.length ? left : ok); note(hashStr(text)); return { text: single(fill(text, k)), by: `${who}, ${what}` };
 }
 const special = (c) => (c.avenged ? 'Family edition' : c.record && c.best.m >= 75 ? 'Record edition' : c.perfect ? 'Perfect day edition' : c.cleared && c.n > 5 ? 'Get-well edition' : '');
 function caption(c, { pick }) { const p = c.pic; if (!p) return pick(W.CAPTIONS.none); const own = [...(W.CAPTIONS[p.land] || []), ...(p.dist > 45 ? W.CAPTIONS.far : [])]; return pick(own.length && c.R.chance(0.6) ? own : W.CAPTIONS.any, c, { max: 150 }) || pick(W.CAPTIONS.any); }
@@ -140,7 +140,7 @@ function lastPage(c, e, { pick, several }) {
 // ---------- brass, black borders and bragging ----------
 /** Nobody shot him. flow.js calls it 'Wolves', 'A bear' or 'Bad luck'. */
 const isWild = (by) => !HUNTER_ID[by] && /wolves|bear|luck/i.test(by || '');
-function obituaryWords(e, run) { const heir = run?.calves?.[0]?.name; return { M: e.name, by: e.by, hunters: e.hunters || 0, best: Math.round(e.best || 0), bestName: e.bestName || undefined, years: num(e.year || 1), age: e.year > 1 ? num(e.year) + ' years' : 'one year', total: e.hunters ? num(e.hunters) : undefined, wild: isWild(e.by), Attend: cap(num(Math.max(1, Math.round((e.hunters || 1) * 0.8)))), meadows: run?.owned?.length > 1 ? num(run.owned.length) + ' meadows' : 'one meadow', heirs: heir }; }
+function obituaryWords(e, run) { const heir = run?.calves?.[0]?.name; return { M: e.name, by: e.by, hunters: e.hunters || 0, best: Math.round(e.best || 0), bestName: e.bestName || undefined, years: num(e.year || 1), age: e.year > 1 ? num(e.year) + ' years' : 'one year', total: e.hunters ? num(e.hunters) : undefined, Total: e.hunters ? cap(num(e.hunters)) : undefined, wild: isWild(e.by), Attend: cap(num(Math.max(1, Math.round((e.hunters || 1) * 0.8)))), meadows: run?.owned?.length > 1 ? num(run.owned.length) + ' meadows' : 'one meadow', heirs: heir }; }
 /** e = hall entry {name, gen, year, season, hunters, best, bestName, by, when}. -> [name, who did it, what he had done, a word to the guests] */
 export function plaque(e) {
   const R = new RNG(hashStr([e.name, e.by, e.hunters, e.when].join(' '))), P = W.PLAQUE, k = obituaryWords(e), by = String(e.by || ''), who = HUNTER_ID[by] || (/wol/i.test(by) ? 'wolves' : /bear/i.test(by) ? 'bear' : /luck/i.test(by) || !by ? 'luck' : 'any'), get = (l) => { const ok = l.filter((x) => fits(x, e)).map((x) => brass(textOf(x), k)).filter(Boolean); return ok.length ? R.pick(ok) : ''; };
@@ -155,5 +155,5 @@ export function shareText(kind, ctx = {}) {
   const run = ctx.run || { name: 'Moose', stats: {} }, e = ctx.entry, r = ctx.rec, day = ctx.day; let k;
   if (e) k = obituaryWords(e, run); else { const c = read({ ...ctx, run, day: day || { stats: {}, list: [], season: 0 } }), f = r ? { who: r.name || r.who, m: r.dist ?? r.m ?? 0, id: r.actor?.def?.id || HUNTER_ID[r.name || r.who], ...landed(r.landing || r.land, r.on) } : c.best; k = focus(c, f); k.headline = ctx.headline; }
   const R = new RNG(hashStr([kind, run.seed, run.stats?.days, e?.name, r?.name, Math.round(r?.dist || 0)].join(' '))), get = (l) => l.filter((x) => fits(x, k)).map((x) => (e ? brass(textOf(x), k) : fill(textOf(x), k))).filter(Boolean);
-  const twist = kind === 'daily' && R.pick(get(W.SHARE.twist)), lines = get(W.SHARE[kind] || W.SHARE.day); return `${twist ? twist + '\nSame day for everyone. Your turn.' : lines.length ? R.pick(lines) : `${run.name} was here.`}\nHunt or be Hunted`;
+  const twist = kind === 'daily' && R.pick(get(W.SHARE.twist)), all = W.SHARE[kind] || W.SHARE.day, own = kind === 'launch' ? get(all.filter((x) => typeof x !== 'string' && x[0] !== W.hunting)) : [], lines = own.length && R.chance(0.7) ? own : get(all); return `${twist ? twist + '\nSame day for everyone. Your turn.' : lines.length ? R.pick(lines) : `${run.name} was here.`}\nHunt or be Hunted`;
 }

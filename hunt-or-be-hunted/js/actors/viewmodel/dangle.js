@@ -17,6 +17,7 @@ const FIT = {
 const FLOOR = 0.34;                 // nothing swings closer to your eyes than this
 const DROPS = [0, 0.06, 0.12, 0.18, 0.25];   // metres of twine an item may hang on to clear the palm in front of it
 const CELL = 0.08, NX = 13, NY = 18, YMIN = -0.44, NEAR = new Float32Array(4 * NX * NY), FAR = new Float32Array(4 * NX * NY);
+const PLAN = 0.04, NP = 36, UNDER = new Float32Array(2 * NP * NP);
 
 const V = new THREE.Vector3(), A = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), D = new THREE.Vector3(), M = new THREE.Matrix4(), LOW = new THREE.Matrix4(), INV = new THREE.Matrix4(), Q = new THREE.Quaternion(), QC = new THREE.Quaternion(), EUL = new THREE.Euler();
 
@@ -40,22 +41,27 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
     }
     return out;
   }
-  /** Junk on a hook close to your eyes is made smaller still, or a tyre would fill a third of the picture. */
-  const sized = (it, s) => (it.mount ? it.want : it.want * clamp(s.h / 0.34, 0.7, 1));
+  /** Junk on a hook close to your eyes is made smaller still, or a tyre would fill a third of the picture. And whoever lives in the nest needs headroom. */
+  const sized = (it, s) => it.want * (it.mount === 'perch' ? clamp((0.95 - s.y) * s.h / ((it.box.max.y - SINK) * it.want), 0.72, 1) : it.mount ? 1 : clamp(s.h / 0.34, 0.7, 1));
   /** Where the item would sit on screen with some twine: [x0, x1, y0, y1], x outwards. Its near side looks bigger than its far side. */
   function frame(it, s, drop) {
     const b = it.box, z = sized(it, s), a = G.vm.camera.aspect, d = (b.max.z - b.min.z) * 0.2 * z, near = max(0.12, s.h - d), far = s.h + d, w = max(b.max.x - b.min.x, (b.max.z - b.min.z) * 0.7) * 0.5 * z, x = s.x * s.h * a, lo = (q) => q / (q < 0 ? near : far), hi = (q) => q / (q > 0 ? near : far);
     if (it.mount === 'cap') { const L = -b.min.y * z; return [lo(x + min(0, s.dx * L) - w * 0.5) / a, hi(x + max(0, s.dx * L) + w * 0.5) / a, lo(s.y * s.h - L * 0.2), hi(s.y * s.h + L * 0.9)]; }
     const y = s.y * s.h - drop - (it.mount === 'perch' ? SINK * z : 0); return [lo(x - w) / a, hi(x + w) / a, lo(y + b.min.y * z), hi(y + b.max.y * z)];
   }
-  /** Where the antlers themselves are on screen, calm and with the head down: nearest and farthest bit of antler for a grid over the outer half of the picture. */
+  /** Where the antlers themselves are on screen, calm and with the head down: nearest and farthest bit of antler for a grid over the outer half of the picture. And, seen from above, how low they reach. */
   function survey() {
-    const th = Math.tan(G.vm.camera.fov * Math.PI / 360), asp = G.vm.camera.aspect, p = rack.geometry.attributes.position, si = rack.geometry.attributes.skinIndex; NEAR.fill(99); FAR.fill(0); if (!rack.visible || !p) return;
-    rackBones.forEach((b, k) => { for (const low of [0, 1]) { place(b.side, M, low); for (let i = 0; i < p.count; i += 2) if (si.getX(i) === k) { V.fromBufferAttribute(p, i).applyMatrix4(M); if (V.z > -0.05) continue; const h = -V.z * th, x = ((V.x * b.side) / (h * asp) / CELL) | 0, y = Math.floor((V.y / h - YMIN) / CELL); if (x < 0 || x >= NX || y < 0 || y >= NY) continue; const c = ((low * 2 + k) * NY + y) * NX + x; if (h < NEAR[c]) NEAR[c] = h; if (h > FAR[c]) FAR[c] = h; } } });
+    const th = Math.tan(G.vm.camera.fov * Math.PI / 360), asp = G.vm.camera.aspect, p = rack.geometry.attributes.position, si = rack.geometry.attributes.skinIndex; NEAR.fill(99); FAR.fill(0); UNDER.fill(99); if (!rack.visible || !p) return;
+    rackBones.forEach((b, k) => { for (const low of [0, 1]) { place(b.side, M, low); for (let i = 0; i < p.count; i += 2) if (si.getX(i) === k) { V.fromBufferAttribute(p, i).applyMatrix4(M); if (V.z > -0.05) continue; if (!low) { const u = (V.x * b.side / PLAN) | 0, w = (-V.z / PLAN) | 0; if (u >= 0 && u < NP && w < NP) { const c = (k * NP + w) * NP + u; if (V.y < UNDER[c]) UNDER[c] = V.y; } } const h = -V.z * th, x = ((V.x * b.side) / (h * asp) / CELL) | 0, y = Math.floor((V.y / h - YMIN) / CELL); if (x < 0 || x >= NX || y < 0 || y >= NY) continue; const c = ((low * 2 + k) * NY + y) * NX + x; if (h < NEAR[c]) NEAR[c] = h; if (h > FAR[c]) FAR[c] = h; } } });
   }
   /** How badly a screen rectangle at depth h - d .. h + d gets on with the antler, 0..1: hidden behind it, or poking through it. */
   function clash(f, side, low, h, d) {
     const x0 = max(0, (f[0] / CELL) | 0), x1 = min(NX - 1, (f[1] / CELL) | 0), y0 = max(0, Math.floor((f[2] - YMIN) / CELL)), y1 = min(NY - 1, Math.floor((f[3] - YMIN) / CELL)), o = (low * 2 + (side < 0 ? 0 : 1)) * NX * NY; let bad = 0, all = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = o + y * NX + x; all++; if (NEAR[c] < h - d) bad++; else if (NEAR[c] < h + d && FAR[c] > h - d) bad += 0.6; } return all ? bad / all : 1;
+  }
+  /** A nest needs antler running through it. Where it would float underneath, this grows from 0 to 1. */
+  function adrift(it, { s, side, drop }) {
+    const z = sized(it, s), low = s.y * s.h - drop + (RIM * 0.5 - SINK) * z, r = 0.09 * z, x = s.x * s.h * G.vm.camera.aspect, d = s.h / Math.tan(G.vm.camera.fov * Math.PI / 360), o = (side < 0 ? 0 : 1) * NP * NP; let n = 0, all = 0;
+    for (let w = max(0, ((d - r) / PLAN) | 0); w <= min(NP - 1, (d + r) / PLAN); w++) for (let u = max(0, ((x - r) / PLAN) | 0); u <= min(NP - 1, (x + r) / PLAN); u++) { all++; if (UNDER[o + w * NP + u] < low) n++; } return max(0, 1 - n / (0.34 * all));
   }
   /** 0 on wide screens .. 1 on a phone held upright, where junk has to be smaller and may hang closer to the middle, or you would only see its edge. */
   const narrow = () => smooth(1.9, 0.46, G.vm.camera.aspect);
@@ -63,7 +69,7 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   /** Everything one item could hang from, where that puts it on screen, and how good that is by itself. home: the spot it has now; it would rather stay, and never crosses to the other antler. */
   function options(it, all, home) {
     const inner = lerp(0.58, 0.34, narrow()), list = [], loyal = home && all.some((s) => s.side === it.side); for (const s of all) if (!loyal || s.side === it.side) for (const drop of it.mount === 'cap' ? ONE : it.mount ? SINKS : DROPS) {
-      const f = frame(it, s, drop), deep = (it.box.max.z - it.box.min.z) * 0.18 * sized(it, s), size = (f[1] - f[0]) * (f[3] - f[2]); let c = s.cost + drop * 0.9; if (home && it.side === s.side && same(home, s)) c -= 1; const off = max(0, f[1] - 1) / (f[1] - f[0]); c += off * 6 + max(0, off - 0.3) * 12 + max(0, inner - f[0]) * 8 + max(0, -0.28 - f[2]) * 4 + max(0, -0.46 - f[2]) * 16 + (it.mount ? max(0, f[3] - 0.97) * 9 : max(0, f[3] - 1.05) * 1.5); if (it.mount === 'cap') c += max(0, 0.35 - s.dy) * 2 + (s.tine ? 0 : 3);
+      const f = frame(it, s, drop), deep = (it.box.max.z - it.box.min.z) * 0.18 * sized(it, s), size = (f[1] - f[0]) * (f[3] - f[2]); let c = s.cost + drop * 0.9; if (home && it.side === s.side && same(home, s)) c -= 1; const off = max(0, f[1] - 1) / (f[1] - f[0]); c += off * 6 + max(0, off - 0.3) * 12 + max(0, inner - f[0]) * 8 + max(0, -0.28 - f[2]) * 4 + max(0, -0.46 - f[2]) * 16 + (it.mount ? max(0, f[3] - 0.97) * (it.mount === 'perch' ? 40 : 9) : max(0, f[3] - 1.05) * 1.5); if (it.mount === 'cap') c += max(0, 0.35 - s.dy) * 2 + (s.tine ? 0 : 3);
       list.push({ side: s.side, s, f, drop, size, deep, base: c, hidden: -1, cost: 0 });
     }
     return list;
@@ -72,7 +78,7 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   function choose(it, list, others) {
     for (const b of list) { let c = b.base; const f = b.f; for (const o of others) if (o && o.side === b.side) { const w = min(o.f[1], f[1]) - max(o.f[0], f[0]), h = min(o.f[3], f[3]) - max(o.f[2], f[2]); c += 0.12 + (o.s.pos === b.s.pos ? 0.3 : 0); if (w > 0 && h > 0) { const k = (w * h) / min(b.size, o.size); c += 6 * k + (abs(o.s.h - b.s.h) < o.deep + b.deep + 0.02 ? 1.6 * smooth(0.1, 0.4, k) : 0); } } b.cost = c; }
     list.sort((a, b) => a.cost - b.cost); let best = null; for (const b of list) {
-      if (best && b.cost >= best.cost) break; const { s, f, side } = b; if (b.hidden < 0) b.hidden = it.mount ? (it.mount === 'perch' ? 5 : 2) * clash(f, side, 0, s.h * 0.93, 0) : 8 * clash(f, side, 0, s.h, b.deep) + clash(frame(it, s.low, b.drop), side, 1, s.low.h, b.deep); b.cost += b.hidden; if (!best || b.cost < best.cost) best = b;
+      if (best && b.cost >= best.cost) break; const { s, f, side } = b; if (b.hidden < 0) b.hidden = it.mount === 'perch' ? 2 * clash(f, side, 0, s.h * 0.93, 0) + 4 * clash([f[0], f[1], f[2], lerp(f[2], f[3], 0.25)], side, 0, s.h * 0.93, 0) + 6 * adrift(it, b) : it.mount ? 2 * clash(f, side, 0, s.h * 0.93, 0) : 8 * clash(f, side, 0, s.h, b.deep) + clash(frame(it, s.low, b.drop), side, 1, s.low.h, b.deep); b.cost += b.hidden; if (!best || b.cost < best.cost) best = b;
     }
     return best;
   }
@@ -191,7 +197,7 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   }
   return api;
 }
-const POOR = 2.5, MOVED = 2, SINK = 0.055, ONE = [0], SINKS = [0, 0.015, 0.03], QTWIST = new THREE.Quaternion(), b0q = (it) => it.bones[0].quaternion;
+const POOR = 2.5, MOVED = 2, SINK = 0.055, RIM = 0.056, ONE = [0], SINKS = [-0.03, -0.015, 0, 0.015, 0.03], QTWIST = new THREE.Quaternion(), b0q = (it) => it.bones[0].quaternion;
 
 /** Smallest thing that carries every attribute, so the shader is compiled before the first trophy arrives. */
 function seedGeometry() { const g = new THREE.BufferGeometry(), z = (n) => new Float32Array(3 * n); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3], ['aMat', 4]]) g.setAttribute(k, new THREE.BufferAttribute(z(n), n)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(12).fill(255), 4, true)); g.setIndex([0, 1, 2]); return g; }

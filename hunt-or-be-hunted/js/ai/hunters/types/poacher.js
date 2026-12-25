@@ -19,7 +19,7 @@ export const type = {
   /** Lean out, shoot, be somewhere else before the echo. */
   *alarm(a) {
     const { H } = a, P = H.G.player, R = H.G.rng; a.startled = true; yield* hold(0.3); for (;;) {
-      if (a.nerve <= 0) return void a.go('flee'); if (!a.armed) { yield* bareHands(a); continue; } if (P.locked) { yield* gawk(a); continue; } if (a.sight < 0.22) { yield* seek(a); continue; }
+      if (a.nerve <= 0) return void a.go('flee'); if (!a.armed) { yield* bareHands(a); continue; } if (H.engaged()) { yield* gawk(a); continue; } if (a.sight < 0.22) { yield* seek(a); continue; }
       const r = yield* H.guns.shot(a); if (r === 'busy') { yield* hold(0.4); continue; } a.hidden = true; const y = yawTo(P.pos.x, P.pos.z, a.pos.x, a.pos.z) + a.side * R.range(0.9, 1.7), c = cover(a, a.pos.x + fwdX(y) * 11, a.pos.z + fwdZ(y) * 11, 9); a.side *= -1;
       if (c) { a.gait = 'sneak'; yield* walkTo(a, c.x, c.z, 3.4, { near: 0.6, max: 5 }); a.gait = null; a.tree = c.t; } yield* H.guns.reload(a, { time: R.range(0.9, 1.5) });
     }

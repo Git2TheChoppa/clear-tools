@@ -30,8 +30,8 @@ export function createTalk(G, A, bank, V) {
   const shift = (who) => { const p = person(voiceOf(who)).pitch; return Math.min(1.5, Math.max(0.74, Math.pow(p / 128, 0.55))); };
   T.shift = shift;
 
-  T.say = ({ who, text, kind }) => {
-    if (!A.ctx || !who?.pos || !text) return; text = String(text); if (kind === 'scream') { cries.set(who, text); later.push({ t: 0.25, fn: () => { if (cries.get(who) === text) { cries.delete(who); if (!flights.has(who)) speak(who, text, 'shout'); } } }); return; }
+  T.say = ({ who, text, kind, secs }) => {
+    if (!A.ctx || !who?.pos || !text) return; text = String(text); if (kind === 'scream') { const cry = { text, secs }; cries.set(who, cry); later.push({ t: 0.25, fn: () => { if (cries.get(who) === cry) { cries.delete(who); if (!flights.has(who)) speak(who, text, 'shout'); } } }); return; }
     if (flights.has(who)) return; speak(who, text, kind);
   };
   function speak(who, text, kind) {
@@ -49,19 +49,18 @@ export function createTalk(G, A, bank, V) {
 
   // ---------- being launched ----------
   /**
-   * From the moment of impact until the ground: one long opinion. His words come in the same instant as the launch, sometimes just after it, so the
-   * next tick starts them. Until they are cooked he has the breath knocked out of him; on a fast machine nobody will ever hear that.
+   * From the moment of impact until the ground. First he has the breath knocked out of him, and then he has an opinion. His text comes in the same
+   * instant as the launch, sometimes just after it, so the next tick sends it to be cooked.
    */
   T.launch = (rec) => {
     const who = rec.actor, old = flights.get(who); if (!A.ctx || who.kind !== 'hunter') return; hush(who); if (old) silence(old);
-    flights.set(who, { rec, h: V.play('oof', { track: rec.body?.com || who.pos, bus: 'voice', pr: 9, delay: 0.03, gain: 0.8, pitch: shift(who) * 1.16 }), job: null, t: 0, words: false, done: false });
+    flights.set(who, { rec, h: V.play('oof', { track: rec.body?.com || who.pos, bus: 'voice', pr: 9, delay: 0.03, gain: 0.8, pitch: shift(who) * 1.16 }), job: null, at: G.real, t: 0, words: null, said: false, done: false });
   };
   function silence(f, fade = 0.03) { f.h?.stop(fade); if (!f.words && f.job) f.job.done = null; }
+  const WIND = 0.3;       // seconds before he can speak
   function scream(who, f) {
-    const { rec } = f, text = cries.get(who) || 'WAAAAAAAH'; cries.delete(who); const air = Math.max(0.8, ((rec.body.vel?.y || 7) * 2) / 9.8) + (rec.by === G.player && rec.kind === 'charge' ? 0.6 : 0);      // slow motion gives him a little longer
-    f.job = bank.say({ text, who: voiceOf(who), style: 'scream', hold: 1.3, fit: air * 0.55 }, (buffer) => {     // the words have to be out in time for the long vowel at the end
-      if (!buffer) return; kept.set(rec, buffer); if (f.done) return; f.h?.stop(0.04); f.words = true; f.h = V.play(null, { buffer, track: rec.body.com, up: 0.2, bus: 'voice', pr: 9.5, ref: 15, gain: 0.44, wet: 0.5, echo: 0.6, doppler: 2.6 }); A.duck('music', 0.7, 1.3, 0.8);
-    });
+    const { rec } = f, cry = cries.get(who), text = cry?.text || 'WAAAAAAAH'; cries.delete(who); const air = Math.max(0.8, cry?.secs || ((rec.body.vel?.y || 7) * 2) / 9.8) + (rec.by === G.player && rec.kind === 'charge' ? 0.5 : 0);      // slow motion gives him a little longer
+    f.job = bank.say({ text, who: voiceOf(who), ...(/[A-Z]{3}/.test(text) ? { style: 'scream', hold: 1.3, fit: Math.max(0.5, air - WIND - 0.5) } : { style: 'talk' }) }, (buffer) => { if (!buffer) return; kept.set(rec, buffer); f.words = buffer; });     // the words have to be out in time for the long vowel at the end; whoever is not impressed does not scream
   }
   const kept = new WeakMap();
   /** The scream recorded for a launch, for the replay film. */
@@ -76,7 +75,9 @@ export function createTalk(G, A, bank, V) {
   T.update = (dt) => {
     for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { const q = later[i]; later.splice(i, 1); q.fn(); }
     for (const [who, f] of flights) {
-      if (!f.job && !f.done) scream(who, f); f.t += dt; if (who.removed || f.t > 12) { f.h?.stop(0.05); flights.delete(who); continue; } if (!f.words || !f.h?.on) continue; const b = f.rec.body, vy = b.vel?.y || 0;
+      if (!f.job && !f.done) scream(who, f); f.t += dt; if (who.removed || f.t > 12) { f.h?.stop(0.05); flights.delete(who); continue; }
+      if (f.words && !f.said && !f.done && G.real - f.at > WIND) { f.said = true; f.h?.stop(0.04); f.h = V.play(null, { buffer: f.words, track: f.rec.body.com, up: 0.2, bus: 'voice', pr: 9.5, ref: 15, gain: 0.56, wet: 0.4, echo: 0.6, doppler: 2.6, bend: false }); A.duck('music', 0.42, f.words.hold?.[0] ?? f.words.duration, 0.8); }
+      if (!f.said || !f.h?.on) continue; const b = f.rec.body, vy = b.vel?.y || 0;
       f.h.set({ pitch: 1 + Math.max(-0.16, Math.min(0.13, vy * 0.014)), cut: 5200 + 3800 * Math.sin(f.t * 5.3 + 1) });       // up is up, down is down, and he is spinning
     }
     for (const [who, s] of speaking) if (who.removed || (s.h && !s.h.on)) { if (who.removed) s.h?.stop(0.1); speaking.delete(who); }

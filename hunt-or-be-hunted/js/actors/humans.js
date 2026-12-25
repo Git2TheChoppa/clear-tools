@@ -17,15 +17,17 @@ export function create(G) {
     giveBack(e) { if (e && --e.n <= 0) { cache.delete(e.key); release(e.geo); } },
   };
   kit.litter = createLitter(G, kit); let range = RANGE.high; const quality = () => { range = RANGE[G.quality.tier] || RANGE.high; kit.shadowR = Math.min(60, G.quality.shadowR || 60); }; quality(); G.events.on('quality', quality);
-  // In the air they stare at whoever is about to draw them: you, or a trail camera. Mirrors leave layer 0 out, and nobody stares at a mirror.
-  const before = G.scene.onBeforeRender, face = (cam) => { if (kit.lens === cam) return; kit.lens = cam; for (const p of people) p.turn(); };
+  const measure = (cam, [near, mid, far]) => { const c = cam.position; for (const p of people) { const q = p.group.position; p.detail(Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z), near, mid, far, kit.shadowR); } };
+  // In the air they stare at whoever is about to draw them: you, or a trail camera, for which they put on all their detail however far away you are.
+  // Mirrors leave layer 0 out, and nobody stares at a mirror.
+  const before = G.scene.onBeforeRender, face = (cam) => { if (kit.lens === cam) return; kit.lens = cam; if (cam !== G.camera) measure(cam, RANGE.high); for (const p of people) p.turn(); };
   G.scene.onBeforeRender = (r, s, cam, target) => { if (cam.layers.isEnabled(0)) face(cam); before?.call(s, r, s, cam, target); }; G.scene.onAfterRender = (r, s, cam) => { if (cam.layers.isEnabled(0)) face(G.camera); };
   groundShade(G).add((ball) => { for (const p of people) p.ground(ball); kit.litter.ground(ball); });
   G.events.on('say', (e) => { for (const p of people) p.say(e); });
   return {
     /** outfit from content/hunters.js + {scale, armed, weapon, injuries, seed, female, name} -> model */
     spawn: (o) => createPerson(G, kit, o),
-    update(dt) { const c = G.camera.position; for (const p of people) { const q = p.group.position; p.detail(Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z), range[0], range[1], range[2], kit.shadowR); } kit.litter.update(dt); },
+    update(dt) { measure(G.camera, range); kit.litter.update(dt); },
     list: people,
   };
 }

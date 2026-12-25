@@ -10,7 +10,7 @@ import * as fight from '../game/fight.js';
 import * as court from '../game/court.js';
 
 export function create(G) {
-  const P = G.player, K = createKit(G), shot = createShot(G), rivals = [], F = (G.fight = fight.create(G, K, shot)), herd = createHerd(G, K, F), C = (G.court = court.create(G, K, shot));
+  const P = G.player, K = createKit(G), shot = createShot(G), rivals = [], F = (G.fight = fight.create(G, K)), herd = createHerd(G, K, F), C = (G.court = court.create(G, K, shot));
   const own = (list, a) => { const end = a.dispose; a.dispose = () => { const i = list.indexOf(a); if (i >= 0) list.splice(i, 1); end(); }; list.push(a); return G.addActor(a); };
   const cx = { F, herd, court: C };
 
@@ -30,7 +30,7 @@ export function create(G) {
     spawnCow: (def, x, z) => own(herd.cows, makeCow(G, K, cx, def, x, z)),
     /** def from director.makeCalf() plus scale. Always one of yours. */
     spawnCalf: (def, x, z) => own(herd.calves, makeCalf(G, K, cx, def, x, z)),
-    update(dt) { if (dt <= 0) return; K.tick(dt); F.update(dt); C.update(dt); herd.update(dt); for (const list of [rivals, herd.calves]) for (let i = list.length - 1; i >= 0; i--) if (list[i].gone) G.removeActor(list[i]); },
+    update(dt) { if (dt <= 0) return; K.tick(dt); F.update(dt, rivals); C.update(dt); herd.update(dt); for (const list of [rivals, herd.calves]) for (let i = list.length - 1; i >= 0; i--) if (list[i].gone) G.removeActor(list[i]); },
     clear() { C.clear(); F.clear(); K.clear(); herd.clear(); for (const list of [rivals, herd.cows, herd.calves]) for (const a of list.slice()) G.removeActor(a); },
   };
 }

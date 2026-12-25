@@ -12,7 +12,7 @@ import { GLSL_GLOBALS, GLSL_SHARED } from '../../render/globals.js';
 import { GLSL_PALETTE } from '../palette.js';
 
 /** Eyes see hardly any colour by moonlight, and leaves lit from behind would be the first to give the trick away. uVegCam.w = night. */
-export const GLSL_NIGHT = 'vec3 nightEye(vec3 c){ return mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.55 * uVegCam.w); }';
+export const GLSL_NIGHT = 'vec3 nightEye(vec3 c){ return mix(c, vec3(dot(c, vec3(0.1, 0.5, 0.25))), 0.75 * uVegCam.w); }';
 /** Colours by kind: a,b leaf colours (mixed per leaf), w wood, x accent (berries, petals). p = light let through, wrap, share of leaves fallen, snow held. */
 export const GLSL_PLANT_COLOUR = /* glsl */ `
 void plantColour(float kind, float seed, vec2 wxz, out vec3 a, out vec3 b, out vec3 w, out vec3 x, out vec4 p){
@@ -34,7 +34,7 @@ void plantColour(float kind, float seed, vec2 wxz, out vec3 a, out vec3 b, out v
     b = mix(b, vec3(0.34, 0.31, 0.045), late); a = mix(a, vec3(dot(a, vec3(0.3, 0.6, 0.1))), 0.14 * (sp + su));
     b = mix(b, vec3(dot(b, vec3(0.3, 0.6, 0.1))), 0.14 * (sp + su));
     p = vec4(0.58 + 0.34 * au, 0.5, wi + au * 0.1 + smoothstep(0.35, 0.7, vnoise(wxz * 0.03)) * au * 0.16, 0.35);
-    w = vec3(0.07, 0.05, 0.042);
+    w = vec3(0.13, 0.095, 0.078);
   }
   else if (kind < 21.5) {
     a = vec3(0.14, 0.15, 0.036) * au + vec3(0.12, 0.08, 0.05) * wi + vec3(0.13, 0.21, 0.04) * sp + vec3(0.06, 0.115, 0.024) * su;
@@ -69,7 +69,7 @@ void plantColour(float kind, float seed, vec2 wxz, out vec3 a, out vec3 b, out v
     a = vec3(0.135, 0.042, 0.026) * au + vec3(0.13, 0.09, 0.055) * wi + vec3(0.1, 0.19, 0.03) * sp
       + vec3(0.065, 0.13, 0.028) * su;
     b = vec3(0.26, 0.12, 0.045) * au + vec3(0.16, 0.11, 0.07) * wi + vec3(0.15, 0.24, 0.04) * sp + vec3(0.09, 0.16, 0.035) * su;
-    x = vec3(0.17, 0.135, 0.1) * (au + wi) + vec3(0.25, 0.075, 0.18) * (sp + su); w = vec3(0.13, 0.05, 0.04);
+    x = vec3(0.17, 0.135, 0.1) * (au + wi) + vec3(0.225, 0.09, 0.165) * (sp + su); w = vec3(0.13, 0.05, 0.04);
     p = vec4(0.6 - 0.25 * au, 0.45, au * 0.32 + wi * 0.6, 0.6);
   }
   else if (kind < 28.5) {
@@ -217,7 +217,7 @@ void vegVertex(){
   float tone = mix(0.78, 1.2, fract(seed * 7.7)) * mix(0.85, 1.14, m.y); vec4 pr; vec3 ca, cb, cw, cx;
   // coming down shakes the snow off
   if (leaf) {
-    plantColour(kind, seed, iA.xz, ca, cb, cw, cx, pr); ca = nightEye(ca); cb = nightEye(cb); vColA = vec4(ca * tone, pr.x);
+    plantColour(kind, seed, iA.xz, ca, cb, cw, cx, pr); ca = nightEye(ca); cb = nightEye(cb); cw = nightEye(cw); cx = nightEye(cx); vColA = vec4(ca * tone, pr.x);
     vColB = vec4(cb * tone, pr.y); vColW = vec4(cw, pr.z); vColX = vec4(cx, pr.w * (1.0 - 0.8 * smoothstep(0.3, 1.3, fall)));
   }
   else if (kind > 8.5) {
@@ -275,18 +275,19 @@ if (leaf) {
   isLeaf = max(max(isLeaf, isPetal), (broad ? smoothstep(0.7, 2.0, mip) : 0.0));
   // bare twigs too fine to draw become a haze
   float gone = smoothstep(vColW.a - 0.12, vColW.a + 0.12, t.b + (vColW.a > 0.96 ? -0.5 : 0.0) + (vColW.a < 0.02 ? 1.0 : 0.0));
-  haze = step(0.9, vColW.a) * smoothstep(1.5, 2.8, mip); t.a = mix(t.a * mix(1.0, gone, isLeaf), t.a * 0.15, haze);
+  haze = step(0.9, vColW.a) * smoothstep(1.5, 2.8, mip); t.a = mix(t.a * mix(1.0, gone, isLeaf), t.a * 0.17, haze);
   isLeaf *= 1.0 - haze; speck = grit(vTex.xy * uLeafSize, mip);
   float pad = nb.a * smoothstep(0.12, 0.75, snow) * vColX.a, hold = clamp(dot(vN, upV) * 0.75 + 0.55, 0.0, 1.0);
-  pad = smoothstep(0.62 - 0.4 * snow * hold, 0.86 - 0.3 * snow * hold, pad + t.r * 0.12);
-  t.a = max(t.a, pad * smoothstep(0.0, 0.5, nb.a) * step(0.02, pad));
+  pad = smoothstep(0.62 - 0.4 * snow * hold, 0.9 - 0.3 * snow * hold, pad + t.r * 0.12);
+  t.a = max(t.a, pad * smoothstep(0.15, 0.6, nb.a) * min(1.0, t.a * 2.2 + 0.25));
   diffuseColor.a = t.a; float tone = t.r * 2.0;
   if (vKind < 18.5) tone *= mix(0.55, 1.25, smoothstep(0.15, 1.0, tone));
   vec3 col = mix(vColA.rgb, vColB.rgb, t.b) * tone, wood = mix(vColW.rgb, vColX.rgb, smoothstep(0.82, 0.97, t.b)) * t.r * 2.0;
-  col = mix(mix(wood, vColW.rgb * 1.7 + 0.2 * snow, haze), mix(col, vColX.rgb * t.r * 2.0, isPetal), isLeaf);
+  wood = mix(wood, vec3(0.62, 0.64, 0.68), snow * smoothstep(0.35, 0.75, t.r + (speck - 0.5) * 0.12) * 0.6); // hoar frost sits on the upper side
+  col = mix(mix(wood, mix(vColW.rgb * 1.7, vec3(0.44, 0.43, 0.45), snow * 0.7), haze), mix(col, vColX.rgb * t.r * 2.0, isPetal), isLeaf);
   vgThrough = col * vec3(1.65, 1.5, 1.12) * vColA.a * isLeaf * (1.25 - nb.b) * (1.0 - pad); vgLeaf = 1.0; vgWrap = vColB.a;
   vgAO = ao * mix(0.7, 1.0, smoothstep(0.1, 0.62, t.r));
-  col = mix(col, vec3(0.8, 0.84, 0.9), pad); diffuseColor.rgb = col; 
+  col = mix(col, vec3(0.8, 0.84, 0.9) * mix(0.8, 1.0, smoothstep(0.3, 0.9, nb.a)), pad); diffuseColor.rgb = col;
 #ifdef FINE
   if (mip < 3.2) {
     vec3 q0 = dFdx(vViewPosition), q1 = dFdy(vViewPosition); vec2 s0 = dFdx(vTex.xy), s1 = dFdy(vTex.xy);
@@ -315,14 +316,15 @@ if (leaf) {
     vec3 nn = normalize(abs(det) * vN - gr); vN = normalize(mix(vN, nn, smoothstep(26.0, 12.0, dist)));
   }
 #endif
-  // moss: tops of logs, feet of trunks
-  float facing = dot(vN, upV), n = texture(uGrain, vWP.xz * 0.6 + vWP.y * 0.37).r,
-    n2 = texture(uGrain, vWP.xz * 3.1 + vWP.yy * 2.3).b, base = exp(-max(0.0, vTex.y) * 2.2) * step(0.01, vTex.w);
-  float moss = smoothstep(0.5, 0.72,
-    vTex.w * (0.42 + 0.75 * facing) + base * 0.35 + (n - 0.5) * 1.9 + (n2 - 0.5) * 0.4 + h * 0.15);
-  vec3 mc = vColB.rgb * (0.35 + 1.4 * n2) * mix(vec3(0.8, 0.95, 0.7), vec3(1.5, 1.25, 0.8), n); col = mix(col, mc, moss * 0.92);
-  vgWrap = moss * 0.3; vgAO *= mix(0.55 + 0.45 * smoothstep(0.1, 0.6, h), 0.9, moss);
-  float sn = smoothstep(0.35, 0.6, snow * 1.15 - (1.0 - clamp(facing, 0.0, 1.0)) * 1.05 + (n - 0.5) * 0.35 + (h - 0.5) * 0.12);
+  // moss: in cushions on the tops of logs, round the feet of trunks and up their north side, out of the furrows first
+  vec3 wn = (vec4(vNormal, 0.0) * viewMatrix).xyz, bw = wn * wn;
+  vec4 g1 = texture(uGrain, vWP.zy * 0.43) * bw.x + texture(uGrain, vWP.xz * 0.43) * bw.y + texture(uGrain, vWP.xy * 0.43) * bw.z;
+  float facing = dot(vN, upV), n = g1.r, n2 = texture(uGrain, vec2(vWP.x + vWP.z, vWP.y) * 3.7).b, base = exp(-max(0.0, vTex.y - 0.7) * 4.5) * step(0.01, vTex.w); // the ground lies 0.7 m up the bark
+  float moss = smoothstep(0.5, 0.66, vTex.w * (0.3 + 0.8 * max(facing, 0.0) - 0.35 * wn.z) + base * (0.62 - 0.14 * wn.z) + (n - 0.5) * 1.7
+    + (g1.b - 0.5) * 0.3 + (0.5 - h) * 0.45);
+  vec3 mc = vColB.rgb * (0.4 + 0.85 * n2) * mix(vec3(0.62, 0.8, 0.62), vec3(1.05, 1.0, 0.7), g1.b) * (0.7 + 0.6 * h); col = mix(col, mc, moss * 0.85);
+  vgWrap = moss * 0.3; vgAO *= mix(0.62 + 0.38 * smoothstep(0.1, 0.6, h), 0.9, moss);
+  float sn = smoothstep(0.35, 0.6, snow * (1.15 + 0.62 * base) - (1.0 - clamp(facing, 0.0, 1.0)) * 1.05 + (n - 0.5) * 0.35 + (h - 0.5) * 0.12);
   col = mix(col, vec3(0.8, 0.84, 0.9), sn); vN = normalize(mix(vN, upV, sn * 0.5)); vgAO = mix(vgAO, 1.0, sn * 0.7);
   diffuseColor = vec4(col, 1.0);
 } else if (vKind < 8.5) { // granite laid on from three sides, then streaks, lichens, moss and snow
@@ -360,6 +362,7 @@ if (leaf) {
   vgAO *= 0.75 + 0.25 * vTex.y; float sn = smoothstep(0.4, 0.7, snow * vN.y);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.86, 0.92), sn);
 }
+if (vWP.y < 0.0) { vec3 tea = 0.34 * exp(vWP.y * vec3(2.0, 3.0, 4.6)); diffuseColor.rgb *= tea; vgThrough *= tea; } // what stands in the lake sinks into its brown
 `;
 
 /** Crisp edges where there is multisampling to draw them with, plain cut-outs elsewhere. Haze is thin by nature: without multisampling it becomes a sprinkle. */

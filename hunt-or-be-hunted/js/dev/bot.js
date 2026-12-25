@@ -9,6 +9,7 @@ export function createBot(G) {
   const cooldown = new Map();                       // actors it is bored of, until when
   const luck = new RNG(parseInt(G.params.get('seed')) || 7); let mud = null;
   G.events.on('cow:snub', (e) => { if (e.reason === 'soap' && e.wallow) mud = { x: e.wallow.x, z: e.wallow.z, musk: e.wants, until: G.time + 80 }; });
+  let foe = null, sore = 0; G.events.on('player:hurt', ({ by }) => { if (by?.kind === 'hunter' && luck.next() < 0.3 + 0.7 * skill) { foe = by; sore = G.time + 10; think = 0; } });      // whoever shot last gets a visit
   const near = (a) => dist2(a.pos.x, a.pos.z, P.pos.x, P.pos.z);
   const bored = (a) => (cooldown.get(a) || 0) > G.time;
 
@@ -17,6 +18,7 @@ export function createBot(G) {
     const by = (test) => live.filter(test).map((a) => ({ a, d: near(a) })).sort((p, q) => p.d - q.d)[0];
     const wild = by((a) => a.kind === 'wolf' || a.kind === 'bear' || (a.kind === 'goose' && !a.ally && a.state !== 'leave' && a.state !== 'land')); if (wild && wild.d < 32) return { id: 'predator', a: wild.a };
     const angry = by((a) => a.kind === 'bull' && (a.fighting || G.hud.fight)); if (angry && angry.d < 60) return { id: 'fight', a: angry.a };
+    if (foe?.alive && G.time < sore && !bored(foe) && near(foe) < 60) return { id: 'hunt', a: foe };
     const man = by((a) => a.kind === 'hunter'); const food = G.veg.nearestEdible(P.pos.x, P.pos.z, hurt ? 45 : 14);
     if (hurt && food && !(man && man.d < 45)) return { id: 'eat', x: food.x, z: food.z };
     if (man && man.d < 75) return { id: 'hunt', a: man.a };
@@ -35,6 +37,7 @@ export function createBot(G) {
     const dt = G.rdt; I.move.x = I.move.y = 0;
     if (G.state !== 'play' || !P.alive) { I.setMove(0, 0); return; }
     if (G.ai.goose?.actor?.state === 'latch' && luck.next() < skill * dt * 2) { hold = 0; I.release('attack', 'bot'); I.tap('attack'); return; }
+    if (G.fight?.phase) { hold = 0; G.fight.bot(I, skill); return; }
     if (P.locked) { I.release('attack', 'bot'); hold = 0; P.locked.bot?.(I, skill); return; }
     if ((think -= dt) <= 0) {
       think = 0.35; const g = choose(); if (g.a !== goal?.a || g.id !== goal?.id) giveUp = g.id === 'hunt' ? 70 : g.id === 'court' ? 45 : 60; goal = g; if (luck.next() < 0.02) eatFor = 9;

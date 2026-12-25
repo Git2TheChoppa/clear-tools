@@ -10,7 +10,7 @@ const visits = (a) => (typeof a.opts.returning === 'number' ? a.opts.returning :
 function* lunch(a) {
   const { H } = a, G = H.G, R = G.rng, P = G.player; if (G.props.list?.some((t) => t.kind === 'log' && dist2(t.x, t.z, a.pos.x, a.pos.z) < 1)) { a.bench(true); a.act = 'sit'; yield* hold(0.3); } a.act = 'sandwich'; a.focus = 0.35; let say = 3.2, close = 0, asked = 0;
   for (;;) {
-    const dt = yield; if ((say -= dt) < 0) { say = R.range(6, 9); H.speech.line(a, 'idle', 'mutter'); }
+    const dt = yield; if ((say -= dt) < 0) say = H.speech.line(a, 'idle', 'mutter') ? R.range(6, 9) : 0.5;
     // You have walked right up and are breathing on him. It takes him a while.
     close = a.dist < 3.6 && !P.charging && !P.winding ? close + dt : 0; if (close > 1.8 && asked < 3) { asked++; close = 0; say = 5; H.speech.say(a, NEAR[asked - 1], 'aside'); }
     if (asked === 3 && close > 2.4) { asked++; a.turnTo = null; a.look = 'player'; yield* hold(1.1); a.act = 'freeze'; H.speech.line(a, 'freeze', 'aside'); yield* hold(3); a.act = 'sandwich'; a.look = null; }

@@ -48,6 +48,10 @@ const MOON = [0.54, 0.73, 1.0],
 /** What the ground throws back up in each season, and under snow. */
 const BOUNCE = [[0.13, 0.11, 0.06], [0.1, 0.1, 0.08], [0.1, 0.11, 0.05], [0.09, 0.11, 0.045]], SNOW = [0.7, 0.72, 0.76];
 const HORIZON = [90 * DEG, 135 * DEG, 180 * DEG];
+/** A screen shows neither sun nor sky as bright as they are, so the land gets more light from both than the sky as drawn would give it by day. */
+const LAND = { sun: 1.25, sky: 1.55 };
+/** How bright a closed cloud cover looks for the light it lets through. */
+const CEILING = 0.46;
 
 export function create(G) {
   const Q = G.quality,
@@ -94,7 +98,9 @@ export function create(G) {
     /** Set true after a cut to another place or time: everything that normally eases over is redrawn at once. */
     jump: true,
     /** Set true to have the next picture use a finished cloud map instead of a quick one (slow, for stills). */
-    fine: false
+    fine: false,
+    /** True while the picture after such a cut is drawn. */
+    fresh: true
   };
 
   // ---- bookkeeping ----
@@ -241,7 +247,7 @@ export function create(G) {
     const full = gain * smooth(-0.8, 2.4, eld),
       direct = useMoon
         ? light(sun, MOON, 0.95 * (0.3 + 0.7 * moonUp) * dusk * (0.3 + 0.7 * clear) * (1 - 0.75 * lid))
-        : light(sun, sunT, full * open);
+        : light(sun, sunT, full * open * LAND.sun);
     const sc = U.uSunCol.value,
       sd = U.uSunDir.value;
     sc[0] = sun.color.r;
@@ -266,6 +272,9 @@ export function create(G) {
         STARLIGHT[k] * glim +
         GREENLIGHT[k] * green +
         FLASH[k] * W.flash * 1.6;
+    const pure = lum(sky),
+      more = lerp(LAND.sky * lerp(1, 1.3, lid * (1 - W.gloom)), 1, N);
+    for (let k = 0; k < 3; k++) sky[k] = lerp(sky[k], pure, 0.25 * (1 - N)) * more;
     const sm = light(hemi, sky, 1),
       sa = U.uSkyAmb.value,
       ga = U.uGndAmb.value,
@@ -298,7 +307,7 @@ export function create(G) {
     const air = Q.tier === 'low' ? 1.5 : 1; // the low tier sees less far
     for (let k = 0; k < 3; k++) {
       fc[k] =
-        lerp(base[k] * airGain, grey * 0.27 * OVERCAST[k], lid) * lerp(1, SLATE[k] + 0.14, W.gloom) + NIGHT_AIR[k] * stars + W.flash * 0.05;
+        lerp(base[k] * airGain, grey * CEILING * OVERCAST[k], lid) * lerp(1, SLATE[k] + 0.14, W.gloom) + NIGHT_AIR[k] * stars + W.flash * 0.05;
       fs[k] = useMoon ? MOON[k] * 0.035 * moonUp * dusk * veiled : Math.max(0, near[k] - base[k]) * pk * airGain * veiled;
     }
     fs[3] = useMoon ? 6 : ex;
@@ -319,7 +328,6 @@ export function create(G) {
       clamp(Math.pow(Math.max(had, 0.05) / Math.max(has, 0.05), 0.45), 1, 1.7) *
       lerp(1, 0.93, W.storm) *
       lerp(1, 1.28, env.snowfall) *
-      lerp(1.4, 1, adapt) *
       (1 - 0.32 * N * snow);
     S.shafts.dir.copy(S.dirSun);
     S.shafts.color.setRGB(sc[0] * direct, sc[1] * direct, sc[2] * direct);
@@ -374,14 +382,15 @@ export function create(G) {
       hz = 0.55 + 0.12 * W.haze + 1.2 * lid;
     put(
       du.uLowAmb.value,
-      lerp(la[0] * sheen, grey * 0.98, lid) * 0.27 + sunT[0] * fromBelow + 0.013 * N,
-      lerp(la[1] * sheen, grey, lid) * 0.27 + sunT[1] * fromBelow + 0.019 * N,
-      lerp(la[2] * sheen, grey * 1.04, lid) * 0.27 + sunT[2] * fromBelow + 0.03 * N
+      lerp(la[0] * sheen * 0.27, grey * CEILING * 0.98, lid) + sunT[0] * fromBelow + 0.013 * N,
+      lerp(la[1] * sheen * 0.27, grey * CEILING, lid) + sunT[1] * fromBelow + 0.019 * N,
+      lerp(la[2] * sheen * 0.27, grey * CEILING * 1.04, lid) + sunT[2] * fromBelow + 0.03 * N,
+      smooth(0.5, 0.27, W.flat)
     );
     put(du.uClear.value, 0.22 * hz, 0.3 * hz, 0.44 * hz, clouds.empty ? 0 : 1);
     put(du.uFlash.value, Math.sin(W.az) * 0.95, 0.31, Math.cos(W.az) * 0.95, W.flash);
     const su = night.su;
-    put(su.uSlide.value, slide.z, slide.w, 0, clouds.empty ? 0 : 1);
+    put(su.uSlide.value, slide.z, slide.w, Q.reflect || 1, clouds.empty ? 0 : 1);
     night.stars.visible = N > 0.02 && lid < 0.97;
     if (N > 0) {
       night.turn(season, env.tod, (SUN[season].rise + SUN[season].set) / 2);
@@ -451,6 +460,7 @@ export function create(G) {
         dt = Math.min(elapsed, 0.2),
         jumped = redraw || cut > 0;
       elapsed = 0;
+      S.fresh = redraw;
       if (redraw) cut = 2;
       else if (cut > 0) cut--;
       c.cover = W.cover;
@@ -523,6 +533,16 @@ export function create(G) {
   S.sense = (camera) => {
     if (camera !== G.camera || (cut < 2 && ++ask % 6)) return;
     probe.ask(sun.shadow, camera.position, useMoon ? S.dirMoon : S.dirSun, clouds.cur.texture, night.su.uSlide.value, cut === 2);
+  };
+  /** The hour nearest to `tod` at which the sun stands high and today's weather lets it through; the clearest one if it never does. */
+  S.fair = (tod) => {
+    const { rise, set } = SUN[clamp(env.season | 0, 0, 3)],
+      from = rise + 2,
+      to = set - 3,
+      cost = (t) => 100 * Math.max(0, W.closed(t) - 0.12) + Math.abs(t - tod);
+    let best = clamp(tod, from, to);
+    for (let t = from; t <= to; t += 0.1) if (cost(t) < cost(best)) best = t;
+    return best;
   };
   /** Linear HDR colour of the clear sky in a direction. */
   S.colorAt = (d, out = new THREE.Color()) => {

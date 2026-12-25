@@ -2,7 +2,7 @@
 import { curve } from './kit.js';
 import { SIGN } from './signs.js';
 import { ALU, DARK, PINE } from './camp.js';
-import { TAU, lerp, noise2 } from '../../core/math.js';
+import { TAU, lerp, noise2, smooth } from '../../core/math.js';
 
 const paint = (c, r = 0.5, o) => ({ l: 'paint', c, r, j: 0, ...o }), BRASS = { l: 'paint', c: [0.62, 0.42, 0.14], r: 0.28, m: 1, j: 0 },
   PIC = (r = 0.8) => ({ l: 'paint', c: [1, 1, 1], r, j: 0 });
@@ -251,22 +251,22 @@ export function stool(k, o = {}) {
   k.box(0, 0.16, 0, 0.36, 0.09, 0.022, { bevel: 0.004 });
   k.mirror(() => { for (const z of [-1, 1]) k.beam([0.17, 0.31, z * 0.1], [0.205, 0, z * 0.145], 0.042, 0.042); k.box(0.19, 0.16, 0, 0.022, 0.05, 0.24, {}); });
 }
+/** The sort that is rubbed on a jumper first: a fat caterpillar in three colours. Origin where the fluff begins, handle downwards. */
 export function duster(k) {
   k.use({ ...PINE, c: [0.4, 0.24, 0.1], r: 0.4 }); k.cyl([0, -0.42, 0], [0, 0.0, 0], 0.011, 0.013, { seg: 9 }); k.use(paint([0.35, 0.03, 0.025], 0.5));
   k.lathe([[0.013, -0.07], [0.02, -0.06], [0.021, -0.02], [0.012, 0.0]], { seg: 12 });
-  const r = k.r, q = k.cut; for (let i = 0; i < 300; i++) {
-    const from = q.nv, y = r.range(-0.07, 0.1), a = r.range(0, TAU), up = r.range(0.05, 0.7) + (y + 0.07) * 7, l = r.range(0.11, 0.18), w = r.range(0.017, 0.027),
-      c = r.range(0.45, 1), n = Math.hypot(1, up), out = 1 / n, rise = up / n, sag = r.range(0.5, 1.1), curl = r.range(-0.5, 0.5),
-      tip = [0, 1, 2].map(() => r.range(-0.045, 0.045));
-    q.use({ l: 'cut', c: [0.27 * c, 0.215 * c, 0.17 * c], r: 1 });
-    q.drape(SIGN.feather, 1, 5, (u, v) => {
-      const d = 0.012 + out * l * (v - 0.2 * v ** 3), x = (u - 0.5) * 2 * w + curl * l * v * v;
-      return [Math.cos(a) * d - Math.sin(a) * x, y + rise * l * v - sag * l * v * v - 0.2 * l * v ** 4, Math.sin(a) * d + Math.cos(a) * x];
+  const r = k.r, q = k.cut, HUE = [[0.75, 0.4, 0.02], [0.62, 0.05, 0.16], [0.03, 0.26, 0.42]]; for (let i = 0; i < 420; i++) {
+    const from = q.nv, t = i / 420, y = -0.03 + 0.27 * t, a = i * 2.4 + r.range(-0.3, 0.3), l = 0.085 * Math.sqrt(1.03 - (2 * t - 1) ** 2 * 0.82) * r.range(0.8, 1.15), w = r.range(0.016, 0.024), end = Math.max(0, t - 0.7) / 0.3, up = r.range(-0.35, 0.35) + 1.2 * end,
+      n = Math.hypot(1, up), out = 1 / n, rise = up / n, curl = r.range(-0.4, 0.4), k3 = Math.min(1.999, Math.max(0, t * 3 - 0.5 + r.range(-0.12, 0.12))), h = k3 | 0, c = r.range(0.6, 1.1);
+    q.use({ l: 'cut', c: [0, 1, 2].map((e) => (HUE[h][e] + (HUE[h + 1][e] - HUE[h][e]) * smooth(0.3, 0.7, k3 - h)) * c), r: 1 });
+    q.drape(SIGN.feather, 1, 4, (u, v) => {
+      const d = 0.008 + out * l * v, x = (2 * u - 1) * w + curl * l * v * v;
+      return [Math.cos(a) * d - Math.sin(a) * x, y + rise * l * v - 0.3 * l * v * v, Math.sin(a) * d + Math.cos(a) * x];
     });
     for (let j = from; j < q.nv; j++) {
-      const m = [0, 1, 2].map((e) => q.P[j * 3 + e] + tip[e] + (e === 1 ? 0.15 : 0)), z = Math.hypot(...m) || 1;
+      const f = 1 - 0.8 * end, m = [Math.cos(a) * f, 0.35 + end, Math.sin(a) * f], z = Math.hypot(...m);
       m.forEach((v, e) => { q.N[j * 4 + e] = (v / z) * 32767; });
-    } // lit as one soft ball, every wisp a little differently, and not as so many cards
+    } // lit as one soft body and not as so many cards
   }
 }
 /** The tree that the house is in. */

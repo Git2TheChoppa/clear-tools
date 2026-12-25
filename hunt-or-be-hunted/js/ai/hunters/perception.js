@@ -23,7 +23,8 @@ export function createPerception(H) {
     if (line < 0.3 && d < 60) line = Math.max(line, 0.8 * haze * sightLine(G, a.pos.x, y, a.pos.z, P.pos.x + Math.sin(P.yaw) * 1.6, P.pos.y + 1.4, P.pos.z + Math.cos(P.yaw) * 1.6));
     const lamp = G.env.night > 0.5 && off < 0.5 && d < 36 ? 2.3 : 1;
     // Standing still in cover makes you a tree, even for somebody who was just aiming at you.
-    const blend = smooth(0.5, 1.5, P.still) * (P.mods.treeform ? 1 : smooth(0.22, 0.5, P.cover)) * smooth(7, 15, d); a.sight = line * (1 - blend) * (P.underwater ? 0 : 1);
+    const blend = smooth(0.5, 1.5, P.still) * (P.mods.treeform ? 1 : smooth(0.22, 0.5, P.cover)) * smooth(7, 15, d); const gloom = 1 - 0.8 * G.env.night * smooth(24, 50, d);     // after dark they see what a headlamp reaches, and shapes beyond that
+    a.sight = line * (1 - blend) * gloom * (P.underwater ? 0 : 1);
     const v = P.visibility * lamp; if (P.still > 1 && v < 0.1 && d > 1.9) return; a.notice = 0.62 * v * k * line * byDistance(d) * a.wits * (a.rushT > G.time ? 1.6 : 1);
   }
   /** Hooves, by loudness. Nobody hears much while chewing. */
@@ -50,7 +51,7 @@ export function createPerception(H) {
   E.on('player:charge:start', ({ power }) => { H.charge = { id: (H.charge?.id || 0) + 1, power, t: G.time, live: true, ambush: new Set() }; for (const a of H.people) if (a.alive && a.unaware && a.detect < 0.35 && a.dist < AMBUSH) H.charge.ambush.add(a); });
   E.on('player:charge:end', () => { if (H.charge) { H.charge.live = false; H.charge.ambush.clear(); } });
   E.on('tree:fall', ({ tree }) => S.noise(tree.x, tree.z, 65, 0.4)); E.on('tree:ram', ({ x, z, tree }) => S.noise(x ?? tree.x, z ?? tree.z, 40, 0.3)); E.on('prop:smash', ({ x, z }) => S.noise(x, z, 50, 0.4)); E.on('prop:ram', ({ it }) => S.noise(it.x, it.z, 38, 0.3));
-  E.on('player:bellow', () => S.noise(P.pos.x, P.pos.z, 95, 0.42));
+  E.on('player:bellow', () => S.noise(P.pos.x, P.pos.z, 95, 0.42)); E.on('fight:clash', () => S.noise(P.pos.x, P.pos.z, 60, 0.34));
   E.on('hunter:shoot', ({ hunter }) => { for (const a of H.people) {
       if (a === hunter || !a.alive || !a.unaware || a.oblivious || a.retired) continue; const d = dist2(a.pos.x, a.pos.z, hunter.pos.x, hunter.pos.z), x = P.pos.x + G.rng.range(-14, 14), z = P.pos.z + G.rng.range(-14, 14); if (d > 220) continue;
       a.hunch ??= { x, z }; a.hunch.x = x; a.hunch.z = z; if (d < 110) { S.point(a, x, z); a.detect = Math.max(a.detect, 0.3); }

@@ -1,6 +1,7 @@
 // What a body does: every gait and action as a function that fills in a Pose (see rig.js). No canned clips, only clocks, curves and noise.
 // a: {t: seconds into the action, T: running clock, stroke: swimming clock, rig, st: caller's state, rnd, alert, water, near} . Angles in radians, + lifts the nose, or the tail.
 import { clamp, lerp, noise2, smooth } from '../../core/math.js';
+import { BRAWL, TIMING as BRAWLS } from './brawl.js';
 
 const { sin, cos, PI, max, min, abs, exp } = Math, TAU = PI * 2;
 /** Up over [a,b], down over [c,d]. */
@@ -10,7 +11,7 @@ const FL = 0, FR = 1, HL = 2, HR = 3;
 /** Seconds a one-shot action takes, how fast it is blended in, whether it asks for the gallop, and whether a falling st.k starts it over. Anything not listed holds and blends in 0.3 s. */
 export const TIMING = {
   toss: { len: 1.1, in: 0.07 }, kick: { len: 0.8, in: 0.07 }, hit: { len: 0.7, in: 0.05 }, rear: { len: 1.5, in: 0.14 }, lunge: { len: 0.7, in: 0.09 }, swipe: { len: 2, in: 0.12, beat: true }, shake: { len: 1.7, in: 0.15 }, call: { len: 3.4, in: 0.25 },
-  charge: { in: 0.28, gallop: true }, tumble: { in: 0.12, beat: true }, lock: { in: 0.16 }, lie: { in: 0.9 }, sit: { in: 0.55 }, stand: { in: 0.5 }, graze: { in: 0.75 }, howl: { in: 0.5 }, roar: { in: 0.16 }, swim: { in: 0.5 }, sniff: { in: 0.45 }, selfie: { in: 0.3 }, paw: { in: 0.22 }, stalk: { in: 0.4, beat: true },
+  charge: { in: 0.28, gallop: true }, tumble: { in: 0.12, beat: true }, lock: { in: 0.16 }, lie: { in: 0.9 }, sit: { in: 0.55 }, stand: { in: 0.5 }, graze: { in: 0.75 }, howl: { in: 0.5 }, roar: { in: 0.16 }, swim: { in: 0.5 }, sniff: { in: 0.45 }, selfie: { in: 0.3 }, paw: { in: 0.22 }, stalk: { in: 0.4, beat: true }, ...BRAWLS,
 };
 
 // ---------- standing and going, by family ----------
@@ -56,8 +57,8 @@ const A = {
   },
   charge(p, a) { const k = a.kind === 'bear' ? 0.35 : 1; p.neck = p.neck * 0.5 - (k < 1 ? 0.12 : 0.6); p.head = p.head * 0.3 - (k < 1 ? -0.1 : 0.66); p.y -= 0.035 * a.g; p.pitch -= 0.03; p.wide = 1; p.cross = 0.3; p.earL = p.earR = -1; p.jaw += k < 1 ? 0.5 : 0.08; p.lip += k < 1 ? 0.6 : 0; },
   lock(p, a) {
-    const { T, st, g, rnd } = a, push = clamp(st.push || 0, -1, 1), on = max(0, push), off = max(0, -push), n = noise2(T * 0.9 + rnd * 7, 2), n2 = noise2(T * 1.3, 9 + rnd), shiver = sin(T * 33) * 0.004;
-    p.neck = -0.7 + 0.05 * n + shiver + a.pitch * 0.42; p.head = -0.82 + 0.08 * n2 - 0.06 * on + a.pitch * 0.62; p.headRoll = 0.2 * n; p.neckYaw = 0.17 * n2; p.headYaw = 0; p.y -= (0.09 + 0.05 * abs(push)) * g; p.pitch += -0.07 - 0.05 * on + 0.04 * off; p.z -= (0.13 * push + 0.03 * n) * g; p.roll += 0.05 * n; p.arch += 0.07 * on - 0.02 + shiver * 2; p.bend += 0.07 * n2;
+    const { T, st, g, rnd } = a, push = clamp(st.push || 0, -1, 1), on = max(0, push), off = max(0, -push), n = noise2(T * 0.9 + rnd * 7, 2), n2 = noise2(T * 1.3, 9 + rnd), shiver = sin(T * 33) * 0.004, eye = clamp(a.seenFrom * 3.5, -1, 1); // he glares past his own brow tines, with the eye that is on your side
+    p.neck = -0.7 + 0.05 * n + shiver + a.pitch * 0.42; p.head = -0.82 + 0.08 * n2 - 0.06 * on + a.pitch * 0.62; p.headRoll = 0.13 * n - 0.17 * eye; p.neckYaw = 0.1 * n2 - 0.24 * eye; p.headYaw = 0; p.y -= (0.09 + 0.05 * abs(push)) * g; p.pitch += -0.07 - 0.05 * on + 0.04 * off; p.z -= (0.13 * push + 0.03 * n) * g; p.roll += 0.05 * n; p.arch += 0.07 * on - 0.02 + shiver * 2; p.bend += 0.07 * n2;
     p.stand(FL, 0.11 * g, (-0.12 - 0.12 * off + 0.12 * on) * g); p.stand(FR, 0.11 * g, (-0.02 - 0.18 * off + 0.22 * on) * g); p.stand(HL, 0.09 * g, (0.13 + 0.2 * on - 0.1 * off) * g); p.stand(HR, 0.09 * g, (0.28 + 0.1 * on - 0.12 * off) * g); p.wide = 1; p.earL = p.earR = -0.9; p.jaw += 0.06 + 0.05 * n; p.tail += 0.3;
   },
   kick(p, a) {
@@ -124,13 +125,13 @@ const A = {
     p.leg(i, up, s * lerp(0.4, -0.46, go), lerp(1.12, 0.72, go), lerp(-0.24, -0.66, go), lerp(-0.95, 0.7, go), 0); p.stand(i === FL ? FR : FL, 0.05, -0.08); p.stand(HL, 0.07, 0); p.stand(HR, 0.07, 0.1);
   },
 };
-A.rest = A.lie;
+A.rest = A.lie; Object.assign(A, BRAWL);
 
 /** Fill p with what this animal should look like right now. */
 export function perform(p, a) {
   p.clear(); const r = a.rig, stand = 1 - r.moving, act = a.action; idle(p, a, stand); GAITS[a.family](p, a, r); const al = a.alert;
   p.neck += 0.24 * al * a.proud; p.head += 0.1 * al * a.proud; p.wide = 0.35 * al; const e = al > 0.35 ? 1 : 0; p.earL += lerp(a.earL, 1, e); p.earR += lerp(a.earR, 1, e);
   const turn = clamp(r.turn, -2.5, 2.5), lean = clamp(turn * r.v * 0.022, -0.16, 0.16); p.bend += clamp(turn * 0.16, -0.24, 0.24) * a.supple; p.roll += lean; p.neckYaw += clamp(turn * 0.12, -0.25, 0.25);
-  p.headYaw += a.yaw; p.neck += a.pitch * 0.42; p.head += a.pitch * 0.62; A[act]?.(p, a); if (act !== 'selfie') p.lid = max(p.lid, a.blink); p.gazeX += a.lookX; p.gazeY += a.lookY;
+  p.headYaw += a.yaw; p.neck += a.pitch * 0.42; p.head += a.pitch * 0.62; A[act]?.(p, a); if (act !== 'selfie') p.lid = max(p.lid, a.blink); if (a.st.shut) { p.lid = max(p.lid * (1 - a.st.peek), a.st.shut * (1 - a.st.peek)); p.wink = max(p.wink, a.st.shut * a.st.peek); p.gazeX += 0.9 * a.st.glance; } p.gazeX += a.lookX; p.gazeY += a.lookY;
 }
 export const knows = (act) => act in A;

@@ -5,7 +5,7 @@
 export const SHOTS = {
   face: { name: 'Just the face', hint: 'Take a picture of yourself', q: 0.3, say: ['{n} you look tired', 'new filter?', 'who does your hair', 'the jawline is BACK', '{n} did you do something different', 'zoom out please', 'is this the skincare one'] },
   oblivious: { name: 'Behind you', hint: 'Somebody in the picture who has not noticed you', q: 1.1, say: ['who is that behind you', 'DOES HE KNOW', 'nobody tell him', 'sir. sir turn around', 'he is just having his lunch', 'i have been shouting at my phone for an hour'] },
-  aimed: { name: 'Held at gunpoint', hint: 'Somebody aiming at you while you smile', q: 1.5, say: ['is that man ok', '{n} there is a man', '{n} THERE IS A MAN', 'great light, bad neighborhood', 'the guy at the back does not like this one', 'he is pointing at something'] },
+  aimed: { name: 'Held at gunpoint', hint: 'Somebody aiming at you while you smile', q: 1.5, say: ['is that man ok', '{n} there is a man', '{n} THERE IS A MAN', 'great light, bad neighbourhood', 'the guy at the back does not like this one', 'he is pointing at something'] },
   air: { name: 'Photobomb', hint: 'Somebody in the air', q: 2, say: ['what is that in the sky', 'is that my dentist', 'how did you get the timing', 'the man at the top has lovely boots', 'is he ok. is he still going', 'he looks so free'] },
   down: { name: 'Nap time', hint: 'Somebody lying down. Your doing', q: 0.8, say: ['is he asleep', 'let him rest', 'he looks comfortable', 'mud is so good for the skin', 'one of you is having a better day'] },
   stuck: { name: 'Tree topper', hint: 'Somebody up a tree who did not climb it', q: 1.4, say: ['there is a man in that tree', 'is he part of the tree', 'he lives there now. leave him', 'how do you even decorate like that'] },
@@ -18,7 +18,7 @@ export const SHOTS = {
   bear: { name: 'Big dog', hint: 'A bear', q: 1.7, say: ['your dog is HUGE', 'what breed is he', 'is he friendly', 'good boy', '{n} that is not a dog'] },
   wolf: { name: 'So many dogs', hint: 'A wolf', q: 1.4, say: ['so many dogs', 'who walks them all', 'he is showing you his teeth. so sweet', 'adopt, do not shop'] },
   cow: { name: 'Date night', hint: 'A cow you have not met yet', q: 1, say: ['{n} there is a MOOSE behind you', 'do not move {n}', 'you two have the same nose', 'she looks interested', 'out of your league {n}'] },
-  family: { name: 'Family portrait', hint: 'Your cow, or one of your calves', q: 1.1, say: ['beautiful family. who are they', 'the little one has your ears', 'that is the holiday card sorted', 'he is getting so big. what is he'] },
+  family: { name: 'Family portrait', hint: 'Your cow, or one of your calves', q: 1.1, say: ['beautiful family. who are they', 'the little one has your ears', 'well that is the holiday card done', 'he is getting so big. what is he'] },
   rival: { name: 'The other guy', hint: 'A rival bull', q: 1.3, say: ['{n} there is a moose behind you', 'back away SLOWLY {n}', 'now that is an ugly animal', 'he looks angry about something', 'imagine having that nose'] },
   camp: { name: 'Glamping', hint: 'At the campground', q: 0.7, say: ['how much per night', 'is there a pool', 'two stars. saw a moose', 'which one is your tent'] },
   cabin: { name: 'Somebody\'s porch', hint: 'At Gary\'s cabin', q: 0.8, say: ['linda.at.home: That is my porch.', 'lovely home', 'the CURTAINS', 'is that linda\'s porch'] },

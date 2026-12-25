@@ -13,7 +13,7 @@ export function createInput(G, canvas) {
     release(a, from = 'virtual') { const s = src.get(a); s?.delete(from); if (held.has(a) && !(s?.size)) { held.delete(a); up.add(a); } },
     tap(a) { I.press(a, 'tap'); taps.set(a, 1); },
     setMove(x, y) { I.vmove.x = x; I.vmove.y = y; }, addLook(dx, dy) { I._look.x += dx; I._look.y += dy; },
-    releaseAll() { for (const a of [...held]) { src.get(a)?.clear(); held.delete(a); up.add(a); } keys.clear(); I.vmove.x = I.vmove.y = 0; },
+    releaseAll() { for (const a of [...held]) { src.get(a)?.clear(); held.delete(a); up.add(a); } keys.clear(); I.vmove.x = I.vmove.y = 0; G.events.emit('input:drop'); },
     /** Ask for pointer lock. Must be called from a click. Where it is refused the plain mouse steers instead, turning further at the window's edges. */
     lock() { if (I.device === 'touch' || I.locked) return; try { const p = canvas.requestPointerLock?.(); p?.catch?.(refused); if (!canvas.requestPointerLock) refused(); } catch { refused(); } },
     unlock() { try { document.exitPointerLock?.(); } catch { /* fine */ } },

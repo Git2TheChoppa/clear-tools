@@ -81,16 +81,31 @@ function labels(G) {
   const lands = TERRITORIES.map((t) => at(el('span.land' + (own.includes(t.id) ? '.mine' : ''), icon(own.includes(t.id) ? 'hoof' : 'rack'), t.name), ...nameAt(t))), spots = Object.keys(MARK).map((id) => at(el('span.spot', PLACES[id].name.charAt(0).toUpperCase() + PLACES[id].name.slice(1)), PLACES[id].x, PLACES[id].z));
   const folk = (G.hud?.markers || []).filter((m) => WHO[m.type]).map((m) => at(el(`span.folk.${m.type}`, el('i', icon(WHO[m.type])), m.label && m.type !== 'call' ? el('span', m.label) : null), m.x, m.z)); const P = G.player, you = at(el('span.youhere', el('i'), el('span', 'You')), P.pos.x, P.pos.z); you.firstChild.style.transform = `rotate(${(-P.yaw).toFixed(3)}rad)`; return [...spots, ...lands, ...folk, you];
 }
+/** Names take turns: you, the lands, the neighbours, the buildings. Each looks for room around its point, clear of faces, drawings and the names before it. A land has to be somewhere; the others can do without. */
+function settle(leaf) {
+  const W = leaf.clientWidth, k = W / S; if (!W) return; const all = (q) => [...leaf.querySelectorAll(q)], at = (n) => [(parseFloat(n.style.left) * W) / 100, (parseFloat(n.style.top) * W) / 100], round = (u, v, r) => [u - r, v - r, u + r, v + r], faceR = (n) => parseFloat(getComputedStyle(n).fontSize) * 1.2, folk = all('.folk'), you = leaf.querySelector('.youhere');
+  const taken = [[0, 0, 270 * k, 205 * k], [W - 190 * k, 0, W, 200 * k], ...Object.keys(MARK).map((id) => round(px(PLACES[id].x) * k, px(PLACES[id].z) * k, 18 * k)), ...[...folk, you].map((n) => round(...at(n), faceR(n)))];
+  const put = (n, [u, v], tries, must) => {
+    const w = n.offsetWidth, h = n.offsetHeight; if (!w) return; let best = null, low = Infinity;
+    for (const [dx, dy] of tries(w, h)) {
+      const l = u + dx - w / 2, t = v + dy - h / 2, r = l + w, b = t + h; let c = Math.max(0, 4 - l, r - W + 4) * 40; for (const q of taken) { const a = Math.min(r, q[2]) - Math.max(l, q[0]) + 3, e = Math.min(b, q[3]) - Math.max(t, q[1]) + 1; if (a > 0 && e > 0) c += a * e; }
+      if (c < low) { low = c; best = [l, t, r, b]; } if (!c) break;
+    }
+    const shown = must || !low; sty(n, 'visibility', shown ? 'visible' : 'hidden'); if (!shown) return; taken.push(best); sty(n, 'transform', `translate(${(best[0] - u).toFixed(1)}px, ${(best[1] - v).toFixed(1)}px)`);
+  };
+  const beside = (r) => (w, h) => [[0, r + 1 + h / 2], [0, -r - 1 - h / 2], [r + 3 + w / 2, 0], [-r - 3 - w / 2, 0]], spread = [0, 0.18, -0.18, 0.36, -0.36, 0.54, -0.54], near = (w, h) => spread.flatMap((a) => [0, 1, -1, 2, -2, 3, -3].map((b) => [a * w, b * h * 0.6])).sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+  put(you.lastChild, at(you), (w, h) => beside(faceR(you))(w, h).sort((p, q) => Math.abs(q[0]) - Math.abs(p[0])), true); for (const n of all('.land')) put(n, at(n), near, true); for (const n of folk) if (n.children[1]) put(n.children[1], at(n), beside(faceR(n))); for (const n of all('.spot')) put(n, at(n), beside(18 * k));
+}
 
 export async function map(kit) {
   const { G } = kit, own = G.run?.owned || [0]; await fontsReady(700);
   return new Promise((resolve) => {
-    const c = canvas(S, S), shown = el('canvas.valleymap', { 'aria-hidden': 'true' }); c.getContext('2d').drawImage(survey(G.terrain), 0, 0); claim(G, c);
+    const c = canvas(S, S), shown = el('canvas.valleymap', { 'aria-hidden': 'true' }), leaf = el('div.leafed', shown, labels(G)); c.getContext('2d').drawImage(survey(G.terrain), 0, 0); claim(G, c);
     const n = own.length, all = TERRITORIES.length; const say = n >= all ? 'All of it is yours. The town has opinions' : n === 1 ? 'One meadow is yours. The rest belong to somebody with antlers' : `${n} of ${all} are yours. Hold all ${all} and the town will have to do something about it`;
     const list = el('ul.lands', TERRITORIES.map((t) => { const mine = own.includes(t.id); return el('li' + (mine ? '.mine' : ''), icon(mine ? 'hoof' : 'rack'), el('div', el('b', t.name), el('span', t.id ? t.perk : 'Home'))); }));
-    let gone = false; const done = () => { if (gone) return; gone = true; off(); resolve(); }; const p = page(kit, { title: 'The valley', cl: 'atlas', wide: true, body: [el('div.survey', el('div.leafed', shown, labels(G))), el('div.lands-side', el('p', say), list)], left: done, key: (code) => { if (code !== 'KeyM') return false; p.leave(); return true; }, pad: (b) => { if (b !== 8) return false; p.leave(); return true; } });
-    printed(shown, () => c);
+    let gone = false; const done = () => { if (gone) return; gone = true; off(); resolve(); }; const p = page(kit, { title: 'The valley', cl: 'atlas', wide: true, body: [el('div.survey', leaf), el('div.lands-side', el('p', say), list)], left: done, key: (code) => { if (code !== 'KeyM') return false; p.leave(); return true; }, pad: (b) => { if (b !== 8) return false; p.leave(); return true; } });
+    printed(shown, () => c); const sizes = new ResizeObserver(() => settle(leaf)); sizes.observe(leaf);
     // opened in the middle of the game there is no cursor to press a button with, so any click will do
-    const click = (e) => { if (document.pointerLockElement) { e.preventDefault(); e.stopImmediatePropagation(); p.leave(); } }, freed = () => p.leave(); const held = !!document.pointerLockElement; if (held) { addEventListener('mousedown', click, true); G.events.on('input:unlock', freed); } const off = () => { removeEventListener('mousedown', click, true); G.events.off?.('input:unlock', freed); };
+    const click = (e) => { if (document.pointerLockElement) { e.preventDefault(); e.stopImmediatePropagation(); p.leave(); } }, freed = () => p.leave(); const held = !!document.pointerLockElement; if (held) { addEventListener('mousedown', click, true); G.events.on('input:unlock', freed); } const off = () => { sizes.disconnect(); removeEventListener('mousedown', click, true); G.events.off?.('input:unlock', freed); };
   });
 }

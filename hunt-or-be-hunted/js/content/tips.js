@@ -1,7 +1,6 @@
 // Control hints by moment and input device. ui/ shows them, flow.js and other game code ask for them by key through G.ui.hint(key).
 const same = (t) => ({ mouse: t, touch: t, pad: t });
 export const HINTS = {
-  look: { mouse: 'Move the mouse to look', touch: 'Drag on the right to look', pad: 'Right stick to look' },
   move: { mouse: 'W A S D to walk', touch: 'Drag on the left to walk', pad: 'Left stick to walk' },
   charge: { mouse: 'Hold the mouse button. Let go to charge', touch: 'Hold Charge, then let go', pad: 'Hold RT. Let go to charge' },
   toss: { mouse: 'Click again just as you hit', touch: 'Tap Charge again just as you hit', pad: 'Tap RT again just as you hit' },

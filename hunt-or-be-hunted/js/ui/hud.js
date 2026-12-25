@@ -34,8 +34,8 @@ export function createHud(G, touch) {
   // ---- prompt, hint, being a tree: one place above the narrator's line, one of them at a time ----
   const [pring, pfill] = ringSvg(21, 'ring'), pkey = el('span.pkey'), plab = el('span.plab'), prompt = el('div.prompt', el('span.hold', pring, pkey), plab); let pdev = '';
   const hkey = el('span.hkey'), htext = el('span'), hint = el('div.hint', hkey, htext), arrow = el('div.lead', icon('chevron')), tree = el('div.tree', icon('tree'), el('span', 'You are a tree')), ask = el('div.ask', tree, hint, prompt); let hk = null, hopts = null, hdev = '', loose = 0, grab = false, told = false, tip = false, treeV = 0;
-  // (duels have a line for instructions of their own, so these hints only light up the button here)
-  const DUEL = new Set(['rival', 'lock', 'dance']);
+  // (the dance has a line for instructions of its own, so its hint only lights up the button here)
+  const DUEL = new Set(['dance']);
   const drawHint = () => {
     hdev = G.input.device; const h = grab ? GRAB : HINTS[hk], key = grab ? 'attack' : HINT_KEY[hk], own = !grab && DUEL.has(hk); touch.teach((h && key) || ''); duel.teach(own ? h[hdev] || h.mouse : ''); told = !!h && !own; if (!told) return;
     const cap = key ? keycap(key, hdev) : icon(hk === 'tree' ? 'tree' : 'moon'), said = cap.textContent; hkey.replaceChildren(cap); text(htext, (h[hdev] || h.mouse).replace(said ? new RegExp(`^${[...said].join('\\s*')}\\s+`) : '', '')); play(hint, [{ opacity: 0, transform: 'translateY(.6em)' }, { opacity: 1, transform: 'none' }], 260);

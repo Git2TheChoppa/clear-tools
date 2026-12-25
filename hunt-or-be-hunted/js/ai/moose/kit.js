@@ -4,7 +4,7 @@ import { fwdX, fwdZ } from '../../core/math.js';
 const SURF = { grass: [0.34, 0.33, 0.18], forest: [0.25, 0.19, 0.12], road: [0.55, 0.49, 0.4], rock: [0.5, 0.48, 0.45], mud: [0.2, 0.15, 0.1], sand: [0.66, 0.58, 0.42], snow: [0.95, 0.97, 1] };
 
 export function createKit(G) {
-  const timers = [], recent = []; let floor = 0, mine = false, narrator = 0;
+  const timers = [], said = new Map(); let floor = 0, mine = false, narrator = 0;
   // somebody else is talking: wait, unless it matters
   G.events.on('say', (e) => { if (!mine) floor = G.real + 0.7 + String(e.text).length * 0.045; });
   G.events.on('narrate', (e) => { narrator = G.real + (e.delay || 0) + Math.min(3, e.hold || 3); });
@@ -14,10 +14,10 @@ export function createKit(G) {
     later(t, fn, who = null) { timers.push({ t, fn, who }); },
     tick(dt) { for (let i = timers.length - 1; i >= 0; i--) { const q = timers[i]; if ((q.t -= dt) <= 0) { timers.splice(i, 1); if (!q.who?.removed) q.fn(); } } },
     clear() { timers.length = 0; floor = narrator = 0; },
-    /** One line out of a list, not one of the last few. force = even if somebody is talking. Returns whether it was said. */
+    /** One line out of a list, one you have not heard yet, or else one of those you heard longest ago. force = even if somebody is talking. Returns whether it was said. */
     speak(a, lines, { force = false, far = 70, kind = 'moose', fill } = {}) {
       if (!lines?.length || a.removed || (a.far > far && !force) || (!force && (G.real < floor || G.real < narrator))) return false;
-      const fresh = lines.filter((t) => !recent.includes(t)); let text = G.rng.pick(fresh.length ? fresh : lines); recent.push(text); if (recent.length > 24) recent.shift();
+      const fresh = lines.filter((t) => !said.has(t)); let text = G.rng.pick(fresh.length ? fresh : lines.slice().sort((p, q) => said.get(p) - said.get(q)).slice(0, Math.ceil(lines.length / 3))); said.set(text, G.real);
       if (fill) { text = text.replace(/\{(\w+)\}/g, (_, k) => fill[k] ?? ''); text = text.replace(/(^|[.!?] )([a-z])/g, (_, p, c) => p + c.toUpperCase()); }
       mine = true; G.say(a, text, { kind }); mine = false; floor = G.real + 0.8 + text.length * 0.045; return true;
     },
