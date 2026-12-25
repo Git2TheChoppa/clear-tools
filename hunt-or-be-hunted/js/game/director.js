@@ -30,15 +30,22 @@ export function createDirector(G) {
   // ---------- helpers ----------
   const clearSpot = (x, z, tries = 30, rad = 25, ok = () => true) => { for (let i = 0; i < tries; i++) { const a = R.range(0, 6.283), r = Math.sqrt(R.next()) * rad, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (Math.hypot(X, Z) < 440 && G.terrain.waterDepthAt(X, Z) <= 0 && G.terrain.slopeAt(X, Z) < 0.7 && !G.colliders.query(X, Z, 1).length && ok(X, Z)) return { x: X, z: Z }; } return { x, z }; };
   D.clearSpot = clearSpot;
-  /** Somewhere to wake up: no branches in your face, and a view of the lake. */
-  D.wakeSpot = (x, z, rad = 30) => { let best = null; for (let i = 0; i < 16; i++) { const p = clearSpot(x, z, 12, rad), y = G.terrain.heightAt(p.x, p.z) + 2, d = Math.hypot(LAKE.x - p.x, LAKE.z - p.z) || 1, ux = (LAKE.x - p.x) / d, uz = (LAKE.z - p.z) / d; const s = -G.colliders.query(p.x, p.z, 4.5).length - 1.5 * view.leaves(p.x, y, p.z, p.x + ux * 24, y, p.z + uz * 24) - (view.clear(p.x, y, p.z, p.x + ux * 40, y + 1, p.z + uz * 40) ? 0 : 2); if (!best || s > best.s) best = { ...p, s }; if (s >= 0) break; } return best; };
+  /** Somewhere to stand: no branches in your face, and a clear view of `at`. */
+  D.wakeSpot = (x, z, rad = 30, at = LAKE) => { let best = null; for (let i = 0; i < 16; i++) { const p = clearSpot(x, z, 12, rad), y = G.terrain.heightAt(p.x, p.z) + 2, d = Math.hypot(at.x - p.x, at.z - p.z) || 1, ux = (at.x - p.x) / d, uz = (at.z - p.z) / d; const s = -G.colliders.query(p.x, p.z, 4.5).length - 1.5 * view.leaves(p.x, y, p.z, p.x + ux * 24, y, p.z + uz * 24) - (view.clear(p.x, y, p.z, p.x + ux * 40, y + 1, p.z + uz * 40) ? 0 : 2); if (!best || s > best.s) best = { ...p, s }; if (s >= 0) break; } return best; };
+  /** Where the day begins: by the lake at first, in summer within sight of the tents, from the second year anywhere pretty that you own. */
+  D.dawn = () => {
+    const run = G.run, camp = PLACES.camp, tents = run.season === 3 && !run.daily, own = tents || run.daily || run.year < 2 ? [] : run.owned.filter((t) => [0, 1, 2, 4, 5, 6].includes(t)), t = own.length ? R.pick(own) : 0;
+    const at = tents ? camp : LAKE, p = tents ? D.wakeSpot(camp.x - 30, camp.z - 84, 16, camp) : t ? D.wakeSpot(TERRITORIES[t].x, TERRITORIES[t].z, 34) : D.wakeSpot(-60 + (run.season % 2) * 60, -118); return { x: p.x, z: p.z, yaw: yawTo(p.x, p.z, at.x, at.z) };
+  };
   /** A dry point `min..max` metres from the player, preferring directions behind them. */
   D.around = (min, max, behind = 0.4) => { for (let i = 0; i < 40; i++) { const a = P.yaw + Math.PI * (R.chance(behind) ? 1 : 0) + R.range(-1.5, 1.5), r = R.range(min, max), x = P.pos.x - Math.sin(a) * r, z = P.pos.z - Math.cos(a) * r; if (Math.hypot(x, z) < 430 && G.terrain.waterDepthAt(x, z) <= 0 && G.terrain.slopeAt(x, z) < 0.6 && (i > 26 || G.sight(P.eye, { x, y: G.terrain.heightAt(x, z) + 1.4, z }) < 0.4)) return clearSpot(x, z, 10, 6); } return clearSpot(0, -120, 30, 60); };
   const hunters = () => G.ai.hunters.list.filter((h) => h.alive);
+  /** In the open, in front of you, and minding their own business: the first thing you see today. */
+  const ahead = () => { for (let i = 0; i < 40; i++) { const a = P.yaw + R.range(-0.7, 0.7), r = R.range(52, 84), x = P.pos.x + fwdX(a) * r, z = P.pos.z + fwdZ(a) * r; if (Math.hypot(x, z) < 430 && G.terrain.waterDepthAt(x, z) <= 0 && G.terrain.slopeAt(x, z) < 0.5 && !G.colliders.query(x, z, 1.5).length && G.sight(P.eye, { x, y: G.terrain.heightAt(x, z) + 1.4, z }) > (i > 25 ? 0.3 : 0.6)) return { x, z }; } return null; };
 
   // ---------- spawning people ----------
   D.spawnHunter = (entry, at) => {
-    const def = entry.def || HUNTERS[entry.id]; let o = {}, spot = at;
+    const def = entry.def || HUNTERS[entry.id], first = !at && entry.first && !['camper', 'influencer', 'stand'].includes(def.type) ? ahead() || D.around(55, 90, 0) : null; let o = {}, spot = at || first;
     if (!spot) {
       if (def.type === 'stand') { const c = STANDS.filter((s) => { const d = dist2(s.x, s.z, P.pos.x, P.pos.z); return d > 70 && d < 300 && !hunters().some((h) => dist2(h.pos.x, h.pos.z, s.x, s.z) < 20); }).sort((a, b) => dist2(a.x, a.z, P.pos.x, P.pos.z) - dist2(b.x, b.z, P.pos.x, P.pos.z)); const s = c[Math.min(c.length - 1, R.int(0, 1))]; if (s) { spot = { x: s.x, z: s.z }; o.stand = s; } }
       else if (def.type === 'caller' || def.type === 'costume') spot = D.around(130, 210, 0.3); else if (def.type === 'camper' || def.type === 'influencer') spot = clearSpot(PLACES.camp.x, PLACES.camp.z, 30, 24);
@@ -46,16 +53,16 @@ export function createDirector(G) {
       spot ??= D.around(110, 160, 0.55);
     }
     const back = entry.def ? 0 : G.run.roster[entry.id]?.launched || 0; if (entry.id === 'gary') o.injuries = GARY_ARC[Math.min(back, GARY_ARC.length - 1)];
-    const h = G.ai.hunters.spawn(def, { ...o, ...spot, yaw: yawTo(spot.x, spot.z, P.pos.x, P.pos.z), name: entry.name, returning: back, activity: entry.activity, squad: entry.squad ?? 0, avenge: G.run.killer?.id === entry.id && !G.run.avenged });
-    h.entry = entry; entry.actor = h; entry.status = 'here'; if (back && def.barks.back?.length) setTimeout2(2.5, () => h.alive && G.say(h, R.pick(def.barks.back))); E.emit('hunter:arrive', { hunter: h, returning: back }); return h;
+    const h = G.ai.hunters.spawn(def, { ...o, ...spot, yaw: first ? P.yaw + R.range(-1.4, 1.4) : yawTo(spot.x, spot.z, P.pos.x, P.pos.z), name: entry.name, returning: back, activity: entry.activity, squad: entry.squad ?? 0, avenge: G.run.killer?.id === entry.id && !G.run.avenged });
+    h.entry = entry; entry.actor = h; entry.status = 'here'; if (first) D.day.early = h; if (back && def.barks.back?.length) setTimeout2(2.5, () => h.alive && G.say(h, R.pick(def.barks.back))); E.emit('hunter:arrive', { hunter: h, returning: back }); return h;
   };
   const timers = []; const setTimeout2 = (t, fn) => timers.push({ t, fn }); D.later = setTimeout2;
 
   // ---------- starting a day ----------
   D.startDay = ({ coldOpen = false } = {}) => {
-    const run = G.run, s = run.season, y = run.year, tw = run.daily ? G.daily.twist(run.daily) : null, [h0, h1, len] = tw?.hours || DAYS[s]; D.heat = 0; timers.length = 0; nextEvent = coldOpen ? 55 : 18; hintT = backupT = 0; noiseT = 12; D.calm = 0; G.combat.reset(); G.fx.clear(); P.panUsed = false; P.effects = {};
+    const run = G.run, s = run.season, y = run.year, tw = run.daily ? G.daily.twist(run.daily) : null, [h0, h1, len] = tw?.hours || DAYS[s]; D.heat = 0; timers.length = 0; spawnT = 0; nextEvent = coldOpen ? 55 : 34; hintT = backupT = 0; noiseT = 12; D.calm = 0; G.combat.reset(); G.fx.clear(); P.panUsed = false; P.effects = {};
     const used = {}; const extra = Math.max(0, y - 3); const groups = (tw?.list || pickList(s, y)).slice(); for (let i = 0; i < extra; i++) groups.splice(1, 0, R.pick(['rookie', 'tracker', 'dale', 'terry'])); const ids = groups.flatMap((g, i) => g.split('+').map((id, j, all) => ({ id, group: i, squad: all.length > 1 ? i + 1 : 0 })));
-    const list = ids.map(({ id, group, squad }, i) => { const d = HUNTERS[id]; let name = d.name; if (d.generic) { const pool = EXTRA_NAMES.filter((n) => !used[n]); name = R.pick(pool); used[name] = 1; } const last = i === ids.length - 1 && !squad; return { id, name, type: d.type, title: d.title, status: 'waiting', boss: last && s === 0, squad, at: last && s === 0 ? len * 0.62 : group === 0 ? 4 : (len * 0.55 * group) / groups.length }; });
+    const list = ids.map(({ id, group, squad }, i) => { const d = HUNTERS[id]; let name = d.name; if (d.generic) { const pool = EXTRA_NAMES.filter((n) => !used[n]); name = R.pick(pool); used[name] = 1; } const last = i === ids.length - 1 && !squad; return { id, name, type: d.type, title: d.title, status: 'waiting', boss: last && s === 0, squad, first: i === 0, at: last && s === 0 ? len * 0.62 : (len * 0.55 * group) / groups.length }; });
     D.day = { season: s, year: y, t: 0, len, h0, h1, twist: tw, crowd: tw?.crowd || 0, list, objectives: [], over: false, bedOffered: false, gooseAt: G.run.goose?.ally ? 0.03 : s === 1 ? 9 : y === 1 && s === 0 || R.chance(s === 2 ? 1 : 0.75) ? R.range(0.36, 0.62) : 9, stats: { hunters: 0, best: 0, bestName: '', bestLanding: '', perfect: 0, eaten: 0, kg0: P.mass, fights: 0, cows: 0, calves: 0, hitsTaken: 0, shots: 0, bonks: 0, smashed: 0, deflects: 0, stills: 0, bowls: 0, maxCombo: 0, events: [] } };
     const look = tw?.look ?? s; G.env.tod = h0; G.env.season = look; E.emit('season', { season: look, year: y, instant: true }); applySeason(s); if (tw) G.daily.apply(tw, D.day);
     D.day.objectives = makeObjectives(s, y); spawnRivals(); spawnFamily(); for (let i = 0; i < (tw?.cows || 0); i++) { const p = clearSpot(P.pos.x, P.pos.z, 40, 120, (x, z) => dist2(x, z, P.pos.x, P.pos.z) > 40); G.ai.moose.spawnCow(D.makeCow(), p.x, p.z); } E.emit('day:start', { season: s, year: y, list, objectives: D.day.objectives, coldOpen }); if (tw) G.daily.dress(tw, list); return D.day; // the narrator has given the strangers a life by now, the twist has the last word
@@ -115,6 +122,8 @@ export function createDirector(G) {
   // ---------- tick ----------
   D.update = (dt) => {
     const d = D.day; if (!d || d.over) return; d.t += dt; const k = clamp(d.t / d.len); G.env.tod = lerp(d.h0, d.h1, k) % 24; for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
+    // you see the first one before they see you
+    const h0 = d.early; if (h0) { if (d.t > 11 || h0.dist < 22 || !h0.alive) d.early = null; else h0.detect = 0; }
     // people arrive, friends together
     spawnT -= dt; const alive = hunters(), cap = 2 + d.crowd + (d.year > 1 || k > 0.2 ? 1 : 0) + (d.season === 3 ? 4 : 0) + Math.floor(D.heat / 2.5); if (spawnT <= 0 && !D.hold) { spawnT = 1; const next = d.list.find((e) => e.status === 'waiting' && d.t >= e.at); if (next && alive.length < cap) { const h = D.spawnHunter(next); spawnT = 5; if (next.squad) bring(h, d.list.filter((e) => e.squad === next.squad && e.status === 'waiting'), d.twist?.pins); if (next.boss) E.emit('boss', { hunter: h, entry: next }); } }
     pace(dt, d, k, alive);

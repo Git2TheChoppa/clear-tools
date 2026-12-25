@@ -9,7 +9,7 @@ const VIEW = { side: 0.25, low: 0.4, floor: 0.55, angle: 0.34, fov: -32 };   // 
 
 export function createLock(G, K, shot) {
   const P = G.player, E = G.events, I = G.input, head = new THREE.Vector3(), seenAt = new THREE.Vector3(), inp = { push: false, brace: false, lean: 0, shove: false };
-  const L = { a: null, W: null, yaw: 0, aim: 0, x: 0, z: 0, slide: 0, gap: 2.4, lat: 0, t: 0, jerk: 0, side: 1, cross: 1, dig: 0, lean: 0, high: 0 }; let done = null, hands = null, handsSkill = 0;
+  const L = { a: null, W: null, yaw: 0, aim: 0, x: 0, z: 0, slide: 0, gap: 2.4, near: 0, lat: 0, t: 0, jerk: 0, side: 1, cross: 1, dig: 0, lean: 0, high: 0 }; let done = null, hands = null, handsSkill = 0;
 
   /** Which way round the two of you should end up: sun on his face, over your shoulder but not in your shadow, and him not standing in a dip. */
   function best(x, z, gap) {
@@ -18,7 +18,7 @@ export function createLock(G, K, shot) {
     return h;
   }
   L.start = (a, { edge, ratio, habit, onEnd }) => {
-    Object.assign(L, { a, t: 0, slide: 0, jerk: 0, lat: 0, dig: 0, lean: 0, high: 0, yaw: Math.atan2(-(a.pos.x - P.pos.x), -(a.pos.z - P.pos.z)), x: P.pos.x, z: P.pos.z, gap: Math.max(2.2, Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z)), side: G.rng.sign() }); L.cross = L.side; L.aim = best(L.x, L.z, L.gap);
+    Object.assign(L, { a, t: 0, slide: 0, jerk: 0, lat: 0, dig: 0, lean: 0, high: 0, yaw: Math.atan2(-(a.pos.x - P.pos.x), -(a.pos.z - P.pos.z)), x: P.pos.x, z: P.pos.z, side: G.rng.sign() }); const d0 = Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z); L.gap = Math.max(2.2, d0); L.near = L.gap - d0; L.cross = L.side; L.aim = best(L.x, L.z, L.gap);
     L.W = createWrestle({ rng: G.rng, level: a.rival.level || 1, ratio, habit, edge, stamina: Math.max(0.55, P.stamina / P.maxStamina) }); L.from = L.W.push; done = onEnd; hands = null; a.yaw = L.yaw + Math.PI; a.speed = a.turn = 0; head.set(0, 0, 0);
     P.locked = { type: 'lock', input: true, look: true, move: true, immune: true, fov: VIEW.fov, update, camera: shot.camera, bot };
   };
@@ -34,7 +34,7 @@ export function createLock(G, K, shot) {
     // where his forehead really is decides how close the two of you stand
     const seen = !G.noRender && a.model.headWorld; if (seen) { a.model.headWorld(head); const hx = head.x - P.pos.x, hz = head.z - P.pos.z, k = Math.min(1, dt * 9); L.gap = clamp(L.gap + clamp(FACE - (hx * fx + hz * fz), -0.5, 0.5) * k, 1.7, 4); L.lat = clamp(L.lat - clamp(hx * -fz + hz * fx, -0.5, 0.5) * k, -1.2, 1.2); } else L.gap = damp(L.gap, 1.4 + 1.3 * a.scale, 8, dt);
     // he rears back before a shove and comes through with it
-    L.jerk = damp(L.jerk, tell ? 0.2 * s : W.surge >= 1 ? -0.12 : open ? 0.1 : 0, tell ? 7 : 16, dt); const gap = L.gap + L.jerk;
+    L.jerk = damp(L.jerk, tell ? 0.2 * s : W.surge >= 1 ? -0.12 : open ? 0.1 : 0, tell ? 7 : 16, dt); L.near = damp(L.near, 0, 9, dt); const gap = L.gap + L.jerk - L.near;   // he may come in closer than that: ease him back
     P.pos.x = L.x; P.pos.z = L.z; if (G.colliders.resolve(P.pos, P.radius * 0.8)) { L.x = P.pos.x; L.z = P.pos.z; } a.pos.x = L.x + fx * gap - fz * L.lat; a.pos.z = L.z + fz * gap + fx * L.lat; if (G.colliders.resolve(a.pos, a.radius * 0.6)) { L.x = P.pos.x = a.pos.x - fx * gap + fz * L.lat; L.z = P.pos.z = a.pos.z - fz * gap - fx * L.lat; }
     L.cross = damp(L.cross, L.side, 3.2, dt); ground(G, a, dt); a.yaw = L.yaw + Math.PI - VIEW.angle * L.cross; a.speed = -d / dt; a.push = clamp(-W.push + (tell ? -0.3 * s : 0) + (s >= 1 ? 0.6 : 0), -1, 1); a.tilt = -W.balance * 0.3 + (open ? 0.22 * L.side : 0);
     // chin down behind the tines before he comes; head thrown up, eye wide, when his hooves go

@@ -4,6 +4,8 @@ A first-person game in which you are the moose. Get the hunters before they get 
 
 Charge people with your antlers and see how far they fly. Fight rival bulls for their land, talk a cow into tolerating you, raise calves, lose your things to a goose. When a hunter gets you, you end up on his living-room wall, and you play on as your calf, who saw everything. Hold every meadow in the valley and the town makes you mayor.
 
+There is one daily hunt a day, the same for everybody, with something wrong with it: freak snowfall, a bowling league, nothing but Garys. The best launch can be saved as a trail-camera photo or a short video, or sent to a friend as a distance to beat.
+
 Runs in any recent browser with WebGL 2: mouse and keyboard, touch, or gamepad.
 
 ## Play it locally
@@ -42,11 +44,11 @@ On a phone or tablet the controls are on screen.
 | `js/world` | Terrain, plants, sky and weather, props, small wildlife, physics |
 | `js/actors` | Moose, people, the first-person antlers, loot |
 | `js/ai` | Hunters, rival bulls and family, wolves and the bear, the goose |
-| `js/game` | Player, combat, the day director, seasons, fights, courtship, trail cam, replays, selfies, the wanted flyer, park signs, the election |
-| `js/render` | Shader globals, fur, particles, post-processing |
+| `js/game` | Player, combat, the day director, seasons, fights, courtship, the daily hunt, trail cam and its viewfinder, replays and videos, selfies, the wanted flyer, park signs, the election |
+| `js/render` | Shader globals, fur, particles, headlamps, post-processing |
 | `js/audio` | Every sound and tune, synthesised |
 | `js/ui`, `css` | Title, HUD, touch controls, newspaper, menus |
-| `js/content` | Words: people, barks, narrator, perks, loot, headlines, trophies |
+| `js/content` | Words: people, barks, narrator, perks, loot, daily twists, headlines, trophies |
 | `js/stubs` | Bare-bones stand-ins for each module. A module that fails to load is replaced by its stub, so the game always starts |
 | `tools` | Dev server, headless tests, model sculpting |
 
@@ -67,6 +69,6 @@ node tools/shot.mjs a.png "scene=free&season=1&tod=17&pos=-122,-88&yaw=-2.4"
 
 The source folder works as it is on any static host. For a copy that loads faster, `node tools/stage.mjs OUTDIR --esbuild DIR` bundles the game into about fifty files (install esbuild in any `DIR` first: `npm i --prefix DIR esbuild`). Add `--root OUTDIR` to any of the tools above to run it on that copy.
 
-Useful address parameters: `?q=low|medium|high|ultra`, `?seed=7`, `?fresh` (ignore saved data), `?stub=name,name` (swap modules for their stand-ins).
+Useful address parameters: `?q=low|medium|high|ultra`, `?seed=7`, `?fresh` (ignore saved data), `?stub=name,name` (swap modules for their stand-ins), `?twist=league` (a daily hunt with that twist, see `js/content/twists.js`).
 
 Models are sculpted offline from distance fields (`tools/sdf.mjs`, `tools/bake-*.mjs`, needs `npm install`) and packed into the modules under `js/actors`.
