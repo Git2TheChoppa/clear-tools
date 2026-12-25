@@ -40,9 +40,10 @@ const LOCKS = /* glsl */`
 `;
 const LIT = `#include <lights_fragment_begin>\n irradiance += rigLight(-vViewPosition, normal);`;
 // Fur has no hard edge between sun and shade: the hairs stand clear of the skin and pass light on. And with the sun behind you, your own skull is in its way.
-const scatter = (fur) => /* glsl */`#include <lights_fragment_end>
+const skull = '1.0 - smoothstep(1.35, 0.75, length((sunDir.xy / max(sunDir.z, 0.02) * (0.02 + vViewPosition.z) - vViewPosition.xy) / vec2(0.17, 0.22))) * smoothstep(0.0, 0.15, sunDir.z)';
+const scatter = (fur, sunlit = skull) => /* glsl */`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
-  { vec3 sunDir = directionalLights[0].direction; vec2 skull = (sunDir.xy / max(sunDir.z, 0.02) * (0.02 + vViewPosition.z) - vViewPosition.xy) / vec2(0.17, 0.22); float open = 1.0 - smoothstep(1.35, 0.75, length(skull)) * smoothstep(0.0, 0.15, sunDir.z), nl = dot(normal, sunDir), wrap = 0.55 * (${fur}), soft = max(0.0, (nl + wrap) / (1.0 + wrap));
+  { vec3 sunDir = directionalLights[0].direction; float open = ${sunlit}, nl = dot(normal, sunDir), wrap = 0.55 * (${fur}), soft = max(0.0, (nl + wrap) / (1.0 + wrap));
     reflectedLight.directDiffuse += directionalLights[0].color * BRDF_Lambert(material.diffuseColor) * (mix(soft, soft * soft, ${fur}) * open - max(nl, 0.0)); reflectedLight.directSpecular *= open; }
   #endif`;
 const MIRROR = `#include <lights_fragment_maps>\n radiance += rigEnv(uEnvRot * reflect(-geometryViewDir, normal), material.roughness);`;
@@ -104,13 +105,18 @@ export function rackMaterial(G, U) {
   const base = antlerMaterial(G), m = base.clone(), inner = base.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
     inner(s, r); Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('varying vec4 vAnt;', 'varying vec4 vAnt; varying vec3 vRP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRP = position;');
-    s.fragmentShader = s.fragmentShader.replaceAll('uWeather.y', 'uCoat.x').replace('uniform sampler2D uNoise;', `uniform sampler2D uNoise; varying vec3 vRP;
+        s.fragmentShader = s.fragmentShader.replaceAll('uWeather.y', 'uCoat.x').replace('uniform sampler2D uNoise;', `uniform sampler2D uNoise;
 #define RIG_BULBS
 ${RIG_GLSL} ${COVER}`)
       .replace('#include <metalnessmap_fragment>', /* glsl */`#include <metalnessmap_fragment>
-        vec2 cover = rigCover(vRP + 3.0, (uEnvRot * normalize(vNormal)).y, 0.0); diffuseColor.rgb = mix(mix(diffuseColor.rgb, rigMud(vRP), cover.y), rigSnow(vRP), cover.x); roughnessFactor = mix(mix(roughnessFactor, mix(0.35, 0.95, uCoat.w), cover.y), 0.85, cover.x);`)
-      .replace('#include <lights_fragment_begin>', LIT).replace('#include <lights_fragment_maps>', MIRROR).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectSpecular *= vAnt.w * (1.0 - fuzz);');
+        vec2 cover = rigCover(vAP + 3.0, (uEnvRot * normalize(vNormal)).y, 0.0); diffuseColor.rgb = mix(mix(diffuseColor.rgb, rigMud(vAP), cover.y), rigSnow(vAP), cover.x); roughnessFactor = mix(mix(roughnessFactor, mix(0.35, 0.95, uCoat.w), cover.y), 0.85, cover.x);`)
+      .replace('#include <lights_fragment_begin>', LIT).replace('#include <lights_fragment_maps>', MIRROR).replace('#include <lights_fragment_end>', scatter('fuzz', '1.0')).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectSpecular *= vAnt.w * (1.0 - fuzz);')
+      // velvet held against the sun has a glowing edge
+      .replace('#include <opaque_fragment>', `
+        #if NUM_DIR_LIGHTS > 0
+        { vec3 eye = normalize(vViewPosition); float nv = 1.0 - abs(dot(normal, eye)); outgoingLight += directionalLights[0].color * diffuseColor.rgb * fuzz * pow(max(0.0, -dot(eye, directionalLights[0].direction)), 3.0) * nv * nv * nv * 1.5; }
+        #endif
+        #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'rig-rack4'; return m;
+  m.customProgramCacheKey = () => 'rig-rack6'; return m;
 }

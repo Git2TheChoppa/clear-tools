@@ -9,6 +9,7 @@ import { clamp, lerp, smooth, damp, noise2, wrapPi, TAU } from '../core/math.js'
 import { furGeometry } from '../render/fur.js';
 import { unpackAll, makeSkeleton, skin } from './meshpack.js';
 import { buildAntler } from './antlers.js';
+import { LOOT_IDS, lootModel } from './loot.js';
 import { rigUniforms, snoutMaterial, coatMaterial, rackMaterial } from './viewmodel/skin.js';
 import { createDangle } from './viewmodel/dangle.js';
 import { createPuffs, STEAM, DROP, MUD, SNOW, LEAF, BUBBLE } from './viewmodel/puffs.js';
@@ -68,7 +69,9 @@ export function create(G) {
   const calm = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() }, junk = createDangle(G, U, G.vm.scene, root, rack, rackBones, (side, M, low) => { seat(side, low ? mix(p, calmly, POSE.low, 1 - 0.7 * small()) : calmly, 0, calm.p, calm.q, calm.s); return M.compose(calm.p, calm.q, calm.s); }, kick);
   const puffs = createPuffs(G, U, G.vm.scene), face = createFace(G, U, G.vm.scene, pack, near, bones, B, (k) => { twitch.v += 34 * k * rng.sign(); flare.v += 14 * k; kick({ rz: 0.5 * rng.sign() }); }); root.add(face.whiskers);
   const tongue = createTongue(G, root, lootMaterial(U), slim); let bird = false;
-  let worn = []; const hangJunk = () => junk.set(worn, spec, Q.tier === 'low' ? 0 : 1);
+  let worn = []; const junkDetail = () => (Q.tier === 'low' ? 0 : 1), hangJunk = () => junk.set(worn, spec, junkDetail());
+  // Trophies are modelled ahead of time, one by one while the browser is idle, so that the first of its kind does not cost a frame when it lands.
+  const whenIdle = globalThis.requestIdleCallback || ((f) => setTimeout(f, 800)), toMake = [...LOOT_IDS], makeOne = () => { if (toMake.length) { lootModel(toMake.pop(), junkDetail()); whenIdle(makeOne); } }; whenIdle(makeOne);
 
   function moveHead(dt, P) {
     const set = G.save?.data?.settings?.bob ?? 1, go = min(1, P.speed / 5), run = P.charging || P.speed > 7.5, ph = P.gait * TAU, locked = P.locked?.type === 'lock', inv = dt > 0 ? 1 / dt : 0;

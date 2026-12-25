@@ -8,11 +8,11 @@ import { Model, lootMaterial, bulbOn, screenOn } from './kit.js';
 import { createBird } from './bird.js';
 
 const { sin, cos, abs, max, min, hypot } = Math, G9 = 9.81, IDENTITY = new THREE.Matrix4();
-/** size: how big it looks up here (a real tyre would hide half the forest). weight: how much your neck notices. air: how much the wind grabs it. turn: which way its front is rotated. floats: rises under water. */
+/** size: how big it looks up here (a real tyre would hide half the forest). weight: how much your neck notices. air: how much the wind grabs it. turn: how much further than towards you its front points, to the middle of the picture. floats: rises under water. */
 const FIT = {
-  cap: { size: 0.8, weight: 0.3, air: 0.7, turn: 0.35 }, lights: { size: 1, weight: 0.3, air: 0 }, chair: { size: 0.36, weight: 0.8, air: 0.6, turn: 0.45 }, pan: { size: 0.56, weight: 1, air: 0.12, turn: 0.2 }, net: { size: 0.5, weight: 0.4, air: 1.2, turn: 0 }, cowbell: { size: 0.95, weight: 0.5, air: 0.15, turn: 0.35 },
-  tire: { size: 0.38, weight: 1.4, air: 0.12, turn: 0 }, cone: { size: 0.44, weight: 0.8, air: 0 }, nest: { size: 0.62, weight: 0.4, air: 0, turn: 0.7 }, phone: { size: 1, weight: 0.3, air: 0.25, turn: 0.1 }, ring: { size: 0.36, weight: 0.4, air: 1, turn: 0.1, floats: true }, cooler: { size: 0.42, weight: 1.3, air: 0.15, turn: 0.25, floats: true },
-  hammock: { size: 0.4, weight: 0.6, air: 0.9, turn: 0.15 }, sign: { size: 0.44, weight: 1, air: 0.3, turn: 0 }, disco: { size: 0.62, weight: 0.8, air: 0.12, turn: 0 }, trap: { size: 0.5, weight: 1.1, air: 0.12, turn: 0.15 }, wreath: { size: 0.52, weight: 0.4, air: 0.6, turn: 0.1 }, pants: { size: 0.4, weight: 0.5, air: 1.2, turn: 0.15 },
+  cap: { size: 0.8, weight: 0.3, air: 0.7 }, lights: { size: 1, weight: 0.3, air: 0 }, chair: { size: 0.36, weight: 0.8, air: 0.6 }, pan: { size: 0.56, weight: 1, air: 0.12 }, net: { size: 0.5, weight: 0.4, air: 1.2 }, cowbell: { size: 0.95, weight: 0.5, air: 0.15 },
+  tire: { size: 0.38, weight: 1.4, air: 0.12 }, cone: { size: 0.44, weight: 0.8, air: 0 }, nest: { size: 0.62, weight: 0.4, air: 0, turn: 0.28 }, phone: { size: 1, weight: 0.3, air: 0.25 }, ring: { size: 0.36, weight: 0.4, air: 1, turn: 0.35, floats: true }, cooler: { size: 0.42, weight: 1.3, air: 0.15, floats: true },
+  hammock: { size: 0.4, weight: 0.6, air: 0.9 }, sign: { size: 0.44, weight: 1, air: 0.3 }, disco: { size: 0.62, weight: 0.8, air: 0.12 }, trap: { size: 0.5, weight: 1.1, air: 0.12 }, wreath: { size: 0.52, weight: 0.4, air: 0.6 }, pants: { size: 0.4, weight: 0.5, air: 1.2 },
 };
 const FLOOR = 0.34;                 // nothing swings closer to your eyes than this
 const DROPS = [0, 0.06, 0.12, 0.18, 0.25];   // metres of twine an item may hang on to clear the palm in front of it
@@ -23,7 +23,7 @@ const V = new THREE.Vector3(), A = new THREE.Vector3(), X = new THREE.Vector3(),
 /** rack: the mesh of both antlers, rackBones: their two bones (.side is -1 or 1), children of root. place(side, M, low) gives an antler's position in the view when walking calmly, or (low = 1) with the head down for a charge. */
 export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   const material = lootMaterial(U), mesh = new THREE.SkinnedMesh(seedGeometry(), material), group = new THREE.Group(), bird = createBird(G), glow = U.uGlow.value, disco = U.uDisco.value, lamp = U.uBulb.value, shine = U.uBulbCol.value; mesh.frustumCulled = false; mesh.renderOrder = 3; scene.add(group, mesh);
-  let items = [], spec = null, list = [], detail = 1, t = 0, settled = false, eyeYaw = 0, chain = null, sparks = [], fresh = 4, marks = []; bind([...rackBones], [IDENTITY, IDENTITY]);
+  let items = [], spec = null, list = [], detail = 1, t = 0, settled = false, eyeYaw = 0, chain = null, wound = '', sparks = [], fresh = 4, marks = []; bind([...rackBones], [IDENTITY, IDENTITY]);
 
   function bind(bones, inverses) { mesh.skeleton?.dispose(); mesh.bind(new THREE.Skeleton(bones, inverses), IDENTITY); }
 
@@ -59,21 +59,31 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   }
   /** 0 on wide screens .. 1 on a phone held upright, where junk has to be smaller and may hang closer to the middle, or you would only see its edge. */
   const narrow = () => smooth(1.9, 0.46, G.vm.camera.aspect);
-  /** The best tine for one item, given where the others are. home: the spot it has now; it would rather stay. */
-  function choose(it, all, home, others) {
-    let best = null, low = 1e9; const inner = lerp(0.58, 0.34, narrow()); for (const s of all) for (const drop of it.mount === 'cap' ? ONE : it.mount ? SINKS : DROPS) {
-      const f = frame(it, s, drop), deep = (it.box.max.z - it.box.min.z) * 0.18 * sized(it, s), size = (f[1] - f[0]) * (f[3] - f[2]); let c = s.cost + drop * 0.9; if (it.side === s.side && home && abs(home.x - s.x) + abs(home.y - s.y) < 0.12) c -= 1; c += (max(0, f[1] - 1) / (f[1] - f[0])) * 6 + max(0, inner - f[0]) * 8 + max(0, -0.28 - f[2]) * 4 + max(0, -0.46 - f[2]) * 16 + (it.mount ? max(0, f[3] - 0.97) * 9 : max(0, f[3] - 1.05) * 1.5); if (it.mount === 'cap') c += max(0, 0.35 - s.dy) * 2 + (s.tine ? 0 : 3);
-      if (c < low) c += it.mount ? 2 * clash(f, s.side, 0, s.h * 0.93, 0) : 8 * clash(f, s.side, 0, s.h, deep) + clash(frame(it, s.low, drop), s.side, 1, s.low.h, deep);
-      if (c < low) for (const o of others) if (o && o.side === s.side) { const w = min(o.f[1], f[1]) - max(o.f[0], f[0]), h = min(o.f[3], f[3]) - max(o.f[2], f[2]); c += 0.12 + (o.s.pos === s.pos ? 0.3 : 0); if (w > 0 && h > 0) { const k = (w * h) / min(size, o.size); c += 6 * k + (abs(o.s.h - s.h) < o.deep + deep + 0.02 ? 1.6 * smooth(0.1, 0.4, k) : 0); } }
-      if (c < low) { low = c; best = { side: s.side, s, f, drop, size, deep }; }
+  const same = (a, b) => abs(a.x - b.x) + abs(a.y - b.y) < 0.12;
+  /** Everything one item could hang from, where that puts it on screen, and how good that is by itself. home: the spot it has now; it would rather stay. */
+  function options(it, all, home) {
+    const inner = lerp(0.58, 0.34, narrow()), list = []; for (const s of all) for (const drop of it.mount === 'cap' ? ONE : it.mount ? SINKS : DROPS) {
+      const f = frame(it, s, drop), deep = (it.box.max.z - it.box.min.z) * 0.18 * sized(it, s), size = (f[1] - f[0]) * (f[3] - f[2]); let c = s.cost + drop * 0.9; if (home && it.side === s.side && same(home, s)) c -= 1; const off = max(0, f[1] - 1) / (f[1] - f[0]); c += off * 6 + max(0, off - 0.3) * 12 + max(0, inner - f[0]) * 8 + max(0, -0.28 - f[2]) * 4 + max(0, -0.46 - f[2]) * 16 + (it.mount ? max(0, f[3] - 0.97) * 9 : max(0, f[3] - 1.05) * 1.5); if (it.mount === 'cap') c += max(0, 0.35 - s.dy) * 2 + (s.tine ? 0 : 3);
+      list.push({ side: s.side, s, f, drop, size, deep, base: c, hidden: -1, cost: 0 });
+    }
+    return list;
+  }
+  /** The best of them, given where the others are. Whether the antler is in the way takes longest to find out, so that is done once, and only for those that can still win. */
+  function choose(it, list, others) {
+    for (const b of list) { let c = b.base; const f = b.f; for (const o of others) if (o && o.side === b.side) { const w = min(o.f[1], f[1]) - max(o.f[0], f[0]), h = min(o.f[3], f[3]) - max(o.f[2], f[2]); c += 0.12 + (o.s.pos === b.s.pos ? 0.3 : 0); if (w > 0 && h > 0) { const k = (w * h) / min(b.size, o.size); c += 6 * k + (abs(o.s.h - b.s.h) < o.deep + b.deep + 0.02 ? 1.6 * smooth(0.1, 0.4, k) : 0); } } b.cost = c; }
+    list.sort((a, b) => a.cost - b.cost); let best = null; for (const b of list) {
+      if (best && b.cost >= best.cost) break; const { s, f, side } = b; if (b.hidden < 0) b.hidden = it.mount ? 2 * clash(f, side, 0, s.h * 0.93, 0) : 8 * clash(f, side, 0, s.h, b.deep) + clash(frame(it, s.low, b.drop), side, 1, s.low.h, b.deep); b.cost += b.hidden; if (!best || b.cost < best.cost) best = b;
     }
     return best;
   }
-  /** Give every item a tine: inside the picture, out of the middle, not behind a palm, clear of its neighbours. Each one gets to reconsider twice. */
-  function arrange() {
-    const all = (marks = spots()), order = items.filter((it) => !it.leaving && it.id !== 'lights').sort((a, b) => (b.mount ? 1 : 0) - (a.mount ? 1 : 0) || (b.spot ? 1 : 0) - (a.spot ? 1 : 0)), home = order.map((it) => it.spot), at = order.map(() => null), crowd = (1 - 0.08 * max(0, order.length - 3)) * lerp(0.8, 1, smooth(0.3, 0.9, spec?.size || 0)), tall = 1 - 0.42 * narrow(); survey();
-    for (const it of order) it.want = it.fit.size * tall * (it.mount === 'cap' ? 1 : crowd); for (let pass = 0; pass < 3; pass++) order.forEach((it, i) => { at[i] = null; at[i] = choose(it, all, home[i], at); });
-    order.forEach((it, i) => { const b = at[i]; if (!b) { it.hook = null; return; } it.want = sized(it, b.s); it.side = b.side; it.spot = b.s; it.hook = b.s.pos; it.lift = b.s.r; it.drop = b.drop; it.len = b.drop + max(0.05, it.reach * it.want); it.face = -b.side * (it.fit.turn || 0); it.move = it.live ? 1 : 0; if (it.bones?.twine) it.bones.twine.scale.y = max(1e-4, b.drop / it.want); });
+  /** Give every item a tine: inside the picture, out of the middle, not behind a palm, clear of its neighbours. Each one gets to reconsider twice,
+   *  and if somebody still hangs badly, everything is tried again with the worst off choosing first. */
+  function arrange(anew = false) {
+    const all = (marks = spots()), order = items.filter((it) => !it.leaving && it.id !== 'lights').sort((a, b) => (b.mount ? 1 : 0) - (a.mount ? 1 : 0) || (b.spot ? 1 : 0) - (a.spot ? 1 : 0)), home = order.map((it) => (anew ? null : it.spot)), crowd = (1 - 0.08 * max(0, order.length - 3)) * lerp(0.8, 1, smooth(0.3, 0.9, spec?.size || 0)), tall = 1 - 0.42 * narrow(), headroom = 1 - 0.24 * narrow(); survey();
+    for (const it of order) it.want = it.fit.size * tall * (it.mount === 'cap' ? 1 : it.mount === 'perch' ? crowd * headroom : crowd);
+    const ways = order.map((it, i) => options(it, all, home[i])), hang = (turns) => { const at = order.map(() => null); for (let pass = 0; pass < 3; pass++) for (const i of turns) { at[i] = null; at[i] = choose(order[i], ways[i], at); } const costs = at.map((b, i) => (b ? b.cost + (home[i] && !(b.side === order[i].side && same(home[i], b.s)) ? MOVED : 0) : 20)); return { at, costs, cost: costs.reduce((a, b) => a + b, 0) }; };
+    let best = hang(order.map((_, i) => i)), last = best; for (let go = 0; go < 3 && max(...best.costs) > POOR; go++) { last = hang(order.map((_, i) => i).sort((a, b) => last.costs[b] - last.costs[a])); if (last.cost < best.cost - 0.5) best = last; } const { at } = best;
+    order.forEach((it, i) => { const b = at[i]; if (!b) { it.hook = null; return; } it.want = sized(it, b.s); it.side = b.side; it.spot = b.s; it.hook = b.s.pos; it.lift = b.s.r; it.drop = b.drop; it.len = b.drop + max(0.05, it.reach * it.want); it.face = -b.side * (0.6 * Math.atan(b.s.x * G.vm.camera.aspect * 0.6) + (it.fit.turn || 0)); it.move = it.live ? 1 : 0; if (it.bones?.twine) it.bones.twine.scale.y = max(1e-4, b.drop / it.want); });
   }
 
   // ---- one mesh for everything ----
@@ -84,7 +94,7 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
       e.bones.forEach((b, i) => { (i ? it.bones[b[3]] : group).add(it.bones[i]); bones.push(it.bones[i]); inverses.push(new THREE.Matrix4().makeTranslation(-b[0], -b[1], -b[2])); }); it.joints = (e.info.joints || []).map((j) => ({ ...j, x: 0, z: 0, vx: 0, vz: 0 })); it.kevin = e.info.kevin && Object.fromEntries(Object.entries(e.info.kevin).map(([k, i]) => [k, it.bones[i]])); it.disco = e.info.disco; parts.push([e.geometry, (i) => first + i]);
       if (!it.mount) { const b = new THREE.Bone(), at = bones.length; b.scale.y = max(1e-4, it.drop / it.want); it.bones[0].add(b); it.bones.twine = b; bones.push(b); inverses.push(IDENTITY); parts.push([twine(it.want), () => at]); }
     }
-    chain?.dispose(); chain = null; sparks = []; if (items.some((it) => it.id === 'lights' && !it.leaving) && spec) { chain = windLights(); if (chain) parts.push([chain, (i) => i]); }
+    const lit = spec && items.some((it) => it.id === 'lights' && !it.leaving), way = lit ? [spec.size, spec.points, spec.seed, spec.velvet, spec.left, spec.right, detail, G.vm.camera.aspect.toFixed(1)].join() : ''; if (way !== wound) { wound = way; sparks = []; chain?.dispose(); chain = lit ? windLights() : null; } if (chain) parts.push([chain, (i) => i]);
     if (mesh.geometry) mesh.geometry.dispose(); mesh.geometry = parts.length ? merge(parts) : seedGeometry(); bind(bones, inverses);
   }
   /** A bit of baling twine, one metre long, stretched to length by its bone. */
@@ -121,8 +131,8 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
       }
       arrange(); if (!sameList || swap || items.some((it) => it.id === 'lights')) rebuild(); settled = true;
     },
-    /** The window changed shape: look for better tines. */
-    refit() { arrange(); },
+    /** The window changed shape: look for better tines, wherever things hung before. */
+    refit() { arrange(true); },
     /** A hit. Everything on the antlers jumps. */
     jolt(k) { for (const it of items) if (it.live) toss(it, 1.5 * k); bird.startle(0.5 * k); },
     /** The view was cut or hidden: start again from rest. */
@@ -175,7 +185,7 @@ export function createDangle(G, U, scene, root, rack, rackBones, place, kick) {
   }
   return api;
 }
-const SINK = 0.055, ONE = [0], SINKS = [0, 0.015, 0.03], QTWIST = new THREE.Quaternion(), b0q = (it) => it.bones[0].quaternion;
+const POOR = 2.5, MOVED = 2, SINK = 0.055, ONE = [0], SINKS = [0, 0.015, 0.03], QTWIST = new THREE.Quaternion(), b0q = (it) => it.bones[0].quaternion;
 
 /** Smallest thing that carries every attribute, so the shader is compiled before the first trophy arrives. */
 function seedGeometry() { const g = new THREE.BufferGeometry(), z = (n) => new Float32Array(3 * n); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3], ['aMat', 4]]) g.setAttribute(k, new THREE.BufferAttribute(z(n), n)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(12).fill(255), 4, true)); g.setIndex([0, 1, 2]); return g; }

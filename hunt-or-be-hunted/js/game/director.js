@@ -43,12 +43,15 @@ export function createDirector(G) {
   /** In the open, in front of you, and minding their own business: the first thing you see today. */
   const ahead = () => { for (let i = 0; i < 40; i++) { const a = P.yaw + R.range(-0.7, 0.7), r = R.range(52, 84), x = P.pos.x + fwdX(a) * r, z = P.pos.z + fwdZ(a) * r; if (Math.hypot(x, z) < 430 && G.terrain.waterDepthAt(x, z) <= 0 && G.terrain.slopeAt(x, z) < 0.5 && !G.colliders.query(x, z, 1.5).length && G.sight(P.eye, { x, y: G.terrain.heightAt(x, z) + 1.4, z }) > (i > 25 ? 0.3 : 0.6)) return { x, z }; } return null; };
 
+  /** Somewhere on the campground, but nobody appears out of thin air next to you: if you stand in the middle of it they come back from a walk. */
+  const pitch = () => { for (let i = 0; i < 16; i++) { const p = clearSpot(PLACES.camp.x, PLACES.camp.z, 30, 34), d = dist2(p.x, p.z, P.pos.x, P.pos.z); if (d > 90 || (d > 38 && G.sight(P.eye, { x: p.x, y: G.terrain.heightAt(p.x, p.z) + 1.4, z: p.z }) < 0.4)) return p; } return D.around(75, 120, 0.7); };
+
   // ---------- spawning people ----------
   D.spawnHunter = (entry, at) => {
     const def = entry.def || HUNTERS[entry.id], first = !at && entry.first && !['camper', 'influencer', 'stand'].includes(def.type) ? ahead() || D.around(55, 90, 0) : null; let o = {}, spot = at || first;
     if (!spot) {
       if (def.type === 'stand') { const c = STANDS.filter((s) => { const d = dist2(s.x, s.z, P.pos.x, P.pos.z); return d > 70 && d < 300 && !hunters().some((h) => dist2(h.pos.x, h.pos.z, s.x, s.z) < 20); }).sort((a, b) => dist2(a.x, a.z, P.pos.x, P.pos.z) - dist2(b.x, b.z, P.pos.x, P.pos.z)); const s = c[Math.min(c.length - 1, R.int(0, 1))]; if (s) { spot = { x: s.x, z: s.z }; o.stand = s; } }
-      else if (def.type === 'caller' || def.type === 'costume') spot = D.around(130, 210, 0.3); else if (def.type === 'camper' || def.type === 'influencer') spot = clearSpot(PLACES.camp.x, PLACES.camp.z, 30, 24);
+      else if (def.type === 'caller' || def.type === 'costume') spot = D.around(130, 210, 0.3); else if (def.type === 'camper' || def.type === 'influencer') spot = pitch();
       else if (def.type === 'sniper') spot = D.around(150, 210, 0.7); else { const c = PULLOFFS.map((p) => ({ p, d: dist2(p.x, p.z, P.pos.x, P.pos.z) })).filter((q) => q.d > 90 && Math.hypot(q.p.x, q.p.z) < 440).sort((a, b) => a.d - b.d); spot = c[0] && c[0].d < 190 ? clearSpot(c[0].p.x, c[0].p.z, 20, 14) : D.around(105, 150, 0.55); }
       spot ??= D.around(110, 160, 0.55);
     }

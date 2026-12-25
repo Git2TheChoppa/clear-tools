@@ -48,13 +48,21 @@ function plan({ size = 1, points = 12, seed = 1, velvet = 0, side = 1 }) {
 
 /** Growing vertex list. put() takes a point of the flat plan plus a height above the sheet in metres, and lifts it into 3D. */
 class Sheet {
-  constructor(p, verts, tris) { this.p = p; this.n = 0; this.pos = new Float32Array(verts * 3); this.uv = new Float32Array(verts * 2); this.col = new Float32Array(verts * 3); this.ext = new Float32Array(verts * 4); this.idx = new Uint32Array(tris * 3); this.t = 0; }
+  constructor(p, verts, tris) { this.p = p; this.n = 0; this.pos = new Float32Array(verts * 3); this.uv = new Float32Array(verts * 2); this.col = new Float32Array(verts * 3); this.ext = new Float32Array(verts * 4); this.idx = new Uint32Array(tris * 3); this.t = 0; this.soft = new Float32Array(verts); }
   put(x, z, h, up = 0) {
     const { lift, R, side } = this.p, e = 0.004, y = lift(x, z), dx = (lift(x + e, z) - y) / e, dz = (lift(x, z + e) - y) / e, l = 1 / sqrt(dx * dx + dz * dz + 1), i = this.n * 3;
     this.pos[i] = (x * R - dx * l * h) * side; this.pos[i + 1] = y * R + l * h + up; this.pos[i + 2] = z * R - dz * l * h; return this.n++;
   }
   /** Quad with corners in ring order; flipped for the left antler so both face outwards. */
   quad(a, b, c, d) { const I = this.idx; let t = this.t; if (this.p.side > 0) { I[t++] = a; I[t++] = b; I[t++] = c; I[t++] = a; I[t++] = c; I[t++] = d; } else { I[t++] = a; I[t++] = c; I[t++] = b; I[t++] = a; I[t++] = d; I[t++] = c; } this.t = t; }
+  /** Let the skin settle where the tines leave the palm, because two surfaces meet there that were laid out separately. */
+  settle(rounds) {
+    const { pos, idx, soft, n, t } = this, sum = new Float32Array(n * 3), count = new Uint16Array(n);
+    for (let r = 0; r < rounds; r++) {
+      sum.fill(0); count.fill(0); for (let q = 0; q < t; q++) { const i = idx[q]; if (!soft[i]) continue; const j = idx[q % 3 === 2 ? q - 2 : q + 1] * 3; sum[i * 3] += pos[j]; sum[i * 3 + 1] += pos[j + 1]; sum[i * 3 + 2] += pos[j + 2]; count[i]++; }
+      for (let i = 0; i < n; i++) if (count[i]) { const f = 0.6 * soft[i], k = f / count[i]; for (let a = i * 3; a < i * 3 + 3; a++) pos[a] = pos[a] * (1 - f) + sum[a] * k; }
+    }
+  }
 }
 
 const PALE = [0.56, 0.42, 0.265], TAN = [0.3, 0.19, 0.1], BROWN = [0.13, 0.072, 0.034], BASE = [0.05, 0.036, 0.018], FUZZ = [0.085, 0.058, 0.04], FUZZ_TIP = [0.15, 0.112, 0.082];
@@ -82,12 +90,13 @@ function growHand(s, H, q, isMain) {
   }
   const first = s.n, ring = 2 * C, P = new Float32Array(C * 2), len = new Float32Array(C), W = 0.45 * R, last = new Float32Array(C * 3);
   const phi = (c) => (PI * (c + 0.5)) / C, uAt = (c) => (c / (C - 1 || 1) - 0.5) * W + (isMain ? 0 : 0.31);
+  let soft = 0;
   /** Emit top and bottom vertices for a whole ring from the flat positions in P. */
   const emit = (height, worn, stain, ao, knob) => {
     const at = s.n; for (let b = 0; b < 2; b++) for (let c = 0; c < C; c++) {
       const h = height(c) * (b ? -1 : 1) * (knob ? knob(c, b) : 1), i = s.put(P[c * 2], P[c * 2 + 1], h);
       if (!b) { const y = s.p.lift(P[c * 2], P[c * 2 + 1]) * R; if (at > first) len[c] += hypot(P[c * 2] * R - last[c * 3], y - last[c * 3 + 1], P[c * 2 + 1] * R - last[c * 3 + 2]); last[c * 3] = P[c * 2] * R; last[c * 3 + 1] = y; last[c * 3 + 2] = P[c * 2 + 1] * R; }
-      s.uv[i * 2] = uAt(c); s.uv[i * 2 + 1] = len[c] + (isMain ? 0 : root[0] * R); paint(s, i, worn(c), s.uv[i * 2 + 1], ao(c), stain(c, b));
+      s.soft[i] = soft; s.uv[i * 2] = uAt(c); s.uv[i * 2 + 1] = len[c] + (isMain ? 0 : root[0] * R); paint(s, i, worn(c), s.uv[i * 2 + 1], ao(c), stain(c, b));
     }
   };
   let rows = 0;
@@ -101,12 +110,12 @@ function growHand(s, H, q, isMain) {
     const u = (c / k) * 2, i = min(keys.length - 2, u | 0), f = u - i, A = keys[i], B = keys[i + 1], g = (j) => lerp(A[j], B[j], f), a = -cos(phi(c)) * rootA, x0 = root[0] + X[0] * a, z0 = root[1] + X[1] * a, m = 1 - t;
     const b0 = m * m * m, b1 = 3 * m * m * t, b2 = 3 * m * t * t, b3 = t * t * t; out[0] = b0 * x0 + b1 * (x0 + g(0)) + b2 * g(2) + b3 * g(4); out[1] = b0 * z0 + b1 * (z0 + g(1)) + b2 * g(3) + b3 * g(5);
   };
-  const o = [0, 0], edgeR = palmM * 1.9;
+  const o = [0, 0], edgeR = palmM * 1.9, rib = (c) => sin(PI * ((c / k) % 1)) * fingers[min(n - 1, (c / k) | 0)].w * R * 0.78;
   for (let r = 0; r <= q.palm; r++) {
-    const t = r === q.palm ? 1 : r / (q.palm - 0.45) * (1 - 0.02), flat = smooth(0, 0.5, t), end = smooth(0.8, 1, t);
+    const t = r === q.palm ? 1 : r / (q.palm - 0.45) * (1 - 0.02), flat = smooth(0, 0.5, t), end = smooth(0.8, 1, t), swell = 0.9 * smooth(0.4, 1.05, t) ** 1.5; soft = smooth(0.7, 1, t);
     for (let c = 0; c < C; c++) { col(c, t, o); P[c * 2] = o[0]; P[c * 2 + 1] = o[1]; }
     const sheet = (c) => { const u = (c / k) % 1, d = min(hypot(P[c * 2] - P[0], P[c * 2 + 1] - P[1]), hypot(P[c * 2] - P[C * 2 - 2], P[c * 2 + 1] - P[C * 2 - 1])) * R, e = 1 - min(1, d / edgeR), rib = 1 - 0.24 * t * cos(2 * PI * u); return palmM * rib * max(0.3, sqrt(1 - e * e)) * lerp(1, lerp(0.42, 1, Math.abs(sin(PI * u)) ** 0.6), end); };
-    const h = (c) => { const v = lerp(sin(phi(c)) * rootH, sheet(c), flat) * (1 + 0.13 * noise2(uAt(c) * 34 + seed, len[c] * 7)); if (r === q.palm) rimH[c] = v; return v; };
+    const h = (c) => { const flatH = sheet(c), v = lerp(sin(phi(c)) * rootH, max(flatH, lerp(flatH, rib(c), swell)), flat) * (1 + 0.13 * noise2(uAt(c) * 34 + seed, len[c] * 7)); if (r === q.palm) rimH[c] = v; return v; };
     const edge = (c) => max(smooth(0.8, 1, t) * 0.32, (c === 0 || c === C - 1) && t > 0.3 ? 0.4 : 0);
     emit(h, edge, (c, b) => 0.42 + 0.5 * noise2(uAt(c) * 11 + b * 7 + seed, t * 2.2) - 0.25 * t, (c) => lerp(isMain ? 0.86 : 0.7, 1, smooth(0, 0.35, t))); rows++;
   }
@@ -125,7 +134,7 @@ function growHand(s, H, q, isMain) {
       const c0 = at(v), dx = cd - sd * f.bend * v, dz = sd + cd * f.bend * v, dl = 1 / hypot(dx, dz), px = -dz * dl, pz = dx * dl, join = smooth(0, 0.34, v), up = f.curl * v * v * L * R, th = w * R * lerp(0.78, 1, smooth(0.2, 0.8, v)); along += hypot(c0[0] - prev[0], c0[1] - prev[1]) * R; prev = c0; const start = s.n;
       for (let b = 0; b < 2; b++) for (let c = 0; c <= k; c++) {
         const a = (PI * (c + 0.5)) / (k + 1), j = i * k + c, x = lerp(P[j * 2] + (c0[0] - f.at[0]) * 0.35, c0[0] - cos(a) * w * px, join), z = lerp(P[j * 2 + 1] + (c0[1] - f.at[1]) * 0.35, c0[1] - cos(a) * w * pz, join), h = lerp(rimH[j], sin(a) * th, join) * (1 + 0.1 * (1 - v) * noise2(c * 1.3 + i * 5 + b * 17, v * 6 + seed));
-        const id = s.put(x, z, b ? -h : h, up); s.uv[id * 2] = uAt(j); s.uv[id * 2 + 1] = lerp(len[j], mid, join) + stem + along; paint(s, id, lerp(0.3, 1.05, smooth(0.05, 0.85, v)) + 0.12 * noise2(i * 3.1 + seed, v * 3), 1, lerp(0.88, 1, v), 0.35 - 0.3 * v + 0.35 * noise2(c + i * 7, v * 2.5 + b));
+        const id = s.put(x, z, b ? -h : h, up); s.soft[id] = smooth(0.5, 0.15, v); s.uv[id * 2] = uAt(j); s.uv[id * 2 + 1] = lerp(len[j], mid, join) + stem + along; paint(s, id, lerp(0.3, 1.05, smooth(0.05, 0.85, v)) + 0.12 * noise2(i * 3.1 + seed, v * 3), 1, lerp(0.88, 1, v), 0.35 - 0.3 * v + 0.35 * noise2(c + i * 7, v * 2.5 + b));
       }
       for (let c = 0; c < k; c++) { s.quad(top + c, top + c + 1, start + c + 1, start + c); s.quad(bot + c + 1, bot + c, start + k + 1 + c, start + k + 2 + c); }
       s.quad(bot, top, start, start + k + 1); s.quad(top + k, bot + k, start + 2 * k + 1, start + k); top = start; bot = start + k + 1;
@@ -146,16 +155,16 @@ function hangTatters(s, hooks, r) {
 }
 
 const LEVELS = [
-  (n) => ({ k: 1, beam: 2, palm: n > 9 ? 2 : 4, tine: n > 9 ? 3 : 4, cap: 1 }),
-  (n) => ({ k: n > 9 ? 2 : 3, beam: 5, palm: n > 6 ? 8 : 9, tine: n > 7 ? 8 : 10, cap: 2 }),
-  (n) => (n > 11 ? { k: 4, beam: 11, palm: 15, tine: 14, cap: 3 } : n > 8 ? { k: 5, beam: 11, palm: 15, tine: 15, cap: 3 } : { k: 6, beam: 14, palm: 18, tine: 17, cap: 3 }),
+  (n) => ({ k: 1, beam: 2, palm: n > 9 ? 2 : 4, tine: n > 9 ? 3 : 4, cap: 1, settle: 0 }),
+  (n) => ({ k: n > 9 ? 2 : 3, beam: 5, palm: n > 6 ? 8 : 9, tine: n > 7 ? 8 : 10, cap: 2, settle: 3 }),
+  (n) => ({ ...(n > 11 ? { k: 4, beam: 11, palm: 15, tine: 14 } : n > 8 ? { k: 5, beam: 11, palm: 15, tine: 15 } : { k: 6, beam: 14, palm: 18, tine: 17 }), cap: 3, settle: 8 }),
 ];
 /** Geometry in metres with position, normal, uv (metres across, metres from the burr), color, aAnt (wear, base, velvet, occlusion).
  *  opts: {size, points (both sides together), seed, velvet 0..1, side, detail 0 far | 1 mid | 2 first person}. */
 export function buildAntler(opts = {}) {
   const p = plan(opts), q = LEVELS[opts.detail ?? 1](p.n), verts = (n, b) => (b + q.palm + 1) * 2 * (n * q.k + 1) + n * q.tine * 2 * (q.k + 1), tris = (n, b) => 2 * ((b + q.palm + 1) * 2 * (n * q.k + 1) + n * q.tine * 2 * (q.k + 1));
   const m = p.main.fingers.length, b = p.brow?.fingers.length || 0, peeling = p.velvet > 0.25 && p.velvet < 0.75 && opts.detail !== 0, s = new Sheet(p, verts(m, q.beam) + (b ? verts(b, 0) : 0) + (peeling ? p.n * 56 : 0), tris(m, q.beam) + (b ? tris(b, 0) : 0) + (peeling ? p.n * 48 : 0));
-  const hooks = growHand(s, p.main, q, true); if (p.brow) hooks.push(...growHand(s, p.brow, q, false)); if (peeling) hangTatters(s, hooks, new RNG(p.seed * 31 + p.side));
+  const hooks = growHand(s, p.main, q, true); if (p.brow) hooks.push(...growHand(s, p.brow, q, false)); s.settle(q.settle); if (peeling) hangTatters(s, hooks, new RNG(p.seed * 31 + p.side));
   const g = new THREE.BufferGeometry(), a = (name, arr, k) => g.setAttribute(name, new THREE.BufferAttribute(arr.subarray(0, s.n * k), k));
   a('position', s.pos, 3); a('uv', s.uv, 2); a('color', s.col, 3); a('aAnt', s.ext, 4); g.setIndex(new THREE.BufferAttribute(s.n < 65536 ? new Uint16Array(s.idx.subarray(0, s.t)) : s.idx.slice(0, s.t), 1));
   g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
@@ -173,16 +182,20 @@ export function snagPoints(opts = {}) {
 }
 
 const GLSL = /* glsl */`
-  varying vec4 vAnt; varying vec2 vAuv; uniform sampler2D uNoise;
+  varying vec4 vAnt; varying vec2 vAuv; varying vec3 vAP, vAN; uniform sampler2D uNoise;
   #ifndef USE_FOG
     uniform vec4 uWeather;
   #endif
-  // Bone: x = depth of the vascular grooves that run from the burr to the tips, y = fine grain. Velvet: x = matted fuzz.
+  // x = the blood vessels that run from the burr to the tips (raised in velvet, worn grooves in bare bone), y = fine grain.
   vec2 antlerRelief(vec2 uv) {
     vec2 w = uv + (texture2D(uNoise, uv * vec2(1.7, 0.9)).rb - 0.5) * vec2(0.022, 0.03);
     float a = texture2D(uNoise, w * vec2(3.1, 0.42)).a, b = texture2D(uNoise, w * vec2(8.3, 0.95) + 0.37).a, c = texture2D(uNoise, w * vec2(21.0, 2.6) + 0.71).a;
     return vec2(smoothstep(0.3, 1.0, a) * 0.68 + smoothstep(0.3, 1.05, b) * 0.32, c);
   }
+  // Where the top folds over into the underside the uv is stretched and would turn every pattern into a barcode: 0 there, 1 where it lies flat.
+  float antlerFlat() { vec2 a = dFdx(vAuv), b = dFdy(vAuv); return smoothstep(0.1, 0.35, abs(a.x * b.y - a.y * b.x) / (length(cross(dFdx(vAP), dFdy(vAP))) + 1e-9)); }
+  // So the fuzz takes its noise from the position instead. k scales and turns the pattern.
+  vec4 antlerNoise(mat2 k) { vec3 w = vAN * vAN; w *= w; w /= w.x + w.y + w.z + 1e-6; return texture2D(uNoise, k * vAP.zy) * w.x + texture2D(uNoise, k * vAP.xz + 0.3) * w.y + texture2D(uNoise, k * vAP.xy + 0.6) * w.z; }
   // Tilt a normal by a height given in metres, without tangents.
   vec3 reliefNormal(vec3 n, vec3 vp, float h, float hx, float hy) { vec3 dx = dFdx(vp), dy = dFdy(vp), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1); vec3 g = sign(det) * ((hx - h) * r1 + (hy - h) * r2); return normalize(abs(det) * n - g); }
 `;
@@ -192,25 +205,26 @@ export function antlerMaterial(G) {
   if (mats.antler) return mats.antler; const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0 }), uNoise = { value: noiseTexture(G) };
   m.onBeforeCompile = (s) => {
     s.uniforms.uNoise = uNoise; if (!s.uniforms.uWeather) s.uniforms.uWeather = G.u.uWeather;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n attribute vec4 aAnt; varying vec4 vAnt; varying vec2 vAuv;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAnt = aAnt; vAuv = uv;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n attribute vec4 aAnt; varying vec4 vAnt; varying vec2 vAuv; varying vec3 vAP, vAN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAnt = aAnt; vAuv = uv; vAP = position; vAN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GLSL)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
-        vec2 rel = antlerRelief(vAuv); float worn = clamp(vAnt.x, 0.0, 1.0), smoothBone = smoothstep(0.35, 0.95, worn); vec4 blot = texture2D(uNoise, vAuv * vec2(2.3, 1.3));
+        vec2 rel = antlerRelief(vAuv); float even = antlerFlat(), worn = clamp(vAnt.x, 0.0, 1.0), smoothBone = smoothstep(0.35, 0.95, worn); vec4 blot = texture2D(uNoise, vAuv * vec2(2.3, 1.3));
         // around half velvet it hangs on in ragged patches, longest near the base
         float fuzz = vAnt.z < 0.02 ? 0.0 : vAnt.z > 0.98 ? 1.0 : smoothstep(-0.04, 0.04, vAnt.z - 0.5 + (0.3 - worn) * 0.55 + (texture2D(uNoise, vAuv * vec2(7.5, 0.9)).r - 0.5) * 1.7 + (blot.b - 0.5) * 0.3);
-        float groove = rel.x * (1.0 - 0.75 * smoothBone);
+        float groove = rel.x * (1.0 - 0.75 * smoothBone) * mix(0.4, 1.0, even);
         vec3 bone = diffuseColor.rgb * mix(1.12, 0.36, groove) * mix(0.93, 1.07, rel.y) * mix(0.72, 1.3, blot.r); bone = mix(bone, bone * vec3(0.72, 0.6, 0.5), smoothstep(0.55, 0.8, blot.g) * 0.35 * (1.0 - smoothBone));
         bone = mix(bone, vec3(0.055, 0.062, 0.022), smoothstep(0.35, 0.8, vAnt.y) * smoothstep(0.42, 0.62, blot.r) * 0.75);
-        float nap = texture2D(uNoise, vAuv * vec2(34.0, 17.0)).b; vec3 velvet = mix(vec3(0.07, 0.047, 0.032), vec3(0.17, 0.125, 0.092), worn) * mix(0.55, 1.35, nap) * mix(0.8, 1.15, blot.r);
+        // velvet: short dense nap, brushed this way and that, over vessels that stand out like cords
+        float nap = 0.5; vec3 velvet = vec3(0.0); if (vAnt.z > 0.02) { nap = antlerNoise(mat2(6.1, 4.3, -4.3, 6.1)).b * 0.5 + antlerNoise(mat2(13.0, -8.4, 8.4, 13.0)).b * 0.5; velvet = mix(vec3(0.062, 0.043, 0.031), vec3(0.15, 0.113, 0.085), worn) * mix(0.45, 1.55, nap) * mix(0.6, 1.4, antlerNoise(mat2(3.0, 0.0, 0.0, 3.0)).r) * mix(1.1, 0.75, rel.x * even); }
         diffuseColor.rgb = mix(bone, velvet, fuzz);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(mix(0.74, 0.4, smoothBone) + 0.16 * groove, 0.97, fuzz); roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.55, uWeather.y * (1.0 - fuzz * 0.7)); diffuseColor.rgb *= 1.0 - 0.3 * uWeather.y;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec2 ux = dFdx(vAuv), uy = dFdy(vAuv), a = antlerRelief(vAuv + ux), b = antlerRelief(vAuv + uy); float far = 1.0 - smoothstep(0.001, 0.0035, max(length(ux), length(uy))), k = mix(1.0, 0.25, smoothBone) * (1.0 - fuzz) * 0.0024 * far, f = 0.0002 * (1.0 - fuzz * 0.6) * far;
-          float h = -rel.x * k + rel.y * f, hx = -a.x * k + a.y * f, hy = -b.x * k + b.y * f; normal = reliefNormal(normal, -vViewPosition, h, hx, hy); }`)
+        { vec2 ux = dFdx(vAuv), uy = dFdy(vAuv), a = antlerRelief(vAuv + ux), b = antlerRelief(vAuv + uy); float near = 1.0 - smoothstep(0.001, 0.0035, max(length(ux), length(uy))), k = mix(mix(1.0, 0.25, smoothBone) * -0.0024, 0.0016, fuzz) * even * near, f = 0.0002 * (1.0 - fuzz) * near, g = 0.0006 * fuzz * near;
+          normal = reliefNormal(normal, -vViewPosition, rel.x * k + rel.y * f + nap * g, a.x * k + a.y * f + (nap + dFdx(nap)) * g, b.x * k + b.y * f + (nap + dFdy(nap)) * g); }`)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= vAnt.w; reflectedLight.directSpecular *= mix(0.4, 1.0, vAnt.w); reflectedLight.directDiffuse *= mix(0.55, 1.0, vAnt.w);')
       .replace('#include <opaque_fragment>', `{ float nv = 1.0 - abs(dot(normal, normalize(vViewPosition))); outgoingLight += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * fuzz * (nv * nv * 2.6); }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'antler1'; return (mats.antler = m);
+  m.customProgramCacheKey = () => 'antler3'; return (mats.antler = m);
 }
