@@ -5,7 +5,7 @@
 const H = require('./harness.js');
 (async () => {
   const o = { mode: 'standard', matches: 60, with: 'none', laurels: 1, mmr: 500, seed: 1, minutes: 5, edge: 0 }, a = process.argv.slice(2); while (a.length) { const k = a.shift().slice(2); o[k] = a.shift(); }
-  const mix = o.with === 'mix', side = mix || o.with === 'none' ? [] : String(o.with).split(','), duel = o.mode === 'duel', p = [0, 2, 6, 12][+o.laurels || 1], G = await (await H.open({ q: 0, w: 320, h: 240, dsf: 1, seed: +o.seed, quiet: true })).boot();
+  const mix = o.with === 'mix', side = mix || o.with === 'none' ? [] : String(o.with).split(','), duel = o.mode === 'duel', p = [0, 2, 6, 12][+o.laurels || 1], G = await (await H.open({ q: 0, w: 320, h: 240, dsf: 1, seed: +o.seed, quiet: true, touch: true })).boot(); // (touch: the lock-on aims the player's body, and only on a phone it goes over to a nearer foe by itself. With keys it stays on one man until he falls, and the bot in that body wins about half as often)
   await G.ev(({ mode, mmr, edge }) => {
     const S = Prog.S, nop = () => 0; S.stats.matches = 40; for (const k in S.mmr) S.mmr[k] = mmr; for (const k in S.games) S.games[k] = 10; S.games[mode] = 10;
     Bus.on('matchStart', ({ M }) => { // the player's body gets a brain; whatever reads his keys sees nothing pressed
