@@ -2,6 +2,7 @@
 import { RNG, hashStr } from '../core/math.js';
 import { person } from '../content/hunters.js';
 import { TWISTS } from '../content/twists.js';
+import { shareText } from '../content/press.js';
 
 const FIRST = Date.UTC(2026, 11, 24), DAY = 864e5, pad = (n) => String(n).padStart(2, '0');
 const parts = (date) => date.split('-').map(Number), days = (date) => { const [y, m, d] = parts(date); return Math.round((Date.UTC(y, m - 1, d) - FIRST) / DAY); };
@@ -31,8 +32,8 @@ export function createDaily(G) {
     tomorrow(date = G.run?.daily || T.today()) { return { title: `Tomorrow: ${T.twist(shift(date, 1)).name}`, text: T.streak() > 1 ? `Same valley for everyone. That would make it ${T.streak() + 1} days running.` : 'Same valley for everyone. A new one every midnight.' }; },
     /** What people paste into a group chat. */
     words(day = G.director.day, run = G.run) {
-      const list = day?.list || [], up = list.filter((e) => e.status === 'launched').length, st = day?.stats || {}, r = T.done(run.daily), n = T.streak();
-      return [`Hunt or be Hunted, daily ${T.number(run.daily)}`, T.twist(run.daily).name, `${G.director.grid(list)} ${up}/${list.length}`, st.best > 1 ? `Furthest: ${st.bestName}, ${st.best.toFixed(1)} m` : 'Nobody left the ground. It is harder than it looks', [r?.tries === 1 ? 'First try' : '', n > 1 ? `${n} days running` : ''].filter(Boolean).join('. ')].filter(Boolean).join('\n');
+      const list = day?.list || [], up = list.filter((e) => e.status === 'launched').length, [what, who] = shareText('daily', { day, run }).split('\n'), r = T.done(run.daily), n = T.streak();
+      return [what, who, `${G.director.grid(list)} ${up}/${list.length}`, [`Hunt or be Hunted, daily ${T.number(run.daily)}`, r?.tries === 1 ? 'first try' : '', n > 1 ? `${n} days running` : ''].filter(Boolean).join(', ')].join('\n');
     },
 
     // ---------- the day itself ----------

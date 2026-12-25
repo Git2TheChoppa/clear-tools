@@ -1,7 +1,7 @@
 // The day. Who is out there, what is happening, what you are trying to do, and how angry everybody is.
 import { clamp, lerp, dist2, yawTo, fwdX, fwdZ } from '../core/math.js';
 import { PULLOFFS, STANDS, TERRITORIES, PLACES, LAKE } from '../world/layout.js';
-import { HUNTERS, EXTRA_NAMES, GARY_ARC } from '../content/hunters.js';
+import { HUNTERS, EXTRA_NAMES, GARY_ARC, FAMILY } from '../content/hunters.js';
 import { RIVALS, COW_NAMES, CALF_NAMES } from '../content/names.js';
 import { GENES, MUTATIONS } from '../content/genes.js';
 import { N } from '../content/lines.js';
@@ -47,6 +47,8 @@ export function createDirector(G) {
   const pitch = () => { for (let i = 0; i < 16; i++) { const p = clearSpot(PLACES.camp.x, PLACES.camp.z, 30, 34), d = dist2(p.x, p.z, P.pos.x, P.pos.z); if (d > 90 || (d > 38 && G.sight(P.eye, { x: p.x, y: G.terrain.heightAt(p.x, p.z) + 1.4, z: p.z }) < 0.4)) return p; } return D.around(75, 120, 0.7); };
 
   // ---------- spawning people ----------
+  /** The one who got his father. Weekend hunters and people with relatives also have to have the right name. */
+  const isKiller = (def, name) => { const k = G.run.killer; return !!k && k.id === def.id && (k.name === name || !(def.generic || FAMILY[def.id])); };
   D.spawnHunter = (entry, at) => {
     const def = entry.def || HUNTERS[entry.id], first = !at && entry.first && !['camper', 'influencer', 'stand'].includes(def.type) ? ahead() || D.around(55, 90, 0) : null; let o = {}, spot = at || first;
     if (!spot) {
@@ -55,8 +57,8 @@ export function createDirector(G) {
       else if (def.type === 'sniper') spot = D.around(150, 210, 0.7); else { const c = PULLOFFS.map((p) => ({ p, d: dist2(p.x, p.z, P.pos.x, P.pos.z) })).filter((q) => q.d > 90 && Math.hypot(q.p.x, q.p.z) < 440).sort((a, b) => a.d - b.d); spot = c[0] && c[0].d < 190 ? clearSpot(c[0].p.x, c[0].p.z, 20, 14) : D.around(105, 150, 0.55); }
       spot ??= D.around(110, 160, 0.55);
     }
-    const back = entry.def ? 0 : G.run.roster[entry.id]?.launched || 0; if (entry.id === 'gary') o.injuries = GARY_ARC[Math.min(back, GARY_ARC.length - 1)];
-    const h = G.ai.hunters.spawn(def, { ...o, ...spot, yaw: first ? P.yaw + R.range(-1.4, 1.4) : yawTo(spot.x, spot.z, P.pos.x, P.pos.z), name: entry.name, returning: back, activity: entry.activity, squad: entry.squad ?? 0, avenge: G.run.killer?.id === entry.id && !G.run.avenged });
+    const back = entry.def ? 0 : (def.generic ? G.run.memo?.flown?.[entry.name] : G.run.roster[entry.id]?.launched) || 0; if (entry.id === 'gary') o.injuries = GARY_ARC[Math.min(back, GARY_ARC.length - 1)];
+    const h = G.ai.hunters.spawn(def, { ...o, ...spot, yaw: first ? P.yaw + R.range(-1.4, 1.4) : yawTo(spot.x, spot.z, P.pos.x, P.pos.z), name: entry.name, returning: back, activity: entry.activity, squad: entry.squad ?? 0, avenge: isKiller(def, entry.name) && !G.run.avenged });
     h.entry = entry; entry.actor = h; entry.status = 'here'; if (first) D.day.early = h; if (back && def.barks.back?.length) setTimeout2(2.5, () => h.alive && G.say(h, R.pick(def.barks.back))); E.emit('hunter:arrive', { hunter: h, returning: back }); return h;
   };
   const timers = []; const setTimeout2 = (t, fn) => timers.push({ t, fn }); D.later = setTimeout2;
@@ -100,7 +102,7 @@ export function createDirector(G) {
     { id: 'wolves', w: 4, ok: () => (D.day.season === 1 || G.env.night > 0.6) && !G.actors.some((a) => a.kind === 'wolf'), run() { const p = D.around(80, 130, 0.8); const t = G.actors.find((a) => a.kind === 'calf') || P; G.ai.predators.spawnWolves(2 + Math.min(4, G.run.year), p.x, p.z, t); E.emit('wolves', p); } },
     { id: 'bear', w: 3, ok: () => (D.day.season === 2 || D.day.season === 3) && !G.actors.some((a) => a.kind === 'bear'), run() { const p = D.around(90, 150, 0.6); const t = G.actors.find((a) => a.kind === 'calf') || P; G.ai.predators.spawnBear(p.x, p.z, t); E.emit('bear', p); } },
   ];
-  E.on('hunter:down', ({ hunter: h, hit }) => { const e = h.entry; if (e) { e.status = 'launched'; const r = (G.run.roster[e.id] ??= { launched: 0 }); r.launched++; D.progress('list'); } st().hunters++; G.run.stats.hunters++; D.heat = Math.min(5, D.heat + (h.def.weapon === 'none' ? 0.35 : 0.8)); if (hit.by === P) { if (h.unaware || hit.sneaky) { pr.addXP(15, 'Ambush'); D.progress('sneak'); } if (G.run.killer && h.def.id === G.run.killer.id && !G.run.avenged) { G.run.avenged = true; pr.addXP(150, 'Avenged ' + G.run.killer.father); E.emit('avenged', { hunter: h }); } } if (e && D.day && D.day.list.every((q) => q.status === 'launched')) { D.day.cleared = true; pr.addXP(60, 'Valley cleared'); E.emit('list:clear'); } });
+  E.on('hunter:down', ({ hunter: h, hit }) => { const e = h.entry; if (e) { e.status = 'launched'; const r = (G.run.roster[e.id] ??= { launched: 0 }); r.launched++; D.progress('list'); } st().hunters++; G.run.stats.hunters++; D.heat = Math.min(5, D.heat + (h.def.weapon === 'none' ? 0.35 : 0.8)); if (hit.by === P) { if (h.unaware || hit.sneaky) { pr.addXP(15, 'Ambush'); D.progress('sneak'); } if (isKiller(h.def, h.name) && !G.run.avenged) { G.run.avenged = true; pr.addXP(150, 'Avenged ' + G.run.killer.father); E.emit('avenged', { hunter: h }); } } if (e && D.day && D.day.list.every((q) => q.status === 'launched')) { D.day.cleared = true; pr.addXP(60, 'Valley cleared'); E.emit('list:clear'); } });
   E.on('launch:end', (r) => { if (r.by !== P || !D.day) return; const d = r.dist, st = D.day.stats; if (r.actor.entry) r.actor.entry.flight = { m: d, at: r.landing || 'ground' }; if (r.actor.kind === 'goose') { pr.addXP(40 + d * 0.6, `Goose, ${d.toFixed(1)} m`, r); G.save.record('goose', d); return; } pr.addXP(r.actor.def?.xp ?? 20, r.name, r); pr.addXP(d * 0.6, d.toFixed(1) + ' m'); if (r.combo > 1) pr.addXP(8 * (r.combo - 1), 'Combo x' + r.combo); if (G.challenge && !G.challenge.beaten && d > G.challenge.dist) { G.challenge.beaten = true; G.save.record('dares', (G.save.data.records.dares || 0) + 1); pr.addXP(100, 'Beat ' + G.challenge.name); E.emit('challenge:beaten', { challenge: G.challenge, d }); } D.progress('far', d, true); if (r.perfect) { st.perfect++; D.progress('toss'); } if (r.bowled) { st.bowls += r.bowled; D.progress('bowl', r.bowled); pr.addXP(20 * r.bowled, 'Bowling'); } if (d > st.best) { st.best = d; st.bestName = r.name; st.bestLanding = r.landing; } if (d > G.run.stats.best) { G.run.stats.best = d; G.run.stats.bestName = r.name; } if (!D.day.twist?.easy && G.save.record('launch', d, { launchName: r.name })) E.emit('record', { d, r }); if (r.combo) st.maxCombo = Math.max(st.maxCombo, r.combo); });
   E.on('fight:win', ({ rival }) => { const t = rival.rival?.t; st().fights++; G.run.stats.fights++; pr.addXP(50 + 18 * (rival.rival?.level || 1), 'Beat ' + (rival.name || 'a rival')); if (t && !G.run.owned.includes(t)) { G.run.owned.push(t); G.save.record('territories', G.run.owned.length); pr.recompute(); D.progress('claim'); E.emit('territory:claim', { t, territory: TERRITORIES[t], from: rival.name }); } });
   E.on('family:join', ({ cow, love = 0.6 }) => { const c = cow.cow || cow; if (!G.run.cows.includes(c)) { c.love = love; c.pregnant = (D.day?.season ?? 0) === 0; G.run.cows.push(c); } cow.family = true; st().cows++; pr.addXP(60, c.name + ' joined you'); D.progress('cow'); });

@@ -10,7 +10,7 @@ import { clamp, damp, dampAngle, dist2, fwdX, fwdZ, lerp, noise2, wrapPi, yawTo 
 const HOP = 1.12, FLEE = 8.4, KEEP = 21;                      // KEEP = seconds it runs around with your things before flying off for good
 export function create(G) {
   const E = G.events, P = G.player, pr = G.progression; const v = new THREE.Vector3(), q = new THREE.Vector3(); let g = null; const api = { get actor() { return g; } };
-  const pick = (a) => G.rng.pick(a), tell = (k, item, o) => G.narrate(pick(W[k]).replace('{item}', item?.name || ''), o); const diary = () => (G.run.goose ??= { met: 0, wins: 0, robbed: 0, ally: false });
+  const pick = (a) => G.rng.pick(a), tell = (k, item, o) => G.narrate(pick(W[k]).replace('{item}', item?.noun || item?.name || ''), o); const diary = () => (G.run.goose ??= { met: 0, wins: 0, robbed: 0, ally: false });
   const ground = (x, z) => Math.max(G.terrain.heightAt(x, z), G.terrain.waterHeightAt(x, z) - 0.1); const flatTo = (a) => dist2(g.pos.x, g.pos.z, a.pos.x, a.pos.z); const go = (s, t = 0) => { g.state = s; g.t = 0; g.wait = t; g.aiming = 0; };
   const honk = (angry = 0) => { g.honk = 1; E.emit('goose:honk', { x: g.pos.x, y: g.pos.y + 0.8, z: g.pos.z, angry }); };
   const fluff = (n, at = g.pos, h = 0.6) => { G.fx.burst({ x: at.x, y: at.y + h, z: at.z, n, kind: 'feather', color: [0.42, 0.35, 0.28], size: 0.16, speed: 2.2, up: 0.9, life: 2.4, gravity: -0.7, drag: 1.6, flutter: true, vary: 0.6 }); G.fx.burst({ x: at.x, y: at.y + h, z: at.z, n: n * 0.5, kind: 'puff', color: [0.8, 0.77, 0.72], size: 0.2, speed: 1.4, life: 0.7, alpha: 0.4 }); };

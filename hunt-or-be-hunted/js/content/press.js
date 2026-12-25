@@ -3,7 +3,7 @@
 // diary (day.stats.events). The same day always prints the same page. What earlier editions said is kept in run.memo.paper, so nothing is printed twice.
 import { RNG, hashStr, lerp } from '../core/math.js';
 import { TERRITORIES } from '../world/layout.js';
-import { HUNTERS, FAMILY, isShe, kin } from './hunters.js';
+import { HUNTERS, FAMILY, inSentence, isShe, kin } from './hunters.js';
 import { LOOT } from './loot.js';
 import { FACTS } from './lines.js';
 import { landingKind, landingAt, landingThe } from './landings.js';
@@ -27,7 +27,7 @@ function grammar(who, id = HUNTER_ID[who]) { const v = PAIR.test(who) ? { he: 't
 const WORD = {
   who: (c) => c.f?.who, m: (c) => (c.f ? Math.round(c.f.m) : undefined), less: (c) => (c.f?.m > 4 ? Math.round(c.f.m) - 2 : undefined), air: (c) => (c.f?.air >= 1.5 ? num(c.f.air) : undefined), time: (c) => (c.f?.at === undefined ? undefined : clock(c.f.at)), job: (c) => { const l = c.f && (W.JOB[c.f.persona] || W.JOB[c.f.id] || W.JOB.rookie); return l && l[hashStr(c.f.who) % l.length]; },
   M: (c) => c.name, n: (c) => plural(c.n), N: (c) => cap(plural(c.n)), combo: (c) => num(c.f?.combo || 0), C: (c) => cap(num(c.f?.combo || 0)), two: (c) => c.two, three: (c) => c.three, elder: (c) => c.elder, his2: (c) => (c.two ? grammar(c.two).his : undefined), all: (c) => (c.names.length > 1 && c.names.length < 7 ? list(c.names) : undefined), first: (c) => c.first, last: (c) => (c.last !== c.first ? c.last : undefined), hit: (c) => c.hit, mate1: (c) => c.mates?.[0], mate2: (c) => c.mates?.[1],
-  gth: (c) => nth(c.garyN), garys: (c) => num(c.garys), gcost: (c) => (c.f?.m > 1 ? '$' + (412 / c.f.m).toFixed(2) : undefined), rival: (c) => c.rival, land: (c) => c.place, ownedw: (c) => plural(c.owned), cow: (c) => c.cow, snub: (c) => c.snub, calf: (c) => c.calf, calves: (c) => plural(c.calves), mother: (c) => c.mother, prodigy: (c) => c.prodigy, pro_hit: (c) => c.proHit, goosem: (c) => c.gooseM, robbed: (c) => c.robbed,
+  gth: (c) => nth(c.garyN), garys: (c) => num(c.garys), pins: (c) => num(c.f?.bowled || 0), Fell: (c) => cap(num((c.f?.bowled || 0) + 1)), gcost: (c) => (c.f?.m > 1 ? '$' + (412 / c.f.m).toFixed(2) : undefined), rival: (c) => c.rival, land: (c) => c.place, ownedw: (c) => plural(c.owned), cow: (c) => c.cow, snub: (c) => c.snub, calf: (c) => c.calf, calves: (c) => plural(c.calves), mother: (c) => c.mother, prodigy: (c) => c.prodigy, pro_hit: (c) => c.proHit, goosem: (c) => c.gooseM, robbed: (c) => c.robbed,
   smashed: (c) => plural(c.smashed), Smashed: (c) => cap(plural(c.smashed)), shots: (c) => plural(c.shots), Shots: (c) => cap(plural(c.shots)), hits: (c) => plural(c.hits), Hits: (c) => cap(plural(c.hits)), bonks: (c) => plural(c.bonks), kg: (c) => c.kg, father: (c) => c.father, avenged: (c) => c.avenged, loot: (c) => a(c.loot), total: (c) => c.total, permits: (c) => plural(c.permits), sum: (c) => c.sum || undefined,
   esc: (c) => c.esc, he3: (c) => (c.esc ? grammar(c.esc).he : undefined), his3: (c) => (c.esc ? grammar(c.esc).his : undefined), escn: (c) => plural(c.escn), Escn: (c) => cap(plural(c.escn)), pic: (c) => c.pic?.name, picm: (c) => (c.pic ? Math.round(c.pic.dist) : undefined), PicHe: (c) => (c.pic ? grammar(c.pic.name).He : undefined), picHis: (c) => (c.pic ? grammar(c.pic.name).his : undefined), headline: (c) => c.headline, total_n: (c) => c.n, total_flights: (c) => c.flights.length, m1: (c) => (c.f?.m1 ? Math.round(c.f.m1) : undefined), total_shots: (c) => c.shots, total_smashed: (c) => c.smashed, total_bonks: (c) => c.bonks, total_plants: (c) => c.plants, total_permits: (c) => c.permits, total_esc: (c) => c.escn, fact: (c) => c.R.pick(FACTS),
   onthing: (c) => landingAt(c.on), thing: (c) => landingThe(c.on), phone: (c) => c.phone?.name, fans: (c) => c.phone?.fans?.toLocaleString('en-US'), likes: (c) => c.phone?.likes?.toLocaleString('en-US'),
@@ -37,7 +37,7 @@ for (const k of ['he', 'him', 'his', 'man', 's', 'es', 'ies', 'is', 'has', 'was'
 /** Put the words into a line. null if one of them is missing today. later: he has been introduced, so his short name will do. */
 function fill(text, c, later = false) {
   let ok = true, met = later; const s = text.replace(/\{(\w+)\}/g, (_, k) => { let v = WORD[k] ? WORD[k](c) : c[k]; if (v === undefined || v === null) ok = false; if (k === 'who') { if (met) v = SHORT[v] || v; met = true; } return v; });
-  return ok ? cap(s.replace(/([a-z,;:] )The (?=\w+ ?Kyles|Kevins)/g, '$1the ')) : null;
+  return ok ? cap(inSentence(s)) : null;
 }
 /** A line is a string, or [condition, string]. */
 const textOf = (x) => (typeof x === 'string' ? x : x[1]), fits = (x, c) => typeof x === 'string' || !!x[0](c);
@@ -53,7 +53,7 @@ function read({ day, run, photo, film }) {
   const flights = (all('launch').length ? all('launch') : guess(day)).map((f) => ({ ...f, ...landed(f.land, f.on), at: day.len ? lerp(day.h0 ?? 7, day.h1 ?? 19, f.t / day.len) : undefined })), far = flights.slice().sort((p, q) => q.m - p.m), names = [...new Set(far.map((f) => f.who))], away = (day.list || []).filter((e) => e.status !== 'launched' && e.name && !names.includes(e.name)), land = lastOf('land'), won = all('rival').filter((e) => e.won).pop(), born = all('calf'), rob = lastOf('robbed'), child = lastOf('prodigy'), post = lastOf('selfie'), clip = photo && film?.clip?.rec !== photo.rec ? photo : film?.clip || photo;
   const c = {
     R, day, run, name: run.name, season: day.season || 0, days: run.stats?.days || 0, total: run.stats?.hunters || 0, owned: run.owned?.length || 1, mayor: !!run.mayor, father: run.gen > 1 ? run.father : undefined, flights, far, names, best: far[0], n: names.length || s.hunters || 0, first: flights[0]?.who, last: flights[flights.length - 1]?.who, two: names[1], three: names[2], sum: Math.round(far.reduce((t, f) => t + f.m, 0)), permits: (day.list || []).length,
-    cleared: !!day.cleared, perfect: !!day.perfect, record: !!far[0] && all('record').some((e) => e.who === far[0].who), avenged: lastOf('avenged')?.who, garyN: day.twist?.id === 'gary' ? 1 : run.roster?.gary?.launched || 0, twist: day.twist?.id, garys: names.filter((w) => /Gary/.test(w)).length, rival: won?.who || land?.who, place: land && (TERRITORIES[land.zone]?.name || '').replace(/^The /, 'the '), cow: lastOf('cow')?.who, snub: lastOf('snub')?.who, calf: born[0]?.who, mother: born[0]?.mother, calves: born.length, prodigy: child?.who, proHit: child?.hit, goose: all('goose').length, gooseM: Math.round(Math.max(0, ...all('goose').map((e) => e.m))), robbed: rob?.what,
+    cleared: !!day.cleared, perfect: !!day.perfect, record: !!far[0] && all('record').some((e) => e.who === far[0].who), avenged: lastOf('avenged')?.who, garyN: day.twist?.id === 'gary' ? 1 : run.roster?.gary?.launched || 0, twist: day.twist?.id, garys: names.filter((w) => /Gary/.test(w)).length, mocked: far.find((f) => all('mock').some((e) => e.who === f.who)), rubbed: all('rub').length > 0, rival: won?.who || land?.who, place: land && (TERRITORIES[land.zone]?.name || '').replace(/^The /, 'the '), cow: lastOf('cow')?.who, snub: lastOf('snub')?.who, calf: born[0]?.who, mother: born[0]?.mother, calves: born.length, prodigy: child?.who, proHit: child?.hit, goose: all('goose').length, gooseM: Math.round(Math.max(0, ...all('goose').map((e) => e.m))), robbed: rob?.what,
     smashed: s.smashed || 0, shots: s.shots || 0, hits: log.length ? all('hurt').filter((e) => e.how === 'bullet').length : Math.min(s.hitsTaken || 0, s.shots || 0), deflect: s.deflects || 0, bonks: s.bonks || 0, plants: Math.round(s.eaten || 0), kg: Math.round(s.kg || 0), predators: all('predator').length, licks: all('lick').length, stuck: all('stuck').length > 0, selfies: all('selfie').length, phone: post, bear: all('predator').some((e) => e.what === 'bear'), alarm: all('alarm').length > 0, sky: s.sky, esc: away.length ? away[run.stats?.days % away.length || 0].name : undefined, escn: away.length, has: (id) => ids.includes(id), loot: ids.length ? NOUN[ids[ids.length - 1]] : NOUN[s.wearing?.[0]], lootNews: ids.length > 0,
     pottyNews: flights.some((f) => f.land === 'potty') || all('smash').some((e) => /potty|toilet|outhouse/i.test(e.what)), flew: (id) => flights.some((f) => f.id === id), met: (persona) => flights.some((f) => f.persona === persona) || !!run.memo?.cast?.[persona], landed: (...where) => far.find((f) => where.includes(f.land)), by: (id) => far.find((f) => f.id === id),
     pic: clip?.name ? { name: clip.name, dist: clip.dist || 0, land: far.find((f) => f.who === clip.name && Math.abs(f.m - clip.dist) < 1.5)?.land || landingKind(clip.landing || 'ground') } : null,
@@ -111,11 +111,11 @@ export function frontPage(ctx) {
 /** Something else that happened, or somebody else it happened to. */
 function second(all, top, { pick }) {
   const day = DAY.has(top.s.id), q = all.find((o) => o !== top && o.score > 34 && !(DAY.has(o.s.id) && (day || o.k.f === top.k.f)) && !(o.one && o.k.f === top.k.f)); if (!q) return [];
-  return [{ title: pick(q.s.heads, q.k, { max: 54 }) || pick(q.s.heads, q.k), body: pick(q.s.open, q.k, { max: 210 }) || pick(q.s.decks, q.k) }];
+  return [{ title: pick(q.s.heads, q.k, { max: 54 }) || pick(q.s.heads, q.k), body: pick(q.s.open, q.k, { max: 210 }) || `${pick(q.s.decks, q.k)}.` }];
 }
 /** One or two of the stories that run for days. News first, but not about somebody who has the front page already. */
 function serials(c, A, k) {
-  const R = c.R, told = (q) => A.past.parts[q.id] || 0, part = (q) => q.text[told(q)], due = W.SERIALS.filter((q) => part(q) !== undefined && q.on(c, told(q)) && fits(part(q), c)), news = due.filter((q) => q.news && q.about !== k.id), rest = due.filter((q) => !q.news).sort((p, q) => told(p) - told(q)), out = [];
+  const R = c.R, told = (q) => A.past.parts[q.id] || 0, part = (q) => { const x = q.text[told(q)]; return Array.isArray(x) && typeof x[0] === 'string' ? x[hashStr(`${c.run.seed} ${q.id}`) % x.length] : x; }, due = W.SERIALS.filter((q) => part(q) !== undefined && q.on(c, told(q)) && fits(part(q), c)), news = due.filter((q) => q.news && q.about !== k.id), rest = due.filter((q) => !q.news).sort((p, q) => told(p) - told(q)), out = [];
   if (news.length) out.push(news.find((q) => told(q) > 0) || R.pick(news)); if (rest.length && (!news.length || R.chance(0.5))) out.push(R.chance(0.6) ? rest[0] : R.pick(rest));
   return out.map((q) => { const body = textOf(part(q)); A.now.parts[q.id] = told(q) + 1; return { title: q.title, body }; });
 }
@@ -129,19 +129,25 @@ function caption(c, { pick }) { const p = c.pic; if (!p) return pick(W.CAPTIONS.
 
 /** The edition after the last day. */
 function lastPage(c, e, { pick, several }) {
-  const wild = !HUNTER_ID[e.by] && /wolves|bear|luck/i.test(e.by || ''), heirs = c.run.calves?.length || c.run.cows?.some((q) => q.pregnant), k = Object.assign(Object.create(c), obituaryWords(e, c.run), { wild }), D = W.DEATH, lead = [pick(D.open, k), pick(D.more, k), pick(heirs ? D.heir : D.none, k)].filter(Boolean);
-  return { paper: W.PAPER, tagline: pick(W.TAGLINES), date: `${SEASON[e.season || 0]}, year ${e.year || 1}`, price: pick(W.PRICES), special: 'Black edition', weather: 'Grey', headline: pick(wild ? D.wild : D.heads, k), deck: pick(D.decks, k), caption: pick(W.CAPTIONS.any) || pick(W.CAPTIONS.none), lead, side: W.SERIALS.length ? [{ title: 'In memory', body: obituary(e, c.run).text.slice(1, 3).join(' ') }] : [], quote: { text: 'It is too quiet. I can hear my own knees.', by: 'Mrs. Pettibone, 84' }, classifieds: several(W.CLASSIFIEDS, 5), ad: { title: W.ADS[3][0], body: W.ADS[3][1] }, nextHeadline: heirs ? 'Two years from now: hooves' : '' };
+  const heirs = !c.run.daily && (c.run.calves?.length || c.run.cows?.some((q) => q.pregnant)), k = Object.assign(Object.create(c), obituaryWords(e, c.run)), D = W.DEATH;
+  const some = (l, n) => { const ok = l.filter(([, , test]) => !test || test(k)).map(([s, t]) => [fill(s, k), fill(t, k)]).filter(([s, t]) => s && t), out = []; while (ok.length && out.length < n) out.push(ok.splice(c.R.int(0, ok.length - 1), 1)[0]); return out; }, [text, by] = some(W.DEATH_QUOTES, 1)[0];
+  return {
+    paper: W.PAPER, tagline: pick(D.taglines), date: `${SEASON[e.season || 0]}, year ${e.year || 1}`, price: pick(D.prices), special: 'Black edition', weather: pick(D.weather), headline: pick(k.wild ? D.wild : D.heads, k), deck: pick(D.decks, k), caption: pick(c.pic ? D.photo : D.drawn, k), lead: [pick(D.open, k), pick(D.more, k), pick(heirs ? D.heir : D.none, k)].filter(Boolean),
+    side: [{ title: 'In memory', body: obituary(e, c.run).text.slice(1, 3).join(' ') }, ...some(W.DEATH_BOXES, 3).map(([title, body]) => ({ title, body }))], quote: { text, by }, classifieds: several(D.classifieds, 5), ad: { title: W.ADS[3][0], body: W.ADS[3][1] }, nextHeadline: pick(heirs ? D.next : D.last, k),
+  };
 }
 
 // ---------- brass, black borders and bragging ----------
-function obituaryWords(e, run) { const heir = run?.calves?.[0]?.name; return { M: e.name, by: e.by, hunters: e.hunters || 0, best: Math.round(e.best || 0), bestName: e.bestName || undefined, years: num(e.year || 1), total: e.hunters || undefined, Attend: cap(num(Math.max(1, Math.round((e.hunters || 1) * 0.8)))), meadows: run?.owned?.length > 1 ? num(run.owned.length) + ' meadows' : 'one meadow', heirs: heir }; }
+/** Nobody shot him. flow.js calls it 'Wolves', 'A bear' or 'Bad luck'. */
+const isWild = (by) => !HUNTER_ID[by] && /wolves|bear|luck/i.test(by || '');
+function obituaryWords(e, run) { const heir = run?.calves?.[0]?.name; return { M: e.name, by: e.by, hunters: e.hunters || 0, best: Math.round(e.best || 0), bestName: e.bestName || undefined, years: num(e.year || 1), age: e.year > 1 ? num(e.year) + ' years' : 'one year', total: e.hunters ? num(e.hunters) : undefined, wild: isWild(e.by), Attend: cap(num(Math.max(1, Math.round((e.hunters || 1) * 0.8)))), meadows: run?.owned?.length > 1 ? num(run.owned.length) + ' meadows' : 'one meadow', heirs: heir }; }
 /** e = hall entry {name, gen, year, season, hunters, best, bestName, by, when}. -> [name, who did it, what he had done, a word to the guests] */
 export function plaque(e) {
   const R = new RNG(hashStr([e.name, e.by, e.hunters, e.when].join(' '))), P = W.PLAQUE, k = obituaryWords(e), by = String(e.by || ''), who = HUNTER_ID[by] || (/wol/i.test(by) ? 'wolves' : /bear/i.test(by) ? 'bear' : /luck/i.test(by) || !by ? 'luck' : 'any'), get = (l) => { const ok = l.filter((x) => fits(x, e)).map((x) => brass(textOf(x), k)).filter(Boolean); return ok.length ? R.pick(ok) : ''; };
-  return [e.name, get(P[who] || P.any), get(P.did), get(P.guests)].filter(Boolean);
+  return [e.name, get(P[who] || P.any), get(P.did), get(/wolves|bear|luck/.test(who) ? P.park : P.guests)].filter(Boolean);
 }
 /** Like fill(), but every word comes from one plain object. */
-function brass(text, k) { let ok = true; const s = text.replace(/\{(\w+)\}/g, (_, q) => { if (k[q] === undefined || k[q] === '') ok = false; return k[q]; }); return ok ? cap(s) : null; }
+function brass(text, k) { let ok = true; const s = text.replace(/\{(\w+)\}/g, (_, q) => { if (k[q] === undefined || k[q] === '') ok = false; return k[q]; }); return ok ? cap(inSentence(s)) : null; }
 /** -> {title, text: [paragraphs]} for the family Bible. run is optional. */
 export function obituary(e, run) { const R = new RNG(hashStr(`obituary ${e.name} ${e.when}`)), k = obituaryWords(e, run), O = W.OBITUARY, get = (l) => { const ok = l.filter((x) => fits(x, k)).map((x) => brass(textOf(x), k)).filter(Boolean); return ok.length ? R.pick(ok) : ''; }; return { title: get(O.title), text: [get(O.first), get(O.second), get(O.third), get(O.last)].filter(Boolean) }; }
 /** What to send to a friend. kind: 'day' | 'death' | 'launch' | 'daily'. ctx as for frontPage, plus rec (a launch or photo) or entry (hall entry). Two or three short lines, then the name of the game. */
@@ -149,5 +155,5 @@ export function shareText(kind, ctx = {}) {
   const run = ctx.run || { name: 'Moose', stats: {} }, e = ctx.entry, r = ctx.rec, day = ctx.day; let k;
   if (e) k = obituaryWords(e, run); else { const c = read({ ...ctx, run, day: day || { stats: {}, list: [], season: 0 } }), f = r ? { who: r.name || r.who, m: r.dist ?? r.m ?? 0, id: r.actor?.def?.id || HUNTER_ID[r.name || r.who], ...landed(r.landing || r.land, r.on) } : c.best; k = focus(c, f); k.headline = ctx.headline; }
   const R = new RNG(hashStr([kind, run.seed, run.stats?.days, e?.name, r?.name, Math.round(r?.dist || 0)].join(' '))), get = (l) => l.filter((x) => fits(x, k)).map((x) => (e ? brass(textOf(x), k) : fill(textOf(x), k))).filter(Boolean);
-  const twist = kind === 'daily' && R.pick(get(W.SHARE.twist)), lines = get(W.SHARE[kind] || W.SHARE.day); return `${twist ? twist + '\nSame day for everyone. Your turn.' : lines.length ? R.pick(lines) : `${run.name} was here.`}\nHunt or Be Hunted`;
+  const twist = kind === 'daily' && R.pick(get(W.SHARE.twist)), lines = get(W.SHARE[kind] || W.SHARE.day); return `${twist ? twist + '\nSame day for everyone. Your turn.' : lines.length ? R.pick(lines) : `${run.name} was here.`}\nHunt or be Hunted`;
 }

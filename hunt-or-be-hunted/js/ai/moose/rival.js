@@ -2,7 +2,7 @@
 // This file moves him; the referee (phases, score, HUD) is game/fight.js and the antler lock is lock.js.
 import { clamp, damp, fwdX, fwdZ, dist2, smooth, yawTo } from '../../core/math.js';
 import { TERRITORIES, WALLOWS } from '../../world/layout.js';
-import { RIVAL } from '../../content/moose.js';
+import { RIVAL, inOwnWords } from '../../content/moose.js';
 import { makeBody, travel, stand, step, turnTo, show, pace, elbow, dist, heading, bearing } from './body.js';
 import { HABITS } from './habits.js';
 import { BULL } from './lines.js';
@@ -16,7 +16,7 @@ export function makeRival(G, K, F, def, x, z) {
   Object.assign(a, { rival: def, habit, heavy, massK: 5, title: def.title, fighting: false, anger: 0, tired: 0, grudge: 0, calm: 0, bruise: 0, beaten: 0, gone: false, goal: { x, z }, tree: null, scent: { kind: 'rival', lines: def.scent || habit.scent || ['Mud.', 'Confidence.'] } });
 
   /** Some of them do not talk. */
-  a.talk = (lines, o) => K.speak(a, habit.mute && !o?.last ? ['...'] : lines, o);
+  a.talk = (lines, o) => K.speak(a, habit.mute && !o?.last ? ['...'] : inOwnWords(def, lines), o);
   /** A shout or a grunt anyone can hear. The compass remembers where a shout came from. */
   a.voice = (what) => { if (habit.mute) return; if (what === 'bellow') a.known = Math.max(a.known, G.time + 8); G.events.emit('rival:' + what, { x: a.pos.x, y: a.pos.y + 1.7 * a.scale, z: a.pos.z, actor: a }); };
   a.open = () => !!OPEN[a.state];

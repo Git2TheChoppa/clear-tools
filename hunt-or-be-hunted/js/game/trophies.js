@@ -40,7 +40,7 @@ export function create(G) {
   // ---------- being a moose ----------
   on('smell', ({ n, total, kind }) => { if (n >= total) win('nose'); if (kind === 'fake') win('fake'); });
   on('eat', ({ kind, amount = 1 }) => { if (kind === 'mushroom') win('mushroom'); if (up(day, 'eaten', amount) >= 40) win('eat'); });
-  on('prop:smash', ({ name }) => { if (up(day, 'smashed') >= 20) win('camp'); if (name !== 'Suspicious gnome') return; win('gnome'); if (mark('gnome', G.env.season) >= 4) win('gnome4'); });
+  on('prop:smash', ({ name, by }) => { if (by) return; if (up(day, 'smashed') >= 20) win('camp'); if (name !== 'Suspicious gnome') return; win('gnome'); if (mark('gnome', G.env.season) >= 4) win('gnome4'); });
   on('tree:smash', () => { if (up(day, 'trees') >= 10) win('timber'); }); on('player:bonk', () => { win('bonk'); if (up(day, 'bonks') >= 10) win('bonk10'); });
   on('player:bellow', () => { if (dist2(P.pos.x, P.pos.z, PLACES.throne.x, PLACES.throne.z) < PLACES.throne.r + 1) win('throne'); }); on('wallow', ({ w }) => { if (w && mark('mud', w.id) >= WALLOWS.length) win('spa'); });
   on('wild:perch', (e) => { if (e.on) win('bird'); }); on('loot', () => { if (G.progression.loot.length >= 5) win('junk'); }); once('car:alarm', 'alarm'); once('lick:stuck', 'stuck'); once('player:nap', 'nap'); once('player:trapped', 'trap'); once('bear:rubbed', 'rub'); on('wild:mock', ({ actor: a }) => { if (a?.kind === 'hunter') win('raven'); });

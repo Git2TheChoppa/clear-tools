@@ -3,7 +3,7 @@
 import { clamp, fwdX, fwdZ, wrapPi, dist2, yawTo } from '../../core/math.js';
 import { WALLOWS } from '../../world/layout.js';
 import { GENES, MUTATIONS } from '../../content/genes.js';
-import { COW } from '../../content/moose.js';
+import { COW, cowType, inOwnWords } from '../../content/moose.js';
 import { makeBody, travel, stand, show, pace, elbow, dist, heading, bearing } from './body.js';
 import { COWS } from './lines.js';
 
@@ -13,10 +13,10 @@ const DIRS = ['north', 'north-west', 'west', 'south-west', 'south', 'south-east'
 export function taste(G) { const n = G.run?.cows?.length || 0, y = G.run?.year || 1; return Math.round(n ? clamp(12 + n * 5 + y * 2 + G.rng.range(-3, 8), 10, 45) : G.rng.range(8, 13)); }
 
 export function makeCow(G, K, { F, court, herd }, def, x, z) {
-  const P = G.player, R = () => G.rng, gene = GENES.concat(MUTATIONS).find((g) => g.id === def.gene); def.wants ??= taste(G);
+  const P = G.player, R = () => G.rng, gene = GENES.concat(MUTATIONS).find((g) => g.id === def.gene); def.wants ??= clamp(taste(G) + cowType(def.name).wants, 6, 48);
   const a = makeBody(G, 'cow', def, x, z, { scale: gene?.scale || 1, radius: 0.8, agility: 2.6, draft: 1.3, coat: gene?.coat || null });
   Object.assign(a, { cow: def, peril: 0, goal: { x, z }, home: { x, z }, sulk: 0, rude: 0, soft: 0, impressed: 0, cross: 0, kickT: 0, target: null, fair: false, callT: R().range(8, 40), chat: R().range(20, 60), judgeT: R().next() * 0.2, scent: { kind: 'cow', lines: [...(def.scent || ['Pondweed.', 'Good judgement, until now.']), COWS.standards[def.wants > 30 ? 2 : def.wants > 15 ? 1 : 0]] } });
-  a.say = (lines, o) => K.speak(a, lines, o);
+  a.say = (lines, o) => K.speak(a, inOwnWords(def, lines), o);
   const likes = () => P.musk >= def.wants || G.time < a.impressed;
   const calm = () => ['graze', 'listen', 'wander', 'curious', 'call', 'rest', 'come'].includes(a.state);
 
@@ -63,7 +63,7 @@ export function makeCow(G, K, { F, court, herd }, def, x, z) {
       if (d > 2.4) travel(G, a, dt, h.pos.x, h.pos.z, 10.5, { accel: 9, turn: 3.6, arrive: false, near: 0.2, wade: 1.1 }); else kick(h, 0.62);
     },
     /** Hind legs. Turns her back first, which is the only warning. */
-    kick(dt) { a.act = 'kick'; stand(G, a, dt); a.yaw = wrapPi(a.yaw + wrapPi(a.stern - a.yaw) * Math.min(1, dt / Math.max(dt, 0.2 - a.t))); /* whirls round, then lets fly */ if (!a.beat && a.t > 0.24) { a.beat = 1; const h = a.target, dx = h.pos.x - a.pos.x, dz = h.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 4 && h.alive) { G.combat.hit(h, { kind: 'kick', power: a.force, dirX: dx / d, dirZ: dz / d, by: a }); K.dust(h.pos.x, h.pos.z, 10); if (a.far < 40) { G.hitstop(50); G.shake(0.35, 0.25); } if (h.kind === 'hunter') { a.cross = 0; a.soft = Math.max(a.soft, 0.15); G.events.emit('cow:kick', { cow: a, target: h }); K.later(1, () => a.say(COWS.kicked, { force: true }), a); } else a.say(COWS.defend, { force: true }); } } if (a.t > 0.9) { a.kickT = 5; a.target = null; next(); } },
+    kick(dt) { a.act = 'kick'; stand(G, a, dt); a.yaw = wrapPi(a.yaw + wrapPi(a.stern - a.yaw) * Math.min(1, dt / Math.max(dt, 0.2 - a.t))); /* whirls round, then lets fly */ if (!a.beat && a.t > 0.24) { a.beat = 1; const h = a.target, dx = h.pos.x - a.pos.x, dz = h.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 4 && h.alive) { G.combat.hit(h, { kind: 'kick', power: a.force, dirX: dx / d, dirZ: dz / d, by: a }); K.dust(h.pos.x, h.pos.z, 10); if (a.far < 40) { G.hitstop(50); G.shake(0.35, 0.25); } if (h.kind === 'hunter') { a.cross = 0; a.soft = Math.max(a.soft, 0.15); G.events.emit('cow:kick', { cow: a, target: h }); K.later(1, () => a.say(COWS.kicked, { force: true }), a); } else if (G.rng.chance(0.45)) a.say(COWS.defend, { force: true }); } } if (a.t > 0.9) { a.kickT = 5; a.target = null; next(); } },
   };
   function kick(h, power) { a.target = h; a.force = power; a.stern = yawTo(h.pos.x, h.pos.z, a.pos.x, a.pos.z); a.speed = 0; a.set('kick', 1); }
   a.kick = (h, power = 0.45) => { if (a.kickT <= 0 && a.state !== 'kick' && a.state !== 'dance') kick(h, power); };

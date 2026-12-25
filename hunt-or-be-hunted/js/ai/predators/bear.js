@@ -7,7 +7,7 @@ import { PLACES } from '../../world/layout.js';
 
 const NOSE = ['Bear.', 'Hot dog buns. Forty of them.', 'A cooler. The whole cooler.', 'Has never once been told to leave.'];
 /** Caught doing any of these, it can be hit from every side. */
-const OPEN = new Set(['look', 'stop', 'skid', 'tired', 'dazed', 'wheel', 'eat', 'scratch', 'walk', 'flee']);
+const OPEN = new Set(['look', 'stop', 'skid', 'tired', 'dazed', 'wheel', 'eat', 'scratch', 'walk', 'flee', 'think']);
 const FOOD = /cooler|picnic|grill|barbecue|bbq|garbage|trash|dumpster|food|lunch/i;
 const CHARGE = 12.6;                              // m/s
 const FLANK = 1.05;                               // this far off its nose counts as the side

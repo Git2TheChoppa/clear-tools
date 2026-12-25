@@ -64,6 +64,8 @@ export const TROPHIES = [
   { id: 'spa', name: 'The spa circuit', desc: 'Roll in all five mud wallows', icon: 'drop', xp: 35 },
   { id: 'throne', name: 'A word from the management', desc: 'Bellow from Throne Rock', icon: 'bellow', xp: 15 },
   { id: 'bird', name: 'Reserved seating', desc: 'Stand still until a bird sits on your antlers', icon: 'nest', xp: 15 },
+  { id: 'raven', name: 'A second opinion', desc: 'Launch somebody, and let a raven tell them about it', icon: 'feather', xp: 15 },
+  { id: 'rub', name: 'Load-bearing tree', desc: 'Stand so still that a bear scratches its back on you', icon: 'tree', xp: 45 },
   { id: 'timber', name: 'It was like that when he got here', desc: 'Knock down ten trees in one day', icon: 'axe', xp: 20 },
   { id: 'bonk', name: 'The tree won', desc: 'Run into something that does not move', icon: 'bolt', xp: 5 },
   { id: 'bonk10', name: 'He does not learn', desc: 'Run into ten things that do not move, in one day', icon: 'pulse', xp: 20 },

@@ -41,9 +41,10 @@ export class Body {
     for (let i = 0; i < n; i++) {
       const k = i * 3, R = r[i];
       for (const it of this._near) {
-        if (it.soft || p[k + 1] < it.y - 0.3 || p[k + 1] > it.y + it.h) continue; const dx = p[k] - it.x, dz = p[k + 2] - it.z; let nx, nz, pen;
+        if (p[k + 1] < it.y - 0.3 || p[k + 1] > it.y + it.h || (it.soft && (!it.ref?.landing || it === this._soft || this.vel.y > -1))) continue; const dx = p[k] - it.x, dz = p[k + 2] - it.z; let nx, nz, pen;
         if (it.shape === 'cyl') { const d = Math.hypot(dx, dz) || 1e-4; pen = it.r + R - d; if (pen <= 0) continue; nx = dx / d; nz = dz / d; }
-        else { const u = dx * it.c - dz * it.s, v = dx * it.s + dz * it.c, au = it.hx + R - Math.abs(u), av = it.hz + R - Math.abs(v); if (au <= 0 || av <= 0) continue; const top = it.y + it.h - p[k + 1]; if (top < 0.45 && top < au && top < av) { this._hit(k, 0, 1, 0, top + 0.001); touch++; continue; } let ex = 0, ez = 0; if (au < av) { ex = Math.sign(u) || 1; pen = au; } else { ez = Math.sign(v) || 1; pen = av; } nx = ex * it.c + ez * it.s; nz = -ex * it.s + ez * it.c; }
+        else { const u = dx * it.c - dz * it.s, v = dx * it.s + dz * it.c, au = it.hx + R - Math.abs(u), av = it.hz + R - Math.abs(v); if (au <= 0 || av <= 0) continue; const top = it.y + it.h - p[k + 1]; if (!it.soft && top < 0.45 && top < au && top < av) { const down = this._hit(k, 0, 1, 0, top + 0.001); touch++; if (down > 2.2) this.onContact?.(it.kind, down, it, this); continue; } let ex = 0, ez = 0; if (au < av) { ex = Math.sign(u) || 1; pen = au; } else { ez = Math.sign(v) || 1; pen = av; } nx = ex * it.c + ez * it.s; nz = -ex * it.s + ez * it.c; }
+        if (it.soft) { this._soft = it; this.onContact?.(it.kind, this.speed, it, this); continue; }       // a campfire, a gnome, an awning: no push, but that is where he landed
         const sp = this._hit(k, nx, 0, nz, pen);
         if (this.treeStick && it.kind === 'tree' && !this.stuck && this.age > 0.25 && p[k + 1] > it.y + 3 && it.r > 0.1 && Math.random() < this.treeStick) { this.stuck = { i, x: p[k], y: p[k + 1], z: p[k + 2], it }; this.onContact?.('stuck', sp, it, this); }
         else if (sp > 2.5) this.onContact?.(it.kind, sp, it, this);
