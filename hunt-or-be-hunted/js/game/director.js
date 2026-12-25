@@ -11,7 +11,7 @@ import { TOMORROW, ARRIVING } from '../content/tomorrow.js';
 import { createViewfinder } from './viewfinder.js';
 
 /** [start hour, end hour, length in seconds] for autumn, winter, spring, summer */
-export const DAYS = [[6.9, 21.0, 400], [8.0, 19.5, 270], [6.0, 21.0, 270], [5.6, 22.2, 320]];
+export const DAYS = [[7.3, 21.0, 400], [8.0, 19.5, 270], [6.0, 21.0, 270], [5.6, 22.2, 320]], FIRST = [8.4, 21.0, 400];   // hours from and to, seconds. The very first morning starts as the sun clears the ridge
 /** Who comes, by season and year. a+b arrive together. In autumn the last one is the boss. */
 const LISTS = [
   [['gary', 'rookie', 'rookie+rookie', 'terry', 'caller', 'dale'], ['gary', 'tracker', 'rookie+rookie', 'chad', 'kyles', 'caller', 'deb'], ['gary', 'terry', 'rookie+rookie', 'dale', 'tracker', 'kyles', 'rookie', 'deb'], ['gary+rookie', 'chad', 'caller', 'tracker', 'dale', 'kyles', 'rookie+rookie', 'terry', 'deb']],
@@ -65,7 +65,7 @@ export function createDirector(G) {
 
   // ---------- starting a day ----------
   D.startDay = ({ coldOpen = false } = {}) => {
-    const run = G.run, s = run.season, y = run.year, tw = run.daily ? G.daily.twist(run.daily) : null, [h0, h1, len] = tw?.hours || DAYS[s]; D.heat = 0; timers.length = 0; spawnT = 0; nextEvent = coldOpen ? 55 : 34; hintT = backupT = 0; noiseT = 12; D.calm = 0; G.combat.reset(); G.fx.clear(); P.panUsed = false; P.effects = {};
+    const run = G.run, s = run.season, y = run.year, tw = run.daily ? G.daily.twist(run.daily) : null, [h0, h1, len] = tw?.hours || (coldOpen ? FIRST : DAYS[s]); D.heat = 0; timers.length = 0; spawnT = 0; nextEvent = coldOpen ? 55 : 34; hintT = backupT = 0; noiseT = 12; D.calm = 0; G.combat.reset(); G.fx.clear(); P.panUsed = false; P.effects = {};
     const used = {}; const extra = Math.max(0, y - 3); const groups = (tw?.list || pickList(s, y)).slice(); for (let i = 0; i < extra; i++) groups.splice(1, 0, R.pick(['rookie', 'tracker', 'dale', 'terry'])); const ids = groups.flatMap((g, i) => g.split('+').map((id, j, all) => ({ id, group: i, squad: all.length > 1 ? i + 1 : 0 })));
     const list = ids.map(({ id, group, squad }, i) => { const d = HUNTERS[id]; let name = d.name; if (d.generic) { const pool = EXTRA_NAMES.filter((n) => !used[n]); name = R.pick(pool); used[name] = 1; } const last = i === ids.length - 1 && !squad; return { id, name, type: d.type, title: d.title, status: 'waiting', boss: last && s === 0, squad, first: i === 0, at: last && s === 0 ? len * 0.62 : (len * 0.55 * group) / groups.length }; });
     D.day = { season: s, year: y, t: 0, len, h0, h1, twist: tw, crowd: tw?.crowd || 0, list, objectives: [], over: false, bedOffered: false, gooseAt: G.run.goose?.ally ? 0.03 : s === 1 ? 9 : y === 1 && s === 0 || R.chance(s === 2 ? 1 : 0.75) ? R.range(0.36, 0.62) : 9, stats: { hunters: 0, best: 0, bestName: '', bestLanding: '', perfect: 0, eaten: 0, kg0: P.mass, fights: 0, cows: 0, calves: 0, hitsTaken: 0, shots: 0, bonks: 0, smashed: 0, deflects: 0, stills: 0, bowls: 0, maxCombo: 0, events: [] } };
