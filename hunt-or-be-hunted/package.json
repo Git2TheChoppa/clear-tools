@@ -1,7 +1,0 @@
-{
-  "name": "hunt-or-be-hunted",
-  "private": true,
-  "type": "module",
-  "scripts": { "start": "node tools/serve.mjs", "sim": "node tools/sim.mjs --secs 700 --events" },
-  "devDependencies": { "meshoptimizer": "^0.22.0" }
-}
